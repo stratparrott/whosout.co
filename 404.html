@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page not found · Whosout</title>
+<meta name="description" content="Whosout lets parents tell their circles where they're taking the kids, with no obligation to join.">
+<meta property="og:title" content="Page not found · Whosout"><meta property="og:description" content="Whosout lets parents tell their circles where they're taking the kids, with no obligation to join.">
+<meta property="og:image" content="https://whosout.co/assets/icon.png"><meta name="theme-color" content="#2F6E55">
+<link rel="icon" href="/assets/favicon.png"><link rel="apple-touch-icon" href="/assets/icon.png">
+<link rel="stylesheet" href="/assets/site.css"><meta name="robots" content="noindex">
+</head><body>
+<header class="bar"><a class="brand" href="/"><img src="/assets/hoo.svg" alt="">Whosout</a>
+<nav><a href="/support/">Support</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></nav></header>
+<main>
+<section id="join" hidden>
+<h1>Join a circle on Whosout</h1>
+<p><a id="open" class="btn" href="#">Open in Whosout</a></p>
+<p>If the app doesn't open, open Whosout, go to the Circles tab and enter this code:</p>
+<p class="code" id="code"></p>
+<p><small>Don't have Whosout yet? <a href="https://apps.apple.com/app/id6840172191">Get it on the App Store</a>, set up your family, then enter the code.</small></p>
+</section>
+<section id="notfound"><img src="/assets/hoo-sleepy.svg" alt="" width="140"><h1>Hoo, nothing here.</h1><p>That page doesn't exist. <a href="/">Go to the Whosout home page</a>.</p></section>
+<script>
+(function(){
+  var m = location.pathname.match(/^\/join\/([A-Za-z2-9]{6})\/?$/);
+  var code = (m ? m[1] : new URLSearchParams(location.search).get('code') || '').toUpperCase();
+  if (!/^[A-Z2-9]{6}$/.test(code)) return;
+  var app = 'parallel://join/' + code;
+  document.title = 'Join a circle on Whosout';
+  document.getElementById('notfound').hidden = true;
+  document.getElementById('join').hidden = false;
+  document.getElementById('code').textContent = code;
+  document.getElementById('open').href = app;
+  location.href = app;
+})();
+</script></main>
+<footer><a href="/support/">Support</a><a href="/privacy/">Privacy Policy</a><a href="/terms/">Terms of Use</a><br>
+© 2026 Whosout LLC, a Tennessee limited liability company · <a href="mailto:hello@whosout.co">hello@whosout.co</a></footer>
+</body></html>
