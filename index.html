@@ -2,48 +2,154 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Whosout: who's out with the kids today?</title>
-<meta name="description" content="Whosout lets parents tell their circles where they're taking the kids, with no obligation to join.">
-<meta property="og:title" content="Whosout: who's out with the kids today?"><meta property="og:description" content="Whosout lets parents tell their circles where they're taking the kids, with no obligation to join.">
-<meta property="og:image" content="https://whosout.co/assets/icon.png"><meta name="theme-color" content="#2F6E55">
+<meta name="description" content="Whosout lets parents tell their circles where they're taking the kids, with no obligation to join. Now in private beta in Memphis and Chattanooga.">
+<meta property="og:type" content="website"><meta property="og:url" content="https://whosout.co/">
+<meta property="og:title" content="Whosout: who's out with the kids today?"><meta property="og:description" content="Tell your circles where you're taking the kids. Whoever's nearby and free can come along, and nobody has to.">
+<meta property="og:image" content="https://whosout.co/assets/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Hoo the owl waving next to a Ping to Overton Park, with friends answering On our way and Might come">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#2F6E55">
 <link rel="icon" href="/assets/favicon.png"><link rel="apple-touch-icon" href="/assets/icon.png">
+<link rel="preload" href="/assets/fonts/patua-one-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css">
+<script>document.documentElement.className+=' js'</script>
 </head><body>
 <header class="bar"><a class="brand" href="/"><img src="/assets/hoo.svg" alt="">Whosout</a>
-<nav><a href="/support/">Support</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></nav></header>
+<nav><a href="/support/">Support</a><a class="hide-sm" href="/privacy/">Privacy</a><a class="nav-cta" href="#join">Join the beta</a></nav></header>
 <main class="wide">
+
 <section class="hero">
-<div><h1>Who's out with the kids today?</h1>
+<div class="hero-copy">
+<p class="eyebrow"><span class="live"></span>Private beta in Memphis and Chattanooga</p>
+<h1>Who's out with the kids today?</h1>
 <p class="lede">Tell your circles where you're taking the kids. Whoever's nearby and free can come along, and nobody has to.</p>
-<a class="btn" href="mailto:hello@whosout.co?subject=Whosout%20beta">Ask to join the beta</a><a class="btn alt" href="#how">How it works</a></div>
-<img src="/assets/hoo-wave.svg" alt="Hoo, the Whosout owl, waving">
-</section>
-<div class="cards">
-<div class="card"><h3><span class="dot"></span>Ping a place</h3><p>"Park on Elm, 10 to noon, bringing the scooters." Pick the place, the time and which kids are coming.</p></div>
-<div class="card"><h3><span class="dot" style="background:var(--sun)"></span>Share with your circles</h3><p>Your neighbors, the class parents, the grandparents. Each Ping goes only to the circles you choose.</p></div>
-<div class="card"><h3><span class="dot" style="background:var(--accent)"></span>Nod if you might come</h3><p>"Might come" or "on our way". No RSVPs, no group-chat pile-up, no pressure.</p></div>
+<a class="btn" href="#join">Ask to join the beta</a><a class="btn alt" href="#how">See how it works</a>
+<p class="fine">No RSVPs. No pressure. No ads, ever.</p>
 </div>
-<section id="how" class="how">
+
+<svg class="hero-art" viewBox="0 0 600 500" role="img" aria-labelledby="heroTitle">
+<title id="heroTitle">Hoo the owl waves beside a Ping: Jess is heading to Overton Park today, 10 to noon, with Maya and Leo. Two friends answer On our way and Might come.</title>
+<defs>
+<clipPath id="blob"><path d="M78 118C100 42 258 18 362 36C486 58 584 96 572 226C562 340 522 444 382 458C240 472 92 462 50 362C16 274 56 186 78 118Z"/></clipPath>
+</defs>
+<g clip-path="url(#blob)">
+<rect width="600" height="500" fill="#E3ECDA"/>
+<path d="M20 330C150 282 214 412 340 356S520 242 600 282" fill="none" stroke="#FBF5E6" stroke-width="22" stroke-linecap="round"/>
+<path d="M300 0C284 130 350 206 332 500" fill="none" stroke="#FBF5E6" stroke-width="18" stroke-linecap="round"/>
+<circle cx="474" cy="168" r="78" fill="#C9DEB8"/>
+<ellipse cx="506" cy="214" rx="28" ry="12" fill="#A9D3E0" stroke="#3A2E28" stroke-width="2.4"/>
+<g stroke="#3A2E28" stroke-width="2.4">
+<rect x="428" y="148" width="6" height="20" rx="2" fill="#7A5A44"/><circle cx="431" cy="136" r="19" fill="#5E9C6F"/>
+<rect x="520" y="130" width="6" height="18" rx="2" fill="#7A5A44"/><circle cx="523" cy="120" r="15" fill="#4E8A60"/>
+<rect x="478" y="104" width="5" height="16" rx="2" fill="#7A5A44"/><circle cx="480" cy="96" r="13" fill="#5E9C6F"/>
+</g>
+<path class="trail" d="M227 424C280 384 380 304 458 198" fill="none" stroke="#2F6E55" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 9"/>
+<path class="trail" d="M84 318C200 300 360 280 462 200" fill="none" stroke="#2F6E55" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 9"/>
+<g stroke="#3A2E28" stroke-width="2.4" stroke-linejoin="round">
+<g transform="translate(66 290)"><rect x="0" y="14" width="34" height="26" rx="3" fill="#FFFDF7"/><path d="M-4 16L17 0L38 16Z" fill="#EB684A"/><rect x="13" y="26" width="9" height="14" fill="#FFC640"/></g>
+<g transform="translate(210 418)"><rect x="0" y="14" width="34" height="26" rx="3" fill="#FFFDF7"/><path d="M-4 16L17 0L38 16Z" fill="#FFC640"/><rect x="13" y="26" width="9" height="14" fill="#2F6E55"/></g>
+<g transform="translate(330 420)"><rect x="0" y="14" width="34" height="26" rx="3" fill="#FFFDF7"/><path d="M-4 16L17 0L38 16Z" fill="#2F6E55"/><rect x="13" y="26" width="9" height="14" fill="#EB684A"/></g>
+</g>
+</g>
+
+<ellipse cx="462" cy="200" rx="13" ry="4.5" fill="#3A2E28" opacity=".18"/>
+<g transform="translate(0 28)"><g class="pin"><path d="M462 168C462 168 436 138 436 118a26 26 0 0 1 52 0c0 20-26 50-26 50Z" fill="#EB684A" stroke="#3A2E28" stroke-width="2.8" stroke-linejoin="round"/><circle cx="462" cy="118" r="9.5" fill="#FFFDF7" stroke="#3A2E28" stroke-width="2.4"/></g></g>
+
+<g class="card">
+<rect x="34" y="58" width="330" height="214" rx="24" fill="#3A2E28" opacity=".14" transform="translate(7 9)"/>
+<rect x="34" y="58" width="330" height="214" rx="24" fill="#FFFDF7" stroke="#3A2E28" stroke-width="2.8"/>
+<circle cx="76" cy="102" r="21" fill="#FFC640" stroke="#3A2E28" stroke-width="2.4"/>
+<text x="76" y="109" text-anchor="middle" class="t-av">J</text>
+<text x="108" y="98" class="t-b">Jess is heading out</text>
+<text x="108" y="121" class="t-s">Today, 10 to noon</text>
+<path d="M68 176c0 0-12-13-12-22a12 12 0 0 1 24 0c0 9-12 22-12 22Z" fill="#EB684A" stroke="#3A2E28" stroke-width="2.2"/><circle cx="68" cy="154" r="4" fill="#FFFDF7"/>
+<text x="90" y="170" class="t-place">Overton Park</text>
+<rect x="54" y="188" width="88" height="32" rx="16" fill="#FFF1C9" stroke="#3A2E28" stroke-width="2"/><text x="98" y="210" text-anchor="middle" class="t-chip">Maya, 6</text>
+<rect x="150" y="188" width="78" height="32" rx="16" fill="#FFF1C9" stroke="#3A2E28" stroke-width="2"/><text x="189" y="210" text-anchor="middle" class="t-chip">Leo, 4</text>
+<text x="56" y="252" class="t-note">“Bringing the scooters”</text>
+</g>
+
+<g class="reply r1">
+<rect x="168" y="292" width="200" height="52" rx="26" fill="#2F6E55" stroke="#3A2E28" stroke-width="2.6"/>
+<circle cx="196" cy="318" r="16" fill="#F2917A" stroke="#3A2E28" stroke-width="2"/><text x="196" y="324" text-anchor="middle" class="t-av s">A</text>
+<text x="222" y="325" class="t-reply w">On our way</text>
+</g>
+<g class="reply r2">
+<rect x="96" y="356" width="196" height="52" rx="26" fill="#FFC640" stroke="#3A2E28" stroke-width="2.6"/>
+<circle cx="124" cy="382" r="16" fill="#A9D3E0" stroke="#3A2E28" stroke-width="2"/><text x="124" y="388" text-anchor="middle" class="t-av s">S</text>
+<text x="150" y="389" class="t-reply">Might come</text>
+</g>
+
+<g class="hoo" transform="translate(392 262) scale(1.62)">
+<ellipse cx="60" cy="75" rx="41" ry="47" fill="#2F6E55" stroke="#3A2E28" stroke-width="3"/>
+<path d="M48 122l-4 6M52 122v7M56 122l4 6M64 122l-4 6M68 122v7M72 122l4 6" fill="none" stroke="#FFC640" stroke-width="3.4" stroke-linecap="round"/>
+<ellipse cx="60" cy="100" rx="25" ry="19" fill="#FFF1C9" stroke="#3A2E28" stroke-width="2.6"/>
+<path d="M48 100L52 103.5L56 100M64 100L68 103.5L72 100M56 108L60 111.5L64 108" fill="none" stroke="#C9B98F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M28 80Q60 94 92 80L90 89Q60 103 30 89Z" fill="#EB684A" stroke="#3A2E28" stroke-width="2.6" stroke-linejoin="round"/>
+<circle cx="45" cy="57" r="17.5" fill="#FFFDF7" stroke="#3A2E28" stroke-width="2.6"/>
+<circle cx="75" cy="57" r="17.5" fill="#FFFDF7" stroke="#3A2E28" stroke-width="2.6"/>
+<ellipse cx="34" cy="67" rx="4.6" ry="3" fill="#F2917A" opacity=".75"/><ellipse cx="86" cy="67" rx="4.6" ry="3" fill="#F2917A" opacity=".75"/>
+<path d="M39 59Q46 49 53 59M67 59Q74 49 81 59" fill="none" stroke="#3A2E28" stroke-width="3.4" stroke-linecap="round"/>
+<path d="M54.5 64Q60 61.5 65.5 64L60 73Z" fill="#FFC640" stroke="#3A2E28" stroke-width="2.4" stroke-linejoin="round"/>
+<ellipse cx="24" cy="89" rx="9" ry="19" transform="rotate(14 24 89)" fill="#24563F" stroke="#3A2E28" stroke-width="3"/>
+<g class="wing"><ellipse cx="102" cy="66" rx="9.5" ry="20" transform="rotate(38 102 66)" fill="#24563F" stroke="#3A2E28" stroke-width="3"/></g>
+</g>
+</svg>
+</section>
+
+<section class="familiar reveal">
+<h2>Sound familiar?</h2>
+<div class="cards">
+<div class="card"><h3><span class="dot"></span>“We'd have come if we'd known!”</h3><p>You find out on Monday that half the class spent Saturday at the splash pad.</p></div>
+<div class="card"><h3><span class="dot" style="background:var(--sun)"></span>The group chat spiral</h3><p>One “anyone free?” turns into 40 messages, three polls and no plan.</p></div>
+<div class="card"><h3><span class="dot" style="background:var(--accent)"></span>Invites feel like homework</h3><p>A real invitation means RSVPs and hosting, so nobody sends one.</p></div>
+</div>
+<p class="answer">Whosout is the low-key middle ground. Say where you'll be, and let your people drop in.</p>
+</section>
+
+<section id="how" class="how reveal">
 <h2>How it works</h2>
 <p class="lede">Three steps, about 20 seconds each.</p>
 <div class="videos">
 <figure><video src="/assets/video/1-ping.mp4" poster="/assets/video/1-ping.jpg" width="1080" height="1350" muted loop playsinline preload="none" aria-label="Video: sharing a Ping to Overton Park with Maya and Leo"></video><figcaption><b>1. Ping where you're going</b>Pick the place, the kids and the circles. Add a note if you like.</figcaption></figure>
 <figure><video src="/assets/video/2-circles.mp4" poster="/assets/video/2-circles.jpg" width="1080" height="1350" muted loop playsinline preload="none" aria-label="Video: starting a circle and sharing its invite link"></video><figcaption><b>2. Make a circle for each crew</b>The team, the class, the street. Share the link or the code at pickup.</figcaption></figure>
-<figure><video src="/assets/video/3-nod.mp4" poster="/assets/video/3-nod.jpg" width="1080" height="1350" muted loop playsinline preload="none" aria-label="Video: a friend gets a Ping and taps On our way"></video><figcaption><b>3. Come along, if you can</b>Tap "On our way" or "Might come", or do nothing at all. Only they see your answer.</figcaption></figure>
+<figure><video src="/assets/video/3-nod.mp4" poster="/assets/video/3-nod.jpg" width="1080" height="1350" muted loop playsinline preload="none" aria-label="Video: a friend gets a Ping and taps On our way"></video><figcaption><b>3. Come along, if you can</b>Tap “On our way” or “Might come”, or do nothing at all. Only they see your answer.</figcaption></figure>
 </div>
 </section>
-<script>
-// Play each video only while it's on screen; respect reduced motion (poster + controls instead).
-(function(){var vs=document.querySelectorAll('.videos video');
-if(matchMedia('(prefers-reduced-motion: reduce)').matches||!('IntersectionObserver' in window)){vs.forEach(function(v){v.controls=true});return}
-var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.play().catch(function(){e.target.controls=true})}else e.target.pause()})},{threshold:.5});
-vs.forEach(function(v){io.observe(v)})})();
-</script>
-<div class="promise"><h2 style="margin-top:0">Built for parents, careful with families</h2>
+
+<div class="promise reveal"><h2>Built for parents, careful with families</h2>
 <ul><li>Whosout never reads your phone's location. Places are only what you pick.</li>
 <li>No ads, no tracking, and we never sell data.</li>
 <li>Pings disappear 7 days after they end.</li>
 <li>Kids don't have accounts. Only their first names and ages, shown only to your circles.</li></ul>
 <p><a href="/privacy/">Read the privacy policy</a></p></div>
+
+<section id="join" class="join reveal">
+<img src="/assets/hoo.svg" alt="" width="120" height="130">
+<div>
+<h2>Be one of the first families on Whosout</h2>
+<p>We're opening the beta a few circles at a time in Memphis and Chattanooga. Tell us your city and who you'd bring along, and we'll send you an invite.</p>
+<a class="btn sun" href="mailto:hello@whosout.co?subject=Whosout%20beta&amp;body=Hi%20Whosout%2C%20I'd%20like%20to%20join%20the%20beta.%0A%0ACity%3A%20%0AWho%20I'd%20bring%20along%20(the%20class%2C%20the%20team%2C%20the%20street)%3A%20%0A">Ask to join the beta</a>
+<p class="fine">Opens an email to hello@whosout.co. We'll reply with your invite.</p>
+</div>
+</section>
+
+<script>
+(function(){
+var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches,io='IntersectionObserver' in window;
+// Play each video only while it's on screen; with reduced motion, show posters with controls instead.
+var vs=document.querySelectorAll('.videos video');
+if(reduce||!io){vs.forEach(function(v){v.controls=true})}else{
+var vo=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.play().catch(function(){e.target.controls=true})}else e.target.pause()})},{threshold:.5});
+vs.forEach(function(v){vo.observe(v)})}
+// Fade sections in as they scroll into view.
+var rs=document.querySelectorAll('.reveal');
+if(reduce||!io){rs.forEach(function(r){r.classList.add('in')});return}
+var ro=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');ro.unobserve(e.target)}})},{threshold:.15});
+rs.forEach(function(r){ro.observe(r)});
+})();
+</script>
 </main>
 <footer><a href="/support/">Support</a><a href="/privacy/">Privacy Policy</a><a href="/terms/">Terms of Use</a><br>
 © 2026 Whosout LLC, a Tennessee limited liability company · <a href="mailto:hello@whosout.co">hello@whosout.co</a></footer>
