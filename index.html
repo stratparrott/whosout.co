@@ -14,7 +14,7 @@
 <section class="hero">
 <div><h1>Who's out with the kids today?</h1>
 <p class="lede">Tell your circles where you're taking the kids. Whoever's nearby and free can come along, and nobody has to.</p>
-<a class="btn" href="mailto:hello@whosout.co?subject=Whosout%20beta">Ask to join the beta</a><a class="btn alt" href="/support/">How it works</a></div>
+<a class="btn" href="mailto:hello@whosout.co?subject=Whosout%20beta">Ask to join the beta</a><a class="btn alt" href="#how">How it works</a></div>
 <img src="/assets/hoo-wave.svg" alt="Hoo, the Whosout owl, waving">
 </section>
 <div class="cards">
@@ -22,6 +22,22 @@
 <div class="card"><h3><span class="dot" style="background:var(--sun)"></span>Share with your circles</h3><p>Your neighbors, the class parents, the grandparents. Each Ping goes only to the circles you choose.</p></div>
 <div class="card"><h3><span class="dot" style="background:var(--accent)"></span>Nod if you might come</h3><p>"Might come" or "on our way". No RSVPs, no group-chat pile-up, no pressure.</p></div>
 </div>
+<section id="how" class="how">
+<h2>How it works</h2>
+<p class="lede">Three steps, about 20 seconds each.</p>
+<div class="videos">
+<figure><video src="/assets/video/1-ping.mp4" poster="/assets/video/1-ping.jpg" muted loop playsinline preload="none" aria-label="Video: sharing a Ping to Overton Park with Maya and Leo"></video><figcaption><b>1. Ping where you're going</b>Pick the place, the kids and the circles. Add a note if you like.</figcaption></figure>
+<figure><video src="/assets/video/2-circles.mp4" poster="/assets/video/2-circles.jpg" muted loop playsinline preload="none" aria-label="Video: starting a circle and sharing its invite link"></video><figcaption><b>2. Make a circle for each crew</b>The team, the class, the street. Share the link or the code at pickup.</figcaption></figure>
+<figure><video src="/assets/video/3-nod.mp4" poster="/assets/video/3-nod.jpg" muted loop playsinline preload="none" aria-label="Video: a friend gets a Ping and taps On our way"></video><figcaption><b>3. Come along, if you can</b>Tap "On our way" or "Might come", or do nothing at all. Only they see your answer.</figcaption></figure>
+</div>
+</section>
+<script>
+// Play each video only while it's on screen; respect reduced motion (poster + controls instead).
+(function(){var vs=document.querySelectorAll('.videos video');
+if(matchMedia('(prefers-reduced-motion: reduce)').matches||!('IntersectionObserver' in window)){vs.forEach(function(v){v.controls=true});return}
+var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.play().catch(function(){e.target.controls=true})}else e.target.pause()})},{threshold:.5});
+vs.forEach(function(v){io.observe(v)})})();
+</script>
 <div class="promise"><h2 style="margin-top:0">Built for parents, careful with families</h2>
 <ul><li>Whosout never reads your phone's location. Places are only what you pick.</li>
 <li>No ads, no tracking, and we never sell data.</li>
