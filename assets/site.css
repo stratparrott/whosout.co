@@ -153,3 +153,5 @@ footer{border-top:3px dashed var(--line)}
 @media (max-width:720px){.hero .btn.alt{display:table;margin:18px auto 0}.eyebrow{font-size:11.5px;letter-spacing:.8px;padding:6px 10px}.hero h1{font-size:40px}.signup .btn.sun{justify-self:stretch}}
 @media (max-width:400px){.hero h1{font-size:35px}}
 .hero-art text{font-family:Outfit,system-ui,sans-serif}.t-b{font-weight:700}.t-place{font-family:Outfit,system-ui,sans-serif!important;font-weight:800;letter-spacing:-.6px}
+footer .social a{margin-right:14px;white-space:nowrap}footer .social svg{width:17px;height:17px;vertical-align:-3px;margin-right:6px}
+@media (max-width:520px){footer .social{display:block;margin:10px 0 4px}}
