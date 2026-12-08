@@ -1,4 +1,5 @@
 @font-face{font-family:Nunito;font-style:normal;font-weight:200 1000;font-display:swap;src:url(/assets/fonts/nunito-latin.woff2) format("woff2")}
+@font-face{font-family:Outfit;font-style:normal;font-weight:100 900;font-display:swap;src:url(/assets/fonts/outfit-latin.woff2) format("woff2")}
 @font-face{font-family:"Patua One";font-style:normal;font-weight:400;font-display:swap;src:url(/assets/fonts/patua-one-latin.woff2) format("woff2")}
 :root{--bg:#F7F4EC;--card:#FFFDF7;--ink:#3A2E28;--soft:#6b5d55;--accent:#2F6E55;--ember:#EB684A;--sun:#FFC640;--line:#e6dfcf}
 @media (prefers-color-scheme:dark){:root{--bg:#1f1a17;--card:#2a2420;--ink:#f2ebe0;--soft:#c2b6aa;--accent:#7fc3a6;--line:#3b332d}}
@@ -112,3 +113,43 @@ footer a{color:var(--soft);margin-right:14px}
 @media (prefers-color-scheme:dark){.choice input:checked+span{color:#24563F}.signup .btn{color:#1f1a17!important}}
 @media (max-width:720px){.signup{margin:4px auto 0;text-align:left}.signup .btn{justify-self:stretch}.join-done{text-align:center}}
 @media (max-width:340px){.signup .row2{grid-template-columns:1fr}}
+
+/* Trailhead look (Dec 2026): Outfit type, sage ground, pine ink, trail-marker buttons.
+   The header and the How it works videos keep the earlier look for now. */
+:root{--bg:#EEF2EA;--card:#FFFFFF;--ink:#1F2A24;--soft:#4A5A50;--line:#C7D3C2;--accent:#2F6E55;--pine:#285E48}
+@media (prefers-color-scheme:dark){:root{--bg:#141C18;--card:#1D2822;--ink:#EEF2EA;--soft:#B4C2B8;--accent:#7fc3a6;--line:#33433A;--pine:#93D0B5}}
+body{font-family:Outfit,system-ui,-apple-system,"Segoe UI",sans-serif;font-weight:400}
+header.bar{--ink:#3A2E28;--soft:#6b5d55;--accent:#2F6E55;font-family:Nunito,ui-rounded,system-ui,sans-serif;font-weight:600}
+@media (prefers-color-scheme:dark){header.bar{--ink:#f2ebe0;--soft:#c2b6aa;--accent:#7fc3a6}}
+.videos{--line:#e6dfcf}.videos figcaption{font-family:Nunito,ui-rounded,system-ui,sans-serif;font-weight:600}
+h1,h2,h3{font-family:Outfit,system-ui,sans-serif;font-weight:800;letter-spacing:-.5px}
+h1{letter-spacing:-1px}.hero h1{font-size:56px;line-height:1.02;letter-spacing:-1.8px}
+h2{color:var(--accent)}h3{font-weight:700}b,strong{font-weight:700}
+.hero p.lede{font-size:20px;line-height:1.5}
+.eyebrow{border:0;border-radius:8px;background:var(--card);font-size:13px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;padding:7px 12px}
+.card{border:0;border-radius:14px;box-shadow:0 8px 24px rgba(31,42,36,.07)}
+.card .dot{width:9px;height:9px;border-radius:2px}
+.familiar .card h3{font-weight:700}
+.answer{font-weight:600}
+.promise{border:0;border-radius:18px;box-shadow:0 8px 24px rgba(31,42,36,.07)}
+.familiar,.how{padding-top:34px;border-top:3px dashed var(--line)}
+footer{border-top:3px dashed var(--line)}
+/* Buttons: trail markers, not pills */
+.btn{border-radius:12px;padding:14px 22px;font-weight:700;box-shadow:none;transition:background .15s,transform .1s}
+.btn:hover{background:var(--pine);transform:none;box-shadow:none}.btn:active{transform:scale(.98);box-shadow:none}
+.btn.go{display:inline-flex;align-items:center;gap:14px;padding:8px 8px 8px 20px}
+.btn .chip{width:36px;height:36px;border-radius:9px;background:var(--sun);color:#1F2A24;display:inline-flex;align-items:center;justify-content:center;transition:transform .2s}
+.btn .chip svg{width:18px;height:18px}.btn:hover .chip{transform:translateX(4px)}
+.btn.alt{background:linear-gradient(90deg,var(--accent) 50%,transparent 0) 0 100%/8px 3px repeat-x;border:0;border-radius:0;color:var(--accent);padding:6px 0;margin-left:24px}
+.btn.alt:hover{background-color:transparent;color:var(--pine);background-size:12px 3px}
+.btn.sun{background:var(--sun);color:#1F2A24;box-shadow:none;border-radius:6px 0 0 6px;padding:14px 40px 14px 20px;clip-path:polygon(0 0,calc(100% - 18px) 0,100% 50%,calc(100% - 18px) 100%,0 100%);transition:padding .2s}
+.btn.sun:hover{background:#FFD35E;box-shadow:none;padding-right:46px}
+.hero .btn{vertical-align:middle}
+.join{border-radius:18px}
+.field input{border-radius:10px}
+.choice label span{border-radius:8px;font-weight:700}
+.form-error{border-radius:8px}
+@media (prefers-color-scheme:dark){.btn{box-shadow:none}.btn:hover{background:var(--pine)}.btn.alt{color:var(--accent)!important;box-shadow:none}.btn.sun{box-shadow:none;color:#1F2A24!important}.card,.promise{box-shadow:none}}
+@media (max-width:720px){.hero .btn.alt{display:table;margin:18px auto 0}.eyebrow{font-size:11.5px;letter-spacing:.8px;padding:6px 10px}.hero h1{font-size:40px}.signup .btn.sun{justify-self:stretch}}
+@media (max-width:400px){.hero h1{font-size:35px}}
+.hero-art text{font-family:Outfit,system-ui,sans-serif}.t-b{font-weight:700}.t-place{font-family:Outfit,system-ui,sans-serif!important;font-weight:800;letter-spacing:-.6px}
