@@ -127,14 +127,73 @@
 
 <section id="join" class="join reveal">
 <img src="/assets/hoo.svg" alt="" width="120" height="130">
-<div>
+<div class="join-body">
+<div class="join-ask">
 <h2>Be one of the first families on Whosout</h2>
-<p>We're opening the beta a few circles at a time in Memphis and Chattanooga. Tell us your city and who you'd bring along, and we'll send you an invite.</p>
-<a class="btn sun" href="mailto:hello@whosout.co?subject=Whosout%20beta&amp;body=Hi%20Whosout%2C%20I'd%20like%20to%20join%20the%20beta.%0A%0ACity%3A%20%0AWho%20I'd%20bring%20along%20(the%20class%2C%20the%20team%2C%20the%20street)%3A%20%0A">Ask to join the beta</a>
-<p class="fine">Opens an email to hello@whosout.co. We'll reply with your invite.</p>
+<p>We're opening the beta a few circles at a time in Memphis and Chattanooga. Tell us a little about you and we'll send your invite.</p>
+<form class="signup" action="https://expert-donkey-696.convex.site/beta-signup" method="post" novalidate>
+<div class="row2">
+<label class="field"><span>First name</span><input name="firstName" autocomplete="given-name" maxlength="60" required></label>
+<label class="field"><span>Last name</span><input name="lastName" autocomplete="family-name" maxlength="60" required></label>
+</div>
+<label class="field"><span>Email</span><input name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" required></label>
+<fieldset class="choice"><legend>Your phone</legend>
+<label><input type="radio" name="platform" value="ios" required><span>iPhone</span></label>
+<label><input type="radio" name="platform" value="android"><span>Android</span></label>
+</fieldset>
+<fieldset class="choice"><legend>Your city</legend>
+<label><input type="radio" name="city" value="memphis" required><span>Memphis</span></label>
+<label><input type="radio" name="city" value="chattanooga"><span>Chattanooga</span></label>
+<label><input type="radio" name="city" value="other"><span>Somewhere else</span></label>
+</fieldset>
+<label class="field other-city" hidden><span>Which city?</span><input name="otherCity" autocomplete="address-level2" maxlength="80"></label>
+<label class="hp" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off"></label>
+<p class="form-error" role="alert" hidden></p>
+<button class="btn sun" type="submit">Ask to join the beta</button>
+<p class="fine">We'll only use this to send your invite and beta news. <a href="/privacy/#beta-list">Privacy</a></p>
+</form>
+<noscript><p class="fine">The form needs JavaScript. Or email <a href="mailto:hello@whosout.co?subject=Whosout%20beta">hello@whosout.co</a> and we'll send your invite.</p></noscript>
+</div>
+<div class="join-done" tabindex="-1" hidden>
+<h2>You're on the list<span class="who"></span>!</h2>
+<p>Thanks for asking. We're inviting families a few circles at a time, and we'll email <b class="to"></b> when your spot opens.</p>
+<p class="fine">Know another family who'd use it? Send them to whosout.co.</p>
+</div>
 </div>
 </section>
 
+<script>
+(function(){
+// Join the beta: posts to the app's backend (Convex, betaSignups table).
+var f=document.querySelector('.signup');if(!f)return;
+var shown=Date.now(),other=f.querySelector('.other-city'),err=f.querySelector('.form-error'),btn=f.querySelector('button');
+var msg={firstName:'Add your first name.',lastName:'Add your last name.',email:'That email doesn\u2019t look right.',platform:'Pick iPhone or Android.',city:'Pick your city.',otherCity:'Tell us which city.',busy:'Lots of people are signing up right now. Please try again in a few minutes.',form:'Something went wrong. Please try again.'};
+function sync(){var o=f.city.value==='other';other.hidden=!o;f.otherCity.required=o}
+f.addEventListener('change',function(e){if(e.target.name==='city')sync();clear(e.target.name)});
+f.addEventListener('input',function(e){clear(e.target.name)});
+function clear(n){var el=f.querySelector('[data-bad="'+n+'"]');if(el){el.removeAttribute('data-bad');err.hidden=true}}
+function bad(n){err.textContent=msg[n]||msg.form;err.hidden=false;var el=f.elements[n];var box=el&&(el.length?el[0].closest('fieldset'):el.closest('.field'));if(box){box.setAttribute('data-bad',n);(el.length?el[0]:el).focus()}}
+function check(){
+if(!f.firstName.value.trim())return'firstName';if(!f.lastName.value.trim())return'lastName';
+if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.value.trim()))return'email';
+if(!f.platform.value)return'platform';if(!f.city.value)return'city';
+if(f.city.value==='other'&&!f.otherCity.value.trim())return'otherCity';return''}
+f.addEventListener('submit',function(e){
+e.preventDefault();var n=check();if(n)return bad(n);
+var d=new URLSearchParams(new FormData(f));d.set('elapsed',String(Date.now()-shown));
+var ref=new URLSearchParams(location.search).get('ref');d.set('source',location.host+location.pathname+(ref?'?ref='+ref:''));
+btn.disabled=true;btn.textContent='Sending\u2026';err.hidden=true;
+fetch(f.action,{method:'POST',body:d}).then(function(r){return r.json()}).then(function(j){
+if(!j.ok)throw j.field||'form';
+var box=document.querySelector('.join-done');box.querySelector('.who').textContent=', '+f.firstName.value.trim();
+box.querySelector('.to').textContent=f.email.value.trim();
+document.querySelector('.join-ask').hidden=true;box.hidden=false;document.querySelector('.join img').src='/assets/hoo-wave.svg';box.focus();
+}).catch(function(x){btn.disabled=false;btn.textContent='Ask to join the beta';
+if(typeof x==='string')bad(x);else{err.innerHTML='We couldn\u2019t reach Whosout. Check your connection and try again, or email <a href="mailto:hello@whosout.co?subject=Whosout%20beta">hello@whosout.co</a>.';err.hidden=false}})});
+// Buttons that jump to the form put the cursor in it.
+document.querySelectorAll('a[href="#join"]').forEach(function(a){a.addEventListener('click',function(){setTimeout(function(){f.firstName.focus({preventScroll:true})},400)})});
+})();
+</script>
 <script>
 (function(){
 var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches,io='IntersectionObserver' in window;
