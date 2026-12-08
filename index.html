@@ -152,7 +152,7 @@
 <button class="btn sun" type="submit">Ask to join the beta</button>
 <p class="fine">We'll only use this to send your invite and beta news. <a href="/privacy/#beta-list">Privacy</a></p>
 </form>
-<noscript><p class="fine">The form needs JavaScript. Or email <a href="mailto:hello@whosout.co?subject=Whosout%20beta">hello@whosout.co</a> and we'll send your invite.</p></noscript>
+<noscript><p class="fine">The form needs JavaScript. Or email <a href="mailto:support@whosout.co?subject=Whosout%20beta">support@whosout.co</a> and we'll send your invite.</p></noscript>
 </div>
 <div class="join-done" tabindex="-1" hidden>
 <h2>You're on the list<span class="who"></span>!</h2>
@@ -189,7 +189,7 @@ var box=document.querySelector('.join-done');box.querySelector('.who').textConte
 box.querySelector('.to').textContent=f.email.value.trim();
 document.querySelector('.join-ask').hidden=true;box.hidden=false;document.querySelector('.join img').src='/assets/hoo-wave.svg';box.focus();
 }).catch(function(x){btn.disabled=false;btn.textContent='Ask to join the beta';
-if(typeof x==='string')bad(x);else{err.innerHTML='We couldn\u2019t reach Whosout. Check your connection and try again, or email <a href="mailto:hello@whosout.co?subject=Whosout%20beta">hello@whosout.co</a>.';err.hidden=false}})});
+if(typeof x==='string')bad(x);else{err.innerHTML='We couldn\u2019t reach Whosout. Check your connection and try again, or email <a href="mailto:support@whosout.co?subject=Whosout%20beta">support@whosout.co</a>.';err.hidden=false}})});
 // Buttons that jump to the form put the cursor in it.
 document.querySelectorAll('a[href="#join"]').forEach(function(a){a.addEventListener('click',function(){setTimeout(function(){f.firstName.focus({preventScroll:true})},400)})});
 })();
@@ -211,5 +211,5 @@ rs.forEach(function(r){ro.observe(r)});
 </script>
 </main>
 <footer><a href="/support/">Support</a><a href="/privacy/">Privacy Policy</a><a href="/terms/">Terms of Use</a><br>
-© 2026 Whosout LLC, a Tennessee limited liability company · <a href="mailto:hello@whosout.co">hello@whosout.co</a></footer>
+© 2026 Whosout LLC, a Tennessee limited liability company · <a href="mailto:support@whosout.co">support@whosout.co</a></footer>
 </body></html>
