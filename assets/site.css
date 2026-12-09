@@ -155,3 +155,30 @@ footer{border-top:3px dashed var(--line)}
 .hero-art text{font-family:Outfit,system-ui,sans-serif}.t-b{font-weight:700}.t-place{font-family:Outfit,system-ui,sans-serif!important;font-weight:800;letter-spacing:-.6px}
 footer .social a{margin-right:14px;white-space:nowrap}footer .social svg{width:17px;height:17px;vertical-align:-3px;margin-right:6px}
 @media (max-width:520px){footer .social{display:block;margin:10px 0 4px}}
+
+/* Get notified: hero button and launch-list dialog */
+.ctas{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.btn.bell{display:inline-flex;align-items:center;gap:10px;background:var(--card);color:var(--accent);border:2px solid var(--accent);padding:12px 20px}
+.btn.bell svg{width:20px;height:20px;transform-origin:50% 10%}
+.btn.bell:hover{background:var(--card);color:var(--pine);border-color:var(--pine)}.btn.bell:hover svg{animation:ring .6s ease-in-out}
+@keyframes ring{25%{transform:rotate(14deg)}50%{transform:rotate(-12deg)}75%{transform:rotate(6deg)}}
+.hero .ctas+.btn.alt{display:table;margin:20px 0 0}
+.notify{border:0;padding:30px 30px 26px;border-radius:18px;background:var(--accent);color:#fff;width:calc(100% - 32px);max-width:460px;box-sizing:border-box;font:inherit}
+.notify::backdrop{background:rgba(20,28,24,.55)}
+.notify[open]{animation:pop-in .25s ease-out}
+@keyframes pop-in{from{opacity:0;transform:translateY(12px) scale(.98)}}
+.notify img{width:72px;height:auto;display:block;margin:-4px 0 6px}
+.notify h2{color:#fff;font-size:26px;margin:0;line-height:1.15}
+.notify p{color:#E3F0E8;font-size:16px;margin:8px 0 16px}
+.notify .fine{color:#cfe3d8}.notify .fine a,.notify b{color:#fff;overflow-wrap:anywhere}
+.notify .signup{max-width:none}
+.notify .field input::placeholder{color:#8a9890}
+.notify .x{position:absolute;top:12px;right:12px;width:38px;height:38px;border-radius:10px;border:0;background:rgba(255,255,255,.14);color:#fff;font:inherit;font-size:26px;line-height:1;cursor:pointer}
+.notify .x:hover{background:rgba(255,255,255,.26)}.notify .x:focus-visible{outline:3px solid var(--sun)}
+.notify-done{outline:none}.notify .close{border:0;font:inherit;font-weight:700;cursor:pointer}
+@media (prefers-color-scheme:dark){.notify{background:#24563F}.btn.bell{color:var(--accent)!important;background:transparent}.notify .btn.sun{color:#1F2A24!important}}
+@media (max-width:860px){.ctas{justify-content:center}.hero .ctas+.btn.alt{margin:20px auto 0}}
+@media (max-width:720px){.hero .ctas .btn{justify-content:center}.notify{padding:26px 20px 22px}.notify .signup .btn{justify-self:stretch}}
+@media (max-width:460px){.hero .ctas{flex-direction:column;align-items:stretch;max-width:340px;margin:0 auto}.hero .ctas .btn.go{justify-content:space-between}}
+.notify{max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain}
+@media (max-width:460px){.notify{padding:20px 18px 18px}.notify img{width:54px;margin:0 0 4px}.notify h2{font-size:22px;padding-right:40px}.notify p{font-size:15px;margin:6px 0 12px}.notify .signup{gap:10px}.notify .field input{padding:9px 12px}}

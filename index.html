@@ -13,7 +13,7 @@
 <link rel="preload" href="/assets/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/patua-one-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=2">
+<link rel="stylesheet" href="/assets/site.css?v=3">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Whosout","legalName":"Whosout LLC","url":"https://whosout.co/","logo":"https://whosout.co/assets/icon.png","email":"support@whosout.co","sameAs":["https://www.instagram.com/whosout.co/","https://www.reddit.com/user/whosout/"]}</script>
 
 <script>document.documentElement.className+=' js'</script>
@@ -27,7 +27,8 @@
 <p class="eyebrow"><span class="live"></span>Private beta in Memphis and Chattanooga</p>
 <h1>Who's out with the kids today?</h1>
 <p class="lede">Tell your circles where you're taking the kids. Whoever's nearby and free can come along, and nobody has to.</p>
-<a class="btn go" href="#join">Ask to join the beta<span class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a><a class="btn alt" href="#how">See how it works</a>
+<div class="ctas"><a class="btn go" href="#join">Ask to join the beta<span class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a><a class="btn bell" href="#notify" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.6 2H4.4Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>Get notified</a></div>
+<a class="btn alt" href="#how">See how it works</a>
 <p class="fine">No RSVPs. No pressure. No ads, ever.</p>
 </div>
 
@@ -164,6 +165,60 @@
 </div>
 </div>
 </section>
+
+<dialog id="notify" class="notify" aria-labelledby="notifyTitle">
+<button class="x" type="button" aria-label="Close">&times;</button>
+<img src="/assets/hoo.svg" alt="" width="72" height="78">
+<div class="notify-ask">
+<h2 id="notifyTitle">Get notified when we launch</h2>
+<p>Not ready for the beta? Leave your name and city and we'll email you when Whosout opens near you.</p>
+<form class="signup launch" action="https://expert-donkey-696.convex.site/launch-signup" method="post" novalidate>
+<label class="field"><span>Name</span><input name="name" autocomplete="name" maxlength="120" required></label>
+<label class="field"><span>Email</span><input name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" required></label>
+<label class="field"><span>City</span><input name="city" autocomplete="address-level2" maxlength="80" placeholder="City, state" required></label>
+<label class="hp" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off"></label>
+<p class="form-error" role="alert" hidden></p>
+<button class="btn sun" type="submit">Notify me</button>
+<p class="fine">Only launch news, no spam. <a href="/privacy/#launch-list">Privacy</a></p>
+</form>
+</div>
+<div class="notify-done" tabindex="-1" hidden>
+<h2>Thanks<span class="who"></span>!</h2>
+<p>We'll email <b class="to"></b> when Whosout comes to <span class="where"></span>.</p>
+<button class="btn sun close" type="button">Done</button>
+</div>
+</dialog>
+
+<script>
+(function(){
+// Get notified: launch list, kept apart from the beta (Convex, launchSignups table).
+var d=document.getElementById('notify');if(!d||!d.showModal)return;
+var f=d.querySelector('form'),nm=f.querySelector('[name=name]'),err=f.querySelector('.form-error'),btn=f.querySelector('button'),opened=Date.now();
+var msg={name:'Add your name.',email:'That email doesn\u2019t look right.',city:'Tell us your city.',busy:'Lots of people are signing up right now. Please try again in a few minutes.',form:'Something went wrong. Please try again.'};
+function open(){opened=Date.now();d.showModal();setTimeout(function(){(d.querySelector('.notify-ask').hidden?d.querySelector('.close'):nm).focus()},50)}
+document.querySelectorAll('a[href="#notify"]').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();open()})});
+if(location.hash==='#notify')open();
+d.querySelectorAll('.x,.close').forEach(function(b){b.addEventListener('click',function(){d.close()})});
+d.addEventListener('click',function(e){if(e.target===d)d.close()});
+function clear(n){var el=f.querySelector('[data-bad="'+n+'"]');if(el){el.removeAttribute('data-bad');err.hidden=true}}
+function bad(n){err.textContent=msg[n]||msg.form;err.hidden=false;var el=f.querySelector('[name='+n+']');if(el){el.closest('.field').setAttribute('data-bad',n);el.focus()}}
+f.addEventListener('input',function(e){clear(e.target.name)});
+f.addEventListener('submit',function(e){
+e.preventDefault();
+var n=!nm.value.trim()?'name':!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.value.trim())?'email':!f.city.value.trim()?'city':'';
+if(n)return bad(n);
+var b=new URLSearchParams(new FormData(f));b.set('elapsed',String(Date.now()-opened));
+var ref=new URLSearchParams(location.search).get('ref');b.set('source',location.host+location.pathname+'#notify'+(ref?'?ref='+ref:''));
+btn.disabled=true;btn.textContent='Sending\u2026';err.hidden=true;
+fetch(f.action,{method:'POST',body:b}).then(function(r){return r.json()}).then(function(j){
+if(!j.ok)throw j.field||'form';
+var done=d.querySelector('.notify-done');done.querySelector('.who').textContent=', '+nm.value.trim().split(' ')[0];
+done.querySelector('.to').textContent=f.email.value.trim();done.querySelector('.where').textContent=f.city.value.trim();
+d.querySelector('.notify-ask').hidden=true;done.hidden=false;d.querySelector('img').src='/assets/hoo-wave.svg';done.querySelector('.close').focus();
+}).catch(function(x){btn.disabled=false;btn.textContent='Notify me';
+if(typeof x==='string')bad(x);else{err.innerHTML='We couldn\u2019t reach Whosout. Check your connection and try again, or email <a href="mailto:support@whosout.co?subject=Whosout%20launch%20news">support@whosout.co</a>.';err.hidden=false}})});
+})();
+</script>
 
 <script>
 (function(){
