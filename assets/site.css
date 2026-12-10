@@ -209,3 +209,21 @@ footer .social a{margin-right:14px;white-space:nowrap}footer .social svg{width:1
 .invite-steps ol{padding-left:22px;margin:0 0 16px}.invite-steps li{margin:4px 0}
 .invite-steps .fine{margin:12px 0 0}
 @media (max-width:720px){.invite-steps{grid-template-columns:1fr}.invite h1{font-size:30px}}
+
+/* Share page (/share/): copyable group texts */
+.share-page h1{font-size:40px;margin-top:12px}
+.share-page .lede{font-size:18px;color:var(--soft);margin:8px 0 18px}
+.share-link{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;background:var(--card);border-radius:14px;padding:12px 14px;box-shadow:0 8px 24px rgba(31,42,36,.07)}
+.share-link span{color:var(--soft);font-size:15px}.share-link code{font:700 17px Outfit,system-ui,sans-serif;flex:1}
+.texts{display:grid;gap:16px;margin:22px 0 8px}
+.text{background:var(--card);border-radius:14px;padding:18px 18px 16px;box-shadow:0 8px 24px rgba(31,42,36,.07)}
+.text h2{font-size:20px;color:var(--ink);margin:0 0 8px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.text .tag{font:700 12px Outfit,system-ui,sans-serif;letter-spacing:.8px;text-transform:uppercase;background:var(--sun);color:#1F2A24;border-radius:6px;padding:3px 8px}
+.text .msg{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border-radius:10px;padding:12px 14px;margin:0;font-size:16px;line-height:1.5}
+.acts{display:flex;gap:10px;margin-top:12px}
+.share-page .btn{border:0;font:inherit;font-weight:700;cursor:pointer;padding:11px 20px}
+.share-page .btn.share{background:transparent;color:var(--accent);border:2px solid var(--accent);padding:9px 18px}
+.share-page .btn.ok{background:var(--sun);color:#1F2A24}
+.share-link .btn{padding:9px 16px}
+@media (prefers-color-scheme:dark){.share-page .btn.share{color:var(--accent)!important;background:transparent}.share-page .btn.ok{color:#1F2A24!important}.text,.share-link{box-shadow:none}}
+@media (max-width:520px){.share-page h1{font-size:32px}.acts .btn{flex:1}}
