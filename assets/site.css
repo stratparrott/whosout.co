@@ -227,3 +227,12 @@ footer .social a{margin-right:14px;white-space:nowrap}footer .social svg{width:1
 .share-link .btn{padding:9px 16px}
 @media (prefers-color-scheme:dark){.share-page .btn.share{color:var(--accent)!important;background:transparent}.share-page .btn.ok{color:#1F2A24!important}.text,.share-link{box-shadow:none}}
 @media (max-width:520px){.share-page h1{font-size:32px}.acts .btn{flex:1}}
+/* Share page: two steps at the top */
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.step{display:grid;grid-template-columns:44px 1fr;gap:14px;background:var(--card);border-radius:14px;padding:18px;box-shadow:0 8px 24px rgba(31,42,36,.07)}
+.step .num{width:44px;height:44px;border-radius:10px;background:var(--accent);color:#fff;font:800 22px Outfit,system-ui,sans-serif;display:flex;align-items:center;justify-content:center}
+.step h2{font-size:21px;color:var(--ink);margin:6px 0 4px}.step p{margin:0 0 10px;color:var(--soft)}.step p:last-child{margin-bottom:0}
+.step .msg{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border-radius:10px;padding:12px 14px;color:var(--ink);font-size:16px;line-height:1.5}
+.share-page h2.more{font-size:26px;color:var(--ink);margin:36px 0 0}
+@media (prefers-color-scheme:dark){.step{box-shadow:none}.step .num{color:#1F2A24}}
+@media (max-width:520px){.step{grid-template-columns:1fr;gap:6px}.step .num{width:36px;height:36px;font-size:18px}}
