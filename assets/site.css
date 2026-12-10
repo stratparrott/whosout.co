@@ -194,3 +194,18 @@ footer .social a{margin-right:14px;white-space:nowrap}footer .social svg{width:1
 .join .get{margin:6px 0 0;line-height:0}
 .join .android{font-size:16px;margin:16px 0 0}.join .android a{color:#fff;font-weight:700}
 @media (max-width:460px){.hero .ctas{align-items:center}.hero .ctas .btn.bell{align-self:stretch}}
+
+/* Circle invite page (/join/CODE) */
+.invite{text-align:center}
+.invite-hoo{display:block;margin:8px auto 4px;width:104px;height:auto}
+.invite .lede{color:var(--soft);font-size:18px;margin:8px auto 20px;max-width:520px}
+.invite-card{background:var(--card);border:2px solid var(--line);border-radius:24px;padding:18px 20px 20px;margin:0 auto 24px;max-width:360px}
+.invite-card .label{margin:0;color:var(--soft);font-size:14px;font-weight:800;text-transform:uppercase;letter-spacing:1px}
+.invite-card .code{margin:4px 0 10px;padding-left:8px}
+.copy{font:inherit;font-weight:800;font-size:15px;color:var(--accent);background:transparent;border:2px solid var(--accent);border-radius:999px;padding:6px 18px;cursor:pointer}
+.invite-steps{display:grid;grid-template-columns:1fr 1fr;gap:16px;text-align:left}
+.invite-steps .step{background:var(--card);border:2px solid var(--line);border-radius:24px;padding:20px 22px}
+.invite-steps h2{margin:0 0 8px;font-size:22px;color:var(--ink)}
+.invite-steps ol{padding-left:22px;margin:0 0 16px}.invite-steps li{margin:4px 0}
+.invite-steps .fine{margin:12px 0 0}
+@media (max-width:720px){.invite-steps{grid-template-columns:1fr}.invite h1{font-size:30px}}
