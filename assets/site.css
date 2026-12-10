@@ -185,3 +185,12 @@ footer .social a{margin-right:14px;white-space:nowrap}footer .social svg{width:1
 .ctas .or{font-size:14px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--soft)}
 @media (max-width:460px){.hero .ctas{gap:6px}.ctas .or{display:flex;align-items:center;gap:12px;margin:2px 0}.ctas .or::before,.ctas .or::after{content:"";flex:1;border-top:2px dashed var(--line)}}
 @media (min-width:861px){.hero .ctas{flex-wrap:nowrap;gap:10px}.hero .ctas .btn{white-space:nowrap}.hero .btn.bell{padding:12px 16px;gap:8px}.hero .btn.go{gap:12px;padding-left:18px}.ctas .or{font-size:13px;letter-spacing:1px}}
+
+/* App Store (Dec 2026): Apple's official badge, unaltered, with clear space around it */
+.appstore{display:inline-block;line-height:0;border-radius:10px;flex:none}
+.appstore img,.join .appstore img{display:block;width:162px;height:54px;margin:0}
+.appstore:focus-visible{outline:3px solid var(--sun);outline-offset:4px}
+.hero .ctas{gap:16px}
+.join .get{margin:6px 0 0;line-height:0}
+.join .android{font-size:16px;margin:16px 0 0}.join .android a{color:#fff;font-weight:700}
+@media (max-width:460px){.hero .ctas{align-items:center}.hero .ctas .btn.bell{align-self:stretch}}
