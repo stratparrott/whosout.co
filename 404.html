@@ -8,7 +8,7 @@
 <link rel="icon" href="/assets/favicon.png"><link rel="apple-touch-icon" href="/assets/icon.png">
 <link rel="stylesheet" href="/assets/site.css?v=9"><meta name="robots" content="noindex">
 <meta name="apple-itunes-app" content="app-id=6840172191">
-<script>(function(){var m=location.pathname.match(/^\/join\/([A-Za-z2-9]{6}|[A-Za-z2-9]{4}-?[A-Za-z2-9]{4})\/?$/),c=(m?m[1]:new URLSearchParams(location.search).get('code')||'').toUpperCase().replace(/-/g,'');if(/^([A-Z2-9]{6}|[A-Z2-9]{8})$/.test(c)){var t=document.querySelector('meta[name="apple-itunes-app"]');t.content+=', app-argument=parallel://join/'+c}})();</script>
+<script>(function(){var m=location.pathname.match(/^\/join\/([A-Za-z2-9]{6})\/?$/),c=(m?m[1]:new URLSearchParams(location.search).get('code')||'').toUpperCase();if(/^[A-Z2-9]{6}$/.test(c)){var t=document.querySelector('meta[name="apple-itunes-app"]');t.content+=', app-argument=parallel://join/'+c}})();</script>
 <script src="/assets/track.js?v=1" defer></script>
 </head><body>
 <header class="bar"><a class="brand" href="/"><img src="/assets/hoo.svg" alt="">Whosout</a>
@@ -16,36 +16,36 @@
 <main>
 <section id="join" class="invite" hidden>
 <img class="invite-hoo" src="/assets/hoo-wave.svg" alt="" width="104">
-<h1 id="invite-title">You're invited to a circle on Whosout</h1>
-<p class="lede" id="invite-lede">Whosout lets parents tell their circle where they're taking the kids, so friends can come along. No obligation, ever.</p>
+<h1>You're invited to a circle on Whosout</h1>
+<p class="lede">Whosout lets parents tell their circle where they're taking the kids, so friends can come along. No obligation, ever.</p>
 <div class="invite-card">
-<p class="label" id="invite-label">Your circle code</p>
+<p class="label">Your circle code</p>
 <p class="code invite-code"></p>
 <button type="button" id="copy" class="copy">Copy code</button>
 </div>
 <div class="invite-steps">
 <div class="step">
 <h2>New to Whosout?</h2>
-<ol id="new-steps">
+<ol>
 <li>Get the free app. We'll copy your code as you go.</li>
 <li>Sign in and set up your family.</li>
 <li>Paste the code into <b>Got an invite code?</b> and you're in.</li>
 </ol>
-<a class="appstore get-app" data-spot="circle-invite" id="get-app" href="https://apps.apple.com/us/app/whosout-co/id6840172191" rel="noopener"><img src="/assets/app-store-badge.svg" alt="Download on the App Store" width="162" height="54"></a>
+<a class="appstore get-app" data-spot="circle-invite" href="https://apps.apple.com/us/app/whosout-co/id6840172191" rel="noopener"><img src="/assets/app-store-badge.svg" alt="Download on the App Store" width="162" height="54"></a>
 <p id="copied" class="fine" hidden>Code copied. Paste it when you set up your family.</p>
 <p id="android" class="fine" hidden>On Android? We're building it now. <a href="/#notify">Get notified when it's ready</a>, and keep this code for later.</p>
 <p id="desktop" class="fine" hidden>Whosout is an iPhone app. Open this link on your iPhone, or search the App Store for Whosout.</p>
 </div>
 <div class="step">
 <h2>Already have Whosout?</h2>
-<p id="open-text">Open the app and you'll join the circle right away.</p>
+<p>Open the app and you'll join the circle right away.</p>
 <p><a id="open" class="btn" href="#">Open in Whosout</a></p>
 <p id="noapp" class="fine" hidden>Didn't open? Whosout may not be on this phone yet. Get it above, or open Whosout, go to <b>Circles</b> and enter the code.</p>
 </div>
 </div>
 </section>
 <section id="notfound"><img src="/assets/hoo-sleepy.svg" alt="" width="140"><h1>Hoo, nothing here.</h1><p>That page doesn't exist. <a href="/">Go to the Whosout home page</a>.</p></section>
-<script src="/assets/join.js?v=2"></script></main>
+<script src="/assets/join.js?v=1"></script></main>
 <footer><a href="/share/">Share Whosout</a><a href="/support/">Support</a><a href="/privacy/">Privacy Policy</a><a href="/terms/">Terms of Use</a><span class="social"><a href="https://www.instagram.com/whosout.co/" rel="me noopener" target="_blank"><svg width="17" height="17" style="width:17px;height:17px;vertical-align:-3px;margin-right:6px" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>Instagram</a><a href="https://www.reddit.com/user/whosout/" rel="me noopener" target="_blank"><svg width="17" height="17" style="width:17px;height:17px;vertical-align:-3px;margin-right:6px" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><ellipse cx="12" cy="14.5" rx="8" ry="5.5"/><circle cx="18.5" cy="9.5" r="1.6"/><circle cx="5.5" cy="9.5" r="1.6"/><path d="M12 9l1.2-5 4 1"/><circle cx="18" cy="5" r="1.2"/><circle cx="9" cy="14" r=".6" fill="currentColor"/><circle cx="15" cy="14" r=".6" fill="currentColor"/><path d="M9.5 17c1.5 1 3.5 1 5 0"/></svg>Reddit</a></span><br>
 © 2026 Whosout LLC, a Tennessee limited liability company · <a href="mailto:support@whosout.co">support@whosout.co</a></footer>
 </body></html>
