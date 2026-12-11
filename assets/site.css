@@ -195,7 +195,7 @@ footer .social a{margin-right:14px;white-space:nowrap}footer .social svg{width:1
 .join .android{font-size:16px;margin:16px 0 0}.join .android a{color:#fff;font-weight:700}
 @media (max-width:460px){.hero .ctas{align-items:center}.hero .ctas .btn.bell{align-self:stretch}}
 
-/* Circle invite page (/join/CODE) */
+/* Invite pages (/circle, /family, /join) */
 .invite{text-align:center}
 .invite-hoo{display:block;margin:8px auto 4px;width:104px;height:auto}
 .invite .lede{color:var(--soft);font-size:18px;margin:8px auto 20px;max-width:520px}
