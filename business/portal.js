@@ -1,4 +1,4 @@
-/* Whosout partner portal. Talks to the app's Convex backend (convex/partnerPortal.ts)
+/* Whosout for businesses (the business portal; "partner" is only the code's name). Talks to the app's Convex backend (convex/partnerPortal.ts)
    over Convex's HTTP API. The sign-in token lives in this browser's localStorage. */
 (() => {
 'use strict';
@@ -30,6 +30,7 @@ async function call(kind, path, args) {
   if (body.status === 'success') return body.value;
   const msg = typeof body.errorData === 'string' ? body.errorData : 'Something went wrong. Please try again.';
   if (msg === 'SIGNED_OUT') { signedOut(); throw new Error('Please sign in again.'); }
+  if (msg === 'NEEDS_TERMS') { if (S.me) S.me.termsAccepted = false; render(); throw new Error('Please agree to the listing terms first.'); }
   if (body.errorData === undefined) console.error(body.errorMessage);
   throw new Error(msg);
 }
@@ -48,6 +49,7 @@ async function load() {
   try {
     S.me = await q('me');
     if (!S.me) return signedOut();
+    if (!S.me.termsAccepted) return render();
     const invite = sessionStorage.getItem('whosout-invite');
     if (invite) {
       sessionStorage.removeItem('whosout-invite');
@@ -137,7 +139,7 @@ const V = {
     return `<div class="panel"><h2>Brand</h2><p class="sub">Your logo, header image, brand colours and name are what families recognise on the card, so every change waits for Whosout to approve. Until then the card keeps the current one.</p>
     <h3>Logo</h3>${img('logo', p.logoUrl || LOGOS[p.logoKey], 'Square PNG or JPG, at least 512 px, under 4 MB')}
     <h3 style="margin-top:24px">Header image</h3>${img('header', p.headerUrl, 'Wide, 3:1, at least 1200 × 400. Your venue or your own artwork.', 1)}
-    <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:800">What’s allowed</summary><ul style="margin:6px 0 0;padding-left:1.2em;font-size:14.5px"><li>Only your own photos or artwork of your place, or your brand graphics.</li><li>No text, prices, offers, QR codes or other businesses’ logos.</li><li>No recognisable children’s faces.</li><li>No image? The card uses your brand colours instead.</li></ul></details>
+    <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:800">What’s allowed</summary><ul style="margin:6px 0 0;padding-left:1.2em;font-size:14.5px"><li>Only your own photos or artwork of your place, or your brand graphics, with permission from anyone pictured.</li><li>No text, prices, offers, QR codes or other businesses’ logos.</li><li>No recognisable children’s faces.</li><li>No image? The card uses your brand colours instead.</li></ul></details>
     <h3 style="margin-top:24px">Brand colours</h3><p class="sub" style="margin-bottom:6px">From your brand guide. Shown only when there’s no header image.</p>
     <div class="cmp">${sw(p.colors)}</div>
     ${pc ? `<div class="note"><div class="cmp">${sw(pc.colors)}<div><b>Waiting for approval</b><br>Sent by ${esc(pc.by)} · ${esc(when(pc._creationTime))}</div></div><div class="acts"><button class="btn sm ghost" data-act="cancelChange" data-id="${pc._id}">Cancel this change</button></div></div>`
@@ -165,32 +167,35 @@ const V = {
   },
   activity() {
     const rows = S.tab === 'activity' && !S.pid ? S.admin.log : S.d.log;
-    return `<div class="panel"><h2>Activity</h2><p class="sub">${S.pid ? 'Every change to ' + esc(S.d.partner.name) + ', who made it and when.' : 'Every partner’s changes.'}</p><ul class="log">${rows.length ? rows.map((l) => `<li><time>${esc(when(l.at))}${l.partner ? ' · ' + esc(l.partner) : ''}</time><b>${esc(l.actor)}</b>: ${esc(l.action)}</li>`).join('') : '<li>Nothing yet.</li>'}</ul></div>`;
+    return `<div class="panel"><h2>Activity</h2><p class="sub">${S.pid ? 'Every change to ' + esc(S.d.partner.name) + ', who made it and when.' : 'Every business’s changes.'}</p><ul class="log">${rows.length ? rows.map((l) => `<li><time>${esc(when(l.at))}${l.partner ? ' · ' + esc(l.partner) : ''}</time><b>${esc(l.actor)}</b>: ${esc(l.action)}</li>`).join('') : '<li>Nothing yet.</li>'}</ul></div>`;
   },
   queue() {
     const sw = (c) => ['sky', 'ground', 'sun'].map((k) => `<span class="sw" style="background:${esc(c[k])}"></span>`).join('');
     const cur = (x) => x.field === 'name' ? `“${esc(x.partner.name)}”` : x.field === 'colors' ? sw(x.partner.colors) : x.field === 'logo' ? `<img src="${esc(logoSrc(x.partner))}" alt="">` : x.partner.headerUrl ? `<img src="${esc(x.partner.headerUrl)}" alt="" style="width:150px;height:50px;object-fit:cover">` : '<span class="nobox">None</span>';
     const nu = (x) => x.field === 'name' ? `“${esc(x.name)}”` : x.field === 'colors' ? sw(x.colors) : x.fileUrl ? `<img src="${esc(x.fileUrl)}" alt="" style="${x.field === 'header' ? 'width:150px;height:50px;object-fit:cover' : ''}">` : '<span class="nobox">None (brand colours)</span>';
     const qv = S.admin.queue;
-    return `<div class="panel"><h2>Approvals</h2><p class="sub">Brand changes from partners. Check images: their own photos or artwork only, no text, prices, offers, QR codes, other logos or recognisable children’s faces.</p><div class="list">${qv.length ? qv.map((x) => `<div class="item"><div><b>${esc(x.partner.name)}: new ${FN[x.field]}</b><small>From ${esc(x.by)} · ${esc(when(x._creationTime))}</small><div class="cmp" style="margin-top:8px">${cur(x)}<span>→</span>${nu(x)}</div>${x.fileUrl ? `<small><a href="${esc(x.fileUrl)}" target="_blank" rel="noopener">Open full size</a></small>` : ''}</div><div class="acts" style="margin:0"><button class="btn sm" data-act="approve" data-id="${x._id}">Approve</button><button class="btn sm warn" data-act="decline" data-id="${x._id}">Decline</button></div></div>`).join('') : '<div class="note ok">Nothing waiting.</div>'}</div></div>`;
+    return `<div class="panel"><h2>Approvals</h2><p class="sub">Brand changes from businesses. Check images: their own photos or artwork only, no text, prices, offers, QR codes, other logos or recognisable children’s faces.</p><div class="list">${qv.length ? qv.map((x) => `<div class="item"><div><b>${esc(x.partner.name)}: new ${FN[x.field]}</b><small>From ${esc(x.by)} · ${esc(when(x._creationTime))}</small><div class="cmp" style="margin-top:8px">${cur(x)}<span>→</span>${nu(x)}</div>${x.fileUrl ? `<small><a href="${esc(x.fileUrl)}" target="_blank" rel="noopener">Open full size</a></small>` : ''}</div><div class="acts" style="margin:0"><button class="btn sm" data-act="approve" data-id="${x._id}">Approve</button><button class="btn sm warn" data-act="decline" data-id="${x._id}">Decline</button></div></div>`).join('') : '<div class="note ok">Nothing waiting.</div>'}</div></div>`;
   },
   partners() {
-    return `<div class="panel"><h2>Partners</h2><p class="sub">Pause hides the Claimed card and goes back to the normal Ping card. Open a partner from the menu at the top to see it as its owner does.</p><table><thead><tr><th>Venue</th><th>Owners</th><th>Status</th><th></th></tr></thead><tbody>
+    return `<div class="panel"><h2>Businesses</h2><p class="sub">Pause hides the Claimed card and goes back to the normal Ping card. Open a business from the menu at the top to see it as its owner does.</p><table><thead><tr><th>Venue</th><th>Owners</th><th>Status</th><th></th></tr></thead><tbody>
     ${S.admin.partners.map((p) => `<tr><td><b>${esc(p.name)}</b><br><small style="color:var(--soft)">${p.people} people · ${p.liveEvents} live events</small></td><td>${p.owners.length ? p.owners.map(esc).join(', ') : '<span class="tag r">None</span>'}</td><td>${p.paused ? '<span class="tag">Paused</span>' : '<span class="tag g">Active</span>'}</td><td style="text-align:right"><button class="btn sm ghost" data-act="pause" data-id="${p._id}" data-paused="${p.paused ? 0 : 1}">${p.paused ? 'Resume' : 'Pause'}</button></td></tr>`).join('')}</tbody></table></div>
-    <div class="panel"><h3>Set or reassign the owner</h3><p class="sub">Sends an owner invite. If the place already has an owner, they become an editor once the new owner accepts.</p><form id="fr"><div class="row"><div style="flex:0 1 220px"><label for="rp">Partner</label><select id="rp">${S.admin.partners.map((p) => `<option value="${p._id}">${esc(p.name)}</option>`).join('')}</select></div><div><label for="re">Owner’s email</label><input id="re" type="email" required placeholder="owner@theirplace.com"></div><button class="btn" style="flex:none">Send owner invite</button></div></form></div>`;
+    <div class="panel"><h3>Set or reassign the owner</h3><p class="sub">Sends an owner invite. If the place already has an owner, they become an editor once the new owner accepts.</p><form id="fr"><div class="row"><div style="flex:0 1 220px"><label for="rp">Business</label><select id="rp">${S.admin.partners.map((p) => `<option value="${p._id}">${esc(p.name)}</option>`).join('')}</select></div><div><label for="re">Owner’s email</label><input id="re" type="email" required placeholder="owner@theirplace.com"></div><button class="btn" style="flex:none">Send owner invite</button></div></form></div>`;
   },
 };
 
 const TABS_MEMBER = [['listing', 'Listing'], ['brand', 'Brand'], ['events', 'Events'], ['team', 'Team'], ['activity', 'Activity']];
-const TABS_ADMIN = [['queue', 'Approvals'], ['partners', 'Partners'], ['activity', 'All activity']];
+const TABS_ADMIN = [['queue', 'Approvals'], ['partners', 'Businesses'], ['activity', 'All activity']];
 
 function render() {
   const signed = !!S.me;
   $('signin').classList.toggle('hide', signed);
   $('who').classList.toggle('hide', !signed);
-  const nothing = signed && !S.me.partners.length && !S.me.isAdmin;
+  const needsTerms = signed && !S.me.termsAccepted;
+  $('terms').classList.toggle('hide', !needsTerms);
+  const nothing = signed && !needsTerms && !S.me.partners.length && !S.me.isAdmin && !sessionStorage.getItem('whosout-invite');
   $('none').classList.toggle('hide', !nothing);
-  $('app').classList.toggle('hide', !signed || nothing);
+  $('app').classList.toggle('hide', !signed || nothing || needsTerms);
+  if (needsTerms) { $('whoami').textContent = S.me.email; $('pick').classList.add('hide'); return; }
   if (!signed) {
     const inv = sessionStorage.getItem('whosout-invite');
     $('signinSub').textContent = inv ? 'You’ve been invited. Sign in with the email address the invite was sent to, and we’ll add you to the team.' : 'We email you a 6-digit code. No password to remember.';
@@ -249,7 +254,7 @@ document.addEventListener('click', (e) => {
     resend: () => act(() => m('resendInvite', { inviteId: id }), 'Sent a new link. The old one no longer works.'),
     cancelInv: () => act(() => m('cancelInvite', { inviteId: id })),
     approve: () => act(() => m('approveChange', { changeId: id }), 'Approved. It’s live in the app now.'),
-    decline: () => { const reason = prompt('Why? The partner gets this by email. (Optional)'); if (reason !== null) act(() => m('declineChange', { changeId: id, reason }), 'Declined.'); },
+    decline: () => { const reason = prompt('Why? The business gets this by email. (Optional)'); if (reason !== null) act(() => m('declineChange', { changeId: id, reason }), 'Declined.'); },
     pause: () => act(() => m('setPaused', { partnerId: id, paused: b.dataset.paused === '1' })),
   };
   if (A[b.dataset.act]) A[b.dataset.act]();
@@ -300,6 +305,12 @@ document.addEventListener('submit', async (e) => {
       $('code').value = ''; $('smsg').innerHTML = '';
       await load();
     } catch (x) { flash(x.message); } finally { btn.disabled = false; }
+    return;
+  }
+  if (f.id === 'ft') {
+    btn.disabled = true;
+    try { await m('acceptTerms', { version: S.me.termsVersion }); await load(); }
+    catch (x) { flash(x.message); render(); } finally { btn.disabled = false; }
     return;
   }
   if (f.id === 'fl') {

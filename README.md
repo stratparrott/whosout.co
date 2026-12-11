@@ -19,7 +19,9 @@ Plain static files, no build step: edit the HTML and push to `main`.
   app's Convex backend (`launchSignups` table) with a source ending `#notify-android`.
 - The old "Join the beta" form is gone; `#join` links (posters, Instagram bio) now land on the
   download section. Past signups stay in the `betaSignups` table.
-- `/partners/` is the partner portal (Claimed Places): owners and editors sign in with an emailed
-  code to edit their listing, events, team and brand. It calls the app's Convex backend
-  (`mobile/convex/partnerPortal.ts` in whosout_app) over Convex's HTTP API; the deployment URL is at
-  the top of `partners/portal.js`. Bundled partner logos for the preview live in `partners/logos/`.
+- `/business/` is the business portal for Claimed Places ("Whosout for businesses"): owners and editors
+  sign in with an emailed code to edit their listing, events, team and brand. It calls the app's Convex
+  backend (`mobile/convex/partnerPortal.ts` in whosout_app; "partner" is only the code's name) over
+  Convex's HTTP API; the deployment URL is at the top of `business/portal.js`. `/business/terms/` is the
+  listing terms; if you change them, bump `TERMS_VERSION` in `mobile/convex/lib/partnerAccess.ts` so
+  everyone accepts again. Bundled logos for the preview live in `business/logos/`.
