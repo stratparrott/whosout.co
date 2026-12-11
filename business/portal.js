@@ -1,0 +1,346 @@
+/* Whosout for businesses (the business portal; "partner" is only the code's name). Talks to the app's Convex backend (convex/partnerPortal.ts)
+   over Convex's HTTP API. The sign-in token lives in this browser's localStorage. */
+(() => {
+'use strict';
+const CONVEX = window.WHOSOUT_CONVEX_URL || 'https://expert-donkey-696.convex.cloud';
+const LOGOS = { 'stomping-grounds': 'logos/stomping-grounds.png' };
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const FN = { logo: 'logo', header: 'header image', colors: 'brand colours', name: 'name' };
+const KEY = 'whosout-partner-token';
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const pad = (n) => String(n).padStart(2, '0');
+const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const hm = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const t12 = (h) => { const [H, M] = h.split(':').map(Number); return `${H % 12 || 12}${M ? ':' + pad(M) : ''} ${H < 12 ? 'AM' : 'PM'}`; };
+const when = (ms) => new Date(ms).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const dayLabel = (ms) => new Date(ms).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+
+const S = { token: localStorage.getItem(KEY) || '', me: null, pid: null, tab: null, d: null, admin: null, email: '', view: 'feed' };
+
+// ---------- Convex HTTP API ----------
+async function call(kind, path, args) {
+  const res = await fetch(`${CONVEX}/api/${kind}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ path: `partnerPortal:${path}`, args, format: 'json' }),
+  });
+  const body = await res.json().catch(() => ({ status: 'error', errorMessage: `HTTP ${res.status}` }));
+  if (body.status === 'success') return body.value;
+  const msg = typeof body.errorData === 'string' ? body.errorData : 'Something went wrong. Please try again.';
+  if (msg === 'SIGNED_OUT') { signedOut(); throw new Error('Please sign in again.'); }
+  if (msg === 'NEEDS_TERMS') { if (S.me) S.me.termsAccepted = false; render(); throw new Error('Please agree to the listing terms first.'); }
+  if (body.errorData === undefined) console.error(body.errorMessage);
+  throw new Error(msg);
+}
+const q = (path, args = {}) => call('query', path, { token: S.token, ...args });
+const m = (path, args = {}) => call('mutation', path, { token: S.token, ...args });
+
+function signedOut() {
+  localStorage.removeItem(KEY);
+  Object.assign(S, { token: '', me: null, d: null, admin: null, pid: null });
+  render();
+}
+
+// ---------- Loading ----------
+async function load() {
+  if (!S.token) return render();
+  try {
+    S.me = await q('me');
+    if (!S.me) return signedOut();
+    if (!S.me.termsAccepted) return render();
+    const invite = sessionStorage.getItem('whosout-invite');
+    if (invite) {
+      sessionStorage.removeItem('whosout-invite');
+      try {
+        const r = await m('acceptInvite', { invite });
+        S.pid = r.partnerId;
+        S.me = await q('me');
+        flash(`Welcome to ${r.name}’s team.`, true);
+      } catch (e) { flash(e.message); }
+    }
+    const ids = S.me.partners.map((p) => p._id);
+    if (!ids.includes(S.pid)) S.pid = S.me.partners.find((p) => p.role !== 'admin')?._id ?? null;
+    if (S.me.isAdmin && !S.pid && !S.tab) S.tab = 'queue';
+    await refresh();
+  } catch (e) { flash(e.message); render(); }
+}
+
+async function refresh() {
+  const jobs = [];
+  if (S.pid) jobs.push(q('dashboard', { partnerId: S.pid }).then((d) => (S.d = d)));
+  else S.d = null;
+  if (S.me?.isAdmin) jobs.push(q('adminOverview').then((a) => (S.admin = a)));
+  await Promise.all(jobs);
+  render();
+}
+
+// ---------- The phone preview ----------
+function hoursToday(p) {
+  const day = new Date().getDay();
+  if (p.weekHours) { const h = p.weekHours[day]; return h ? `Open till ${t12(h.close)}` : 'Closed today'; }
+  return p.hours ? `Open till ${t12(p.hours.close)}` : null;
+}
+const logoSrc = (p) => p.logoUrl || LOGOS[p.logoKey] || '/assets/hoo.svg';
+
+function card() {
+  if (!S.d) { $('card').innerHTML = ''; $('vt').innerHTML = ''; return; }
+  const p = S.d.partner, c = p.colors;
+  const pills = [hoursToday(p), p.address, ...p.tags].filter(Boolean);
+  const PC = ['#FFF1C9', '#EAD9C8', '#CDEBE3'];
+  const pillHtml = `<div class="pills">${pills.map((x, i) => `<span style="background:${PC[i % 3]}">${esc(x)}</span>`).join('')}</div>`;
+  const live = S.d.events.filter((e) => e.published && e.endsAt > Date.now());
+  const scene = p.headerUrl
+    ? `<div class="scene" style="background:${c.sky} url('${esc(p.headerUrl)}') center/cover no-repeat">`
+    : `<div class="scene" style="background:${c.sky}"><div class="sun" style="background:${c.sun}"></div><div class="gr" style="background:${c.ground}"></div>`;
+  $('vt').innerHTML = ['feed', 'details'].map((v) => `<button data-view="${v}" class="${S.view === v ? 'on' : ''}">${v === 'feed' ? 'Feed card' : 'Place details'}</button>`).join('');
+  if (S.view === 'feed') {
+    $('card').innerHTML = `<div class="pc">${scene}<span class="rib">HERE NOW</span></div>
+    <div class="pb"><div class="tr"><img src="${esc(logoSrc(p))}" alt="${esc(p.name)} logo"><div><span class="cl">✓ CLAIMED PLACE</span><strong>${esc(p.name)}</strong><small>Here since 9:50 · till about 11:30</small></div></div>
+    ${pillHtml}${live.length ? `<span class="cnt">📅 ${live.length} upcoming ${live.length === 1 ? 'event' : 'events'}</span>` : ''}
+    <div class="fam"><i></i>The Parkers <small style="color:#6b5d55;font-weight:700">with Mia &amp; Leo</small></div></div></div>`;
+  } else {
+    $('card').innerHTML = `<div class="pc dv">${scene}</div>
+    <div class="pb"><img class="big" src="${esc(logoSrc(p))}" alt="${esc(p.name)} logo"><span class="cl">✓ CLAIMED PLACE</span><strong>${esc(p.name)}</strong>${pillHtml}
+    ${live.length ? `<div class="evl"><b>📅 EVENTS HERE</b>${live.slice(0, 10).map((e) => `<div><b style="color:#3A2E28;font-size:13px">${esc(e.title)}</b><small>${esc(dayLabel(e.startsAt))} · ${t12(hm(new Date(e.startsAt)))} to ${t12(hm(new Date(e.endsAt)))}</small>${e.note ? esc(e.note) : ''}</div>`).join('')}</div>` : '<p style="font-size:12px;color:#6b5d55">No upcoming events.</p>'}
+    </div></div>`;
+  }
+}
+
+// ---------- Views ----------
+const ROLE = { owner: 'Owner', editor: 'Editor', admin: 'Whosout' };
+const isOwner = () => S.d && S.d.me.role !== 'editor';
+const pendingFor = (f) => S.d.pending.find((x) => x.field === f);
+
+const V = {
+  listing() {
+    const p = S.d.partner;
+    const week = p.weekHours || DAYS.map(() => (p.hours ? { ...p.hours } : null));
+    return `<div class="panel"><h2>Listing</h2><p class="sub">These go live as soon as you save. Families see them on every Ping at your place. Logo, header image, colours and name are under Brand.</p>
+    ${S.d.places.length ? '' : '<div class="note">No places are linked to this listing yet, so it isn’t showing in the app. Whosout links them for you.</div>'}
+    <form id="fl"><label for="ad">Address</label><input id="ad" maxlength="80" value="${esc(p.address)}">
+    <label>Tags (up to 3, shown as pills)</label><div class="row">${[0, 1, 2].map((i) => `<input id="tg${i}" maxlength="18" value="${esc(p.tags[i] || '')}" aria-label="Tag ${i + 1}">`).join('')}</div>
+    <label>Hours</label><div style="overflow-x:auto"><table class="hours"><tbody>${week.map((h, i) => `<tr><td style="width:3.5em"><b>${DAYS[i]}</b></td><td><input type="time" id="o${i}" value="${h ? h.open : '09:00'}" ${h ? '' : 'disabled'} aria-label="${DAYS[i]} open"></td><td><input type="time" id="x${i}" value="${h ? h.close : '17:00'}" ${h ? '' : 'disabled'} aria-label="${DAYS[i]} close"></td><td style="white-space:nowrap"><label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:700"><input type="checkbox" id="cl${i}" ${h ? '' : 'checked'}>Closed</label></td></tr>`).join('')}</tbody></table></div>
+    <div class="acts"><button class="btn">Save listing</button></div></form></div>
+    ${S.d.places.length ? `<div class="panel"><h3>Linked places</h3><p class="sub">Pings at these saved places get your card.</p><ul style="margin:0;padding-left:1.2em">${S.d.places.map((x) => `<li>${esc(x.name)} <small style="color:var(--soft)">${esc(x.area)}</small></li>`).join('')}</ul></div>` : ''}`;
+  },
+  brand() {
+    const p = S.d.partner;
+    const img = (f, cur, hint, wide) => {
+      const pd = pendingFor(f);
+      const box = (v) => (v ? `<img src="${esc(v)}" alt="" style="${wide ? 'width:180px;height:60px;object-fit:cover' : ''}">` : '<span class="nobox">None</span>');
+      return `<div class="cmp" style="margin-top:10px">${box(cur)}<div>${cur ? 'Current' : 'No ' + FN[f] + ' yet'}${f === 'header' && !cur ? ', so the card uses your brand colours' : ''}<br><small style="color:var(--soft)">${hint}</small></div></div>
+      ${pd ? `<div class="note"><div class="cmp">${pd.fileUrl ? box(pd.fileUrl) : '<b>Remove it</b>'}<div><b>Waiting for approval</b><br>Sent by ${esc(pd.by)} · ${esc(when(pd._creationTime))}</div></div><div class="acts"><button class="btn sm ghost" data-act="cancelChange" data-id="${pd._id}">Cancel this change</button></div></div>`
+      : `<div class="acts"><label class="btn ghost" style="display:inline-flex;align-items:center;margin:0">Upload ${FN[f]}<input type="file" id="up_${f}" accept="image/png,image/jpeg" class="hide"></label>${f === 'header' && cur ? '<button class="btn ghost" data-act="removeHeader">Remove header image</button>' : ''}</div>`}`;
+    };
+    const pc = pendingFor('colors'), pn = pendingFor('name');
+    const sw = (c) => ['sky', 'ground', 'sun'].map((k) => `<span class="sw" style="background:${esc(c[k])}" title="${k}"></span>`).join('');
+    return `<div class="panel"><h2>Brand</h2><p class="sub">Your logo, header image, brand colours and name are what families recognise on the card, so every change waits for Whosout to approve. Until then the card keeps the current one.</p>
+    <h3>Logo</h3>${img('logo', p.logoUrl || LOGOS[p.logoKey], 'Square PNG or JPG, at least 512 px, under 4 MB')}
+    <h3 style="margin-top:24px">Header image</h3>${img('header', p.headerUrl, 'Wide, 3:1, at least 1200 × 400. Your venue or your own artwork.', 1)}
+    <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:800">What’s allowed</summary><ul style="margin:6px 0 0;padding-left:1.2em;font-size:14.5px"><li>Only your own photos or artwork of your place, or your brand graphics, with permission from anyone pictured.</li><li>No text, prices, offers, QR codes or other businesses’ logos.</li><li>No recognisable children’s faces.</li><li>No image? The card uses your brand colours instead.</li></ul></details>
+    <h3 style="margin-top:24px">Brand colours</h3><p class="sub" style="margin-bottom:6px">From your brand guide. Shown only when there’s no header image.</p>
+    <div class="cmp">${sw(p.colors)}</div>
+    ${pc ? `<div class="note"><div class="cmp">${sw(pc.colors)}<div><b>Waiting for approval</b><br>Sent by ${esc(pc.by)} · ${esc(when(pc._creationTime))}</div></div><div class="acts"><button class="btn sm ghost" data-act="cancelChange" data-id="${pc._id}">Cancel this change</button></div></div>`
+    : `<form id="fc"><div class="row" style="flex-wrap:nowrap;gap:16px;margin-top:8px">${['sky', 'ground', 'sun'].map((k) => `<div style="flex:none"><input type="color" id="c_${k}" value="${esc(p.colors[k])}" aria-label="${k}"><div style="font-size:13px">${k[0].toUpperCase() + k.slice(1)}</div></div>`).join('')}<button class="btn ghost" style="flex:none;align-self:center">Send for approval</button></div></form>`}
+    <h3 style="margin-top:24px">Business name</h3>
+    ${pn ? `<div class="note"><b>Waiting for approval:</b> “${esc(p.name)}” → “${esc(pn.name)}”<br><small>Sent by ${esc(pn.by)} · ${esc(when(pn._creationTime))}</small><div class="acts"><button class="btn sm ghost" data-act="cancelChange" data-id="${pn._id}">Cancel this change</button></div></div>`
+    : `<form id="fn"><label for="nm">Name on the card</label><div class="row"><input id="nm" value="${esc(p.name)}" maxlength="40"><button class="btn" style="flex:none">Send for approval</button></div></form>`}</div>`;
+  },
+  events() {
+    const ev = [...S.d.events].sort((a, b) => a.startsAt - b.startsAt);
+    const today = ymd(new Date());
+    return `<div class="panel"><h2>Events</h2><p class="sub">Published events go live right away. In the app, the feed card shows how many are coming up, and the place details list them.</p>
+    <div class="list">${ev.length ? ev.map((e) => `<div class="item"><div><b>${esc(e.title)}${e.published ? '<span class="tag g">Published</span>' : '<span class="tag">Draft</span>'}${ymd(new Date(e.startsAt)) === today ? '<span class="tag y">Today</span>' : ''}</b><small>${esc(dayLabel(e.startsAt))}, ${t12(hm(new Date(e.startsAt)))} to ${t12(hm(new Date(e.endsAt)))}${e.note ? ' · ' + esc(e.note) : ''}</small></div><div class="acts" style="margin:0"><button class="btn sm ghost" data-act="togglePub" data-id="${e._id}" data-pub="${e.published ? 0 : 1}">${e.published ? 'Unpublish' : 'Publish'}</button><button class="btn sm ghost" data-act="delEvent" data-id="${e._id}">Delete</button></div></div>`).join('') : '<p class="sub">No upcoming events.</p>'}</div></div>
+    <div class="panel"><h3>Add an event</h3><form id="fe"><label for="et">Title</label><input id="et" required maxlength="50" placeholder="Pajama movie morning"><div class="row"><div><label for="ed">Date</label><input type="date" id="ed" value="${today}" min="${today}" required></div><div><label for="es">Starts</label><input type="time" id="es" value="10:00" required></div><div><label for="ee">Ends</label><input type="time" id="ee" value="11:00" required></div></div><label for="en">One line for families (optional)</label><input id="en" maxlength="80"><div class="acts"><button class="btn" name="pub" value="1">Publish</button><button class="btn ghost" name="pub" value="0">Save as draft</button></div></form></div>`;
+  },
+  team() {
+    if (!isOwner()) return `<div class="panel"><h2>Team</h2><div class="note">Only owners can see and manage the team. You’re an editor, so you can change the listing, brand requests and events.</div></div>`;
+    const owners = S.d.team.filter((x) => x.role === 'owner').length;
+    const mine = S.d.me.memberId;
+    return `<div class="panel"><h2>Team</h2><p class="sub">Owners manage everything, including who has access. Editors manage the listing, brand requests and events. There’s always at least one owner.</p>
+    ${S.d.team.length ? `<table><thead><tr><th>Person</th><th>Role</th><th></th></tr></thead><tbody>${S.d.team.map((x) => { const last = x.role === 'owner' && owners === 1; const self = x._id === mine; return `<tr><td><b>${esc(x.name || x.email)}${self ? ' (you)' : ''}</b><br><small style="color:var(--soft)">${esc(x.email)}</small></td><td><select data-act="role" data-id="${x._id}" aria-label="Role for ${esc(x.email)}" ${last ? 'disabled title="The last owner can’t change role"' : ''}><option value="owner" ${x.role === 'owner' ? 'selected' : ''}>Owner</option><option value="editor" ${x.role === 'editor' ? 'selected' : ''}>Editor</option></select></td><td style="text-align:right"><button class="btn sm ghost" data-act="remove" data-id="${x._id}" data-self="${self ? 1 : 0}" ${last ? 'disabled title="Make someone else owner first"' : ''}>${self ? 'Leave' : 'Remove'}</button></td></tr>`; }).join('')}</tbody></table>` : '<div class="note">No one is on this team yet. Whosout invites the first owner.</div>'}
+    ${owners === 1 ? '<p class="sub" style="margin-top:10px">To hand over ownership: make someone else an owner, then leave or change your own role.</p>' : ''}</div>
+    <div class="panel"><h3>Invite someone</h3><form id="fi"><div class="row"><div><label for="ie">Email</label><input type="email" id="ie" required placeholder="name@yourplace.com"></div><div style="flex:0 1 150px"><label for="ir">Role</label><select id="ir"><option value="editor">Editor</option><option value="owner">Owner</option></select></div><button class="btn" style="flex:none">Send invite</button></div></form>
+    <h3 style="margin-top:20px">Waiting to accept</h3><div class="list" style="margin-top:8px">${S.d.invites.length ? S.d.invites.map((i) => `<div class="item"><div><b>${esc(i.email)}<span class="tag">${i.role === 'owner' ? 'Owner' : 'Editor'}</span>${i.takeover ? '<span class="tag y">From Whosout</span>' : ''}</b><small>Invited by ${esc(i.invitedBy)} · link works once, expires ${new Date(i.expiresAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</small></div>${i.takeover && S.d.me.role !== 'admin' ? '' : `<div class="acts" style="margin:0"><button class="btn sm ghost" data-act="resend" data-id="${i._id}">Resend</button><button class="btn sm ghost" data-act="cancelInv" data-id="${i._id}">Cancel</button></div>`}</div>`).join('') : '<p class="sub">No open invites.</p>'}</div></div>`;
+  },
+  activity() {
+    const rows = S.tab === 'activity' && !S.pid ? S.admin.log : S.d.log;
+    return `<div class="panel"><h2>Activity</h2><p class="sub">${S.pid ? 'Every change to ' + esc(S.d.partner.name) + ', who made it and when.' : 'Every business’s changes.'}</p><ul class="log">${rows.length ? rows.map((l) => `<li><time>${esc(when(l.at))}${l.partner ? ' · ' + esc(l.partner) : ''}</time><b>${esc(l.actor)}</b>: ${esc(l.action)}</li>`).join('') : '<li>Nothing yet.</li>'}</ul></div>`;
+  },
+  queue() {
+    const sw = (c) => ['sky', 'ground', 'sun'].map((k) => `<span class="sw" style="background:${esc(c[k])}"></span>`).join('');
+    const cur = (x) => x.field === 'name' ? `“${esc(x.partner.name)}”` : x.field === 'colors' ? sw(x.partner.colors) : x.field === 'logo' ? `<img src="${esc(logoSrc(x.partner))}" alt="">` : x.partner.headerUrl ? `<img src="${esc(x.partner.headerUrl)}" alt="" style="width:150px;height:50px;object-fit:cover">` : '<span class="nobox">None</span>';
+    const nu = (x) => x.field === 'name' ? `“${esc(x.name)}”` : x.field === 'colors' ? sw(x.colors) : x.fileUrl ? `<img src="${esc(x.fileUrl)}" alt="" style="${x.field === 'header' ? 'width:150px;height:50px;object-fit:cover' : ''}">` : '<span class="nobox">None (brand colours)</span>';
+    const qv = S.admin.queue;
+    return `<div class="panel"><h2>Approvals</h2><p class="sub">Brand changes from businesses. Check images: their own photos or artwork only, no text, prices, offers, QR codes, other logos or recognisable children’s faces.</p><div class="list">${qv.length ? qv.map((x) => `<div class="item"><div><b>${esc(x.partner.name)}: new ${FN[x.field]}</b><small>From ${esc(x.by)} · ${esc(when(x._creationTime))}</small><div class="cmp" style="margin-top:8px">${cur(x)}<span>→</span>${nu(x)}</div>${x.fileUrl ? `<small><a href="${esc(x.fileUrl)}" target="_blank" rel="noopener">Open full size</a></small>` : ''}</div><div class="acts" style="margin:0"><button class="btn sm" data-act="approve" data-id="${x._id}">Approve</button><button class="btn sm warn" data-act="decline" data-id="${x._id}">Decline</button></div></div>`).join('') : '<div class="note ok">Nothing waiting.</div>'}</div></div>`;
+  },
+  partners() {
+    return `<div class="panel"><h2>Businesses</h2><p class="sub">Pause hides the Claimed card and goes back to the normal Ping card. Open a business from the menu at the top to see it as its owner does.</p><table><thead><tr><th>Venue</th><th>Owners</th><th>Status</th><th></th></tr></thead><tbody>
+    ${S.admin.partners.map((p) => `<tr><td><b>${esc(p.name)}</b><br><small style="color:var(--soft)">${p.people} people · ${p.liveEvents} live events</small></td><td>${p.owners.length ? p.owners.map(esc).join(', ') : '<span class="tag r">None</span>'}</td><td>${p.paused ? '<span class="tag">Paused</span>' : '<span class="tag g">Active</span>'}</td><td style="text-align:right"><button class="btn sm ghost" data-act="pause" data-id="${p._id}" data-paused="${p.paused ? 0 : 1}">${p.paused ? 'Resume' : 'Pause'}</button></td></tr>`).join('')}</tbody></table></div>
+    <div class="panel"><h3>Set or reassign the owner</h3><p class="sub">Sends an owner invite. If the place already has an owner, they become an editor once the new owner accepts.</p><form id="fr"><div class="row"><div style="flex:0 1 220px"><label for="rp">Business</label><select id="rp">${S.admin.partners.map((p) => `<option value="${p._id}">${esc(p.name)}</option>`).join('')}</select></div><div><label for="re">Owner’s email</label><input id="re" type="email" required placeholder="owner@theirplace.com"></div><button class="btn" style="flex:none">Send owner invite</button></div></form></div>`;
+  },
+};
+
+const TABS_MEMBER = [['listing', 'Listing'], ['brand', 'Brand'], ['events', 'Events'], ['team', 'Team'], ['activity', 'Activity']];
+const TABS_ADMIN = [['queue', 'Approvals'], ['partners', 'Businesses'], ['activity', 'All activity']];
+
+function render() {
+  const signed = !!S.me;
+  $('signin').classList.toggle('hide', signed);
+  $('who').classList.toggle('hide', !signed);
+  const needsTerms = signed && !S.me.termsAccepted;
+  $('terms').classList.toggle('hide', !needsTerms);
+  const nothing = signed && !needsTerms && !S.me.partners.length && !S.me.isAdmin && !sessionStorage.getItem('whosout-invite');
+  $('none').classList.toggle('hide', !nothing);
+  $('app').classList.toggle('hide', !signed || nothing || needsTerms);
+  if (needsTerms) { $('whoami').textContent = S.me.email; $('pick').classList.add('hide'); return; }
+  if (!signed) {
+    const inv = sessionStorage.getItem('whosout-invite');
+    $('signinSub').textContent = inv ? 'You’ve been invited. Sign in with the email address the invite was sent to, and we’ll add you to the team.' : 'We email you a 6-digit code. No password to remember.';
+    return;
+  }
+  if (nothing) return;
+  $('whoami').textContent = S.me.email;
+  const opts = S.me.partners.filter((p) => p.role !== 'admin' || S.me.isAdmin);
+  $('pick').innerHTML = (S.me.isAdmin ? '<option value="">Whosout admin</option>' : '') + opts.map((p) => `<option value="${p._id}" ${p._id === S.pid ? 'selected' : ''}>${esc(p.name)}${p.role !== 'admin' ? '' : ' (as Whosout)'}</option>`).join('');
+  $('pick').classList.toggle('hide', opts.length < 2 && !S.me.isAdmin);
+  const tabs = S.pid ? TABS_MEMBER : TABS_ADMIN;
+  if (!tabs.some((t) => t[0] === S.tab)) S.tab = tabs[0][0];
+  const queueN = S.admin?.queue.length || 0;
+  $('tabs').innerHTML = tabs.map(([k, l]) => `<button class="${S.tab === k ? 'on' : ''}" data-tab="${k}">${l}${k === 'queue' && queueN ? `<span class="badge">${queueN}</span>` : ''}${k === 'brand' && S.d?.pending.length ? '<span class="badge">Waiting</span>' : ''}</button>`).join('');
+  const nameAsk = S.pid && S.d?.me.role !== 'admin' && !S.me.name ? `<div class="panel"><form id="fy"><label for="yn">Your name, so your team knows who changed what</label><div class="row"><input id="yn" maxlength="40" required placeholder="First and last name"><button class="btn" style="flex:none">Save</button></div></form></div>` : '';
+  if ((S.pid && !S.d) || (!S.pid && !S.admin)) { $('main').innerHTML = '<div class="panel"><p class="sub">Loading…</p></div>'; return; }
+  $('main').innerHTML = (S.flash || '') + nameAsk + V[S.tab]();
+  S.flash = '';
+  $('aside').classList.toggle('hide', !S.pid);
+  if (S.pid) {
+    $('aside').style.opacity = S.d.partner.paused ? 0.5 : 1;
+    $('asideNote').textContent = S.d.partner.paused ? 'Paused by Whosout: Pings here show the normal card for now.' : 'How a family’s Ping at your place looks in the app. Brand changes show here once approved.';
+    card();
+  }
+}
+
+function flash(text, ok) {
+  S.flash = `<div class="note ${ok ? 'ok' : 'err'}" role="status">${esc(text)}</div>`;
+  if (S.me) render();
+  else $('smsg').innerHTML = S.flash;
+}
+
+async function act(fn, okText) {
+  try {
+    await fn();
+    await refresh();
+    if (okText) flash(okText, true);
+  } catch (e) { flash(e.message); }
+}
+
+// ---------- Events ----------
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.tab) { S.tab = b.dataset.tab; render(); return; }
+  if (b.dataset.view) { S.view = b.dataset.view; card(); return; }
+  if (b.id === 'out') { m('signOut').catch(() => {}); signedOut(); return; }
+  if (b.id === 'again') { $('f2').classList.add('hide'); $('f1').classList.remove('hide'); $('em').focus(); return; }
+  const id = b.dataset.id;
+  const A = {
+    cancelChange: () => act(() => m('cancelChange', { changeId: id })),
+    removeHeader: () => act(() => m('removeHeader', { partnerId: S.pid }), 'Sent. The header image stays until Whosout approves.'),
+    togglePub: () => act(() => m('setEventPublished', { eventId: id, published: b.dataset.pub === '1' })),
+    delEvent: () => confirm('Delete this event?') && act(() => m('deleteEvent', { eventId: id })),
+    remove: () => confirm(b.dataset.self === '1' ? 'Leave this team? You’ll lose access right away.' : 'Remove this person? Their access ends right away.') && act(() => m('removeMember', { memberId: id })).then(() => b.dataset.self === '1' && load()),
+    resend: () => act(() => m('resendInvite', { inviteId: id }), 'Sent a new link. The old one no longer works.'),
+    cancelInv: () => act(() => m('cancelInvite', { inviteId: id })),
+    approve: () => act(() => m('approveChange', { changeId: id }), 'Approved. It’s live in the app now.'),
+    decline: () => { const reason = prompt('Why? The business gets this by email. (Optional)'); if (reason !== null) act(() => m('declineChange', { changeId: id, reason }), 'Declined.'); },
+    pause: () => act(() => m('setPaused', { partnerId: id, paused: b.dataset.paused === '1' })),
+  };
+  if (A[b.dataset.act]) A[b.dataset.act]();
+});
+
+document.addEventListener('change', async (e) => {
+  const t = e.target;
+  if (t.id === 'pick') { S.pid = t.value || null; S.tab = null; S.d = null; render(); refresh().catch((x) => flash(x.message)); return; }
+  if (t.dataset.act === 'role') { act(() => m('setRole', { memberId: t.dataset.id, role: t.value })); return; }
+  const cl = /^cl(\d)$/.exec(t.id);
+  if (cl) { $('o' + cl[1]).disabled = $('x' + cl[1]).disabled = t.checked; return; }
+  const up = /^up_(logo|header)$/.exec(t.id);
+  if (up && t.files[0]) {
+    const f = t.files[0];
+    if (!['image/png', 'image/jpeg'].includes(f.type) || f.size > 4e6) { flash('Use a PNG or JPG under 4 MB.'); return; }
+    act(async () => {
+      const url = await m('uploadUrl', { partnerId: S.pid });
+      const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': f.type }, body: f });
+      if (!res.ok) throw new Error('The upload didn’t go through. Try again.');
+      const { storageId } = await res.json();
+      await m('submitImage', { partnerId: S.pid, field: up[1], fileId: storageId });
+    }, `Sent. Your new ${FN[up[1]]} goes live once Whosout approves it.`);
+  }
+});
+
+document.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const btn = f.querySelector('button:not([type=button])');
+  if (f.id === 'f1') {
+    S.email = $('em').value.trim();
+    btn.disabled = true;
+    try {
+      await call('mutation', 'sendCode', { email: S.email });
+      f.classList.add('hide'); $('f2').classList.remove('hide');
+      $('sentTo').textContent = `If ${S.email} has access, a code is on its way. It works for 10 minutes.`;
+      $('smsg').innerHTML = '';
+      $('code').focus();
+    } catch (x) { flash(x.message); } finally { btn.disabled = false; }
+    return;
+  }
+  if (f.id === 'f2') {
+    btn.disabled = true;
+    try {
+      const r = await call('mutation', 'signIn', { email: S.email, code: $('code').value });
+      if (!r.ok) { flash(r.error); return; }
+      S.token = r.token; localStorage.setItem(KEY, r.token);
+      $('code').value = ''; $('smsg').innerHTML = '';
+      await load();
+    } catch (x) { flash(x.message); } finally { btn.disabled = false; }
+    return;
+  }
+  if (f.id === 'ft') {
+    btn.disabled = true;
+    try { await m('acceptTerms', { version: S.me.termsVersion }); await load(); }
+    catch (x) { flash(x.message); render(); } finally { btn.disabled = false; }
+    return;
+  }
+  if (f.id === 'fl') {
+    const weekHours = DAYS.map((_, i) => ($('cl' + i).checked ? null : { open: $('o' + i).value, close: $('x' + i).value }));
+    act(() => m('saveListing', { partnerId: S.pid, address: $('ad').value, tags: [0, 1, 2].map((i) => $('tg' + i).value), weekHours }), 'Saved. It’s live on the card now.');
+    return;
+  }
+  if (f.id === 'fc') {
+    const colors = { sky: $('c_sky').value.toUpperCase(), ground: $('c_ground').value.toUpperCase(), sun: $('c_sun').value.toUpperCase() };
+    act(() => m('submitColors', { partnerId: S.pid, colors }), 'Sent for approval.');
+    return;
+  }
+  if (f.id === 'fn') { act(() => m('submitName', { partnerId: S.pid, name: $('nm').value }), 'Sent for approval.'); return; }
+  if (f.id === 'fy') { act(async () => { await m('setMyName', { name: $('yn').value }); S.me = await q('me'); }); return; }
+  if (f.id === 'fe') {
+    const startsAt = new Date(`${$('ed').value}T${$('es').value}`).getTime();
+    const endsAt = new Date(`${$('ed').value}T${$('ee').value}`).getTime();
+    const published = e.submitter?.value === '1';
+    act(() => m('addEvent', { partnerId: S.pid, title: $('et').value, note: $('en').value, startsAt, endsAt, published }), published ? 'Published. It’s in the app now.' : 'Saved as a draft.');
+    return;
+  }
+  if (f.id === 'fi') { act(() => m('invite', { partnerId: S.pid, email: $('ie').value, role: $('ir').value }), 'Invite sent. It works once and expires in 7 days.'); return; }
+  if (f.id === 'fr') { act(() => m('adminInviteOwner', { partnerId: $('rp').value, email: $('re').value }), 'Owner invite sent.'); return; }
+});
+
+// An invite link: keep the token for after sign-in, and take it out of the address bar.
+const params = new URLSearchParams(location.search);
+if (params.get('invite')) {
+  sessionStorage.setItem('whosout-invite', params.get('invite'));
+  history.replaceState(null, '', location.pathname);
+}
+load();
+})();
