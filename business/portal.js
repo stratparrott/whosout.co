@@ -78,33 +78,56 @@ async function refresh() {
 }
 
 // ---------- The phone preview ----------
+// Labels copied from the app (mobile/src/lib/hours.ts) so the preview reads the same.
+const mins = (h) => { const [H, M] = h.split(':').map(Number); return H * 60 + M; };
+function openLabel(h, now = new Date()) {
+  const t = now.getHours() * 60 + now.getMinutes(), o = mins(h.open), c = mins(h.close);
+  const isOpen = c > o ? t >= o && t < c : t >= o || t < c;
+  if (isOpen) return `Open till ${t12(h.close)}`;
+  if (c > o && t < o) return `Opens ${t12(h.open)}`;
+  return 'Closed now';
+}
 function hoursToday(p) {
-  const day = new Date().getDay();
-  if (p.weekHours) { const h = p.weekHours[day]; return h ? `Open till ${t12(h.close)}` : 'Closed today'; }
-  return p.hours ? `Open till ${t12(p.hours.close)}` : null;
+  if (p.weekHours && p.weekHours.length === 7) { const h = p.weekHours[new Date().getDay()]; return h ? openLabel(h) : 'Closed today'; }
+  return p.hours ? openLabel(p.hours) : null;
+}
+function eventWhen(s0, e0) {
+  const now = new Date(), s = new Date(s0), e = new Date(e0);
+  const clock = (d) => t12(hm(d));
+  const same = (x, y) => x.toDateString() === y.toDateString();
+  const tom = new Date(now); tom.setDate(now.getDate() + 1);
+  const day = (d) => (same(d, now) ? 'Today' : same(d, tom) ? 'Tomorrow' : dayLabel(d.getTime()));
+  if (s0 <= now.getTime() && e0 > now.getTime()) return `On now · till ${same(e, now) ? clock(e) : day(e)}`;
+  return same(s, e) ? `${day(s)} · ${clock(s)} to ${clock(e)}` : `${day(s)}, ${clock(s)} to ${day(e)}, ${clock(e)}`;
 }
 const logoSrc = (p) => p.logoUrl || LOGOS[p.logoKey] || '/assets/hoo.svg';
 
+// The phone preview mirrors the app: the Today feed card (components/ping-card.tsx)
+// and the place details screen (app/ping/[id].tsx). The family and times are samples.
 function card() {
   if (!S.d) { $('card').innerHTML = ''; $('vt').innerHTML = ''; return; }
   const p = S.d.partner, c = p.colors;
   const pills = [hoursToday(p), p.address, ...p.tags].filter(Boolean);
-  const PC = ['#FFF1C9', '#EAD9C8', '#CDEBE3'];
-  const pillHtml = `<div class="pills">${pills.map((x, i) => `<span style="background:${PC[i % 3]}">${esc(x)}</span>`).join('')}</div>`;
-  const live = S.d.events.filter((e) => e.published && e.endsAt > Date.now());
+  const PC = ['#FFF1C9', '#F1DFCC', '#CFE3D8'];
+  const pillHtml = pills.length ? `<div class="pills">${pills.map((x, i) => `<span style="background:${PC[i % 3]}">${esc(x)}</span>`).join('')}</div>` : '';
+  const live = S.d.events.filter((e) => e.published && e.endsAt > Date.now()).sort((x, y) => x.startsAt - y.startsAt);
   const scene = p.headerUrl
-    ? `<div class="scene" style="background:${c.sky} url('${esc(p.headerUrl)}') center/cover no-repeat">`
-    : `<div class="scene" style="background:${c.sky}"><div class="sun" style="background:${c.sun}"></div><div class="gr" style="background:${c.ground}"></div>`;
+    ? `<div class="scene" style="background:${esc(c.sky)} url('${esc(p.headerUrl)}') center/cover no-repeat">`
+    : `<div class="scene" style="background:${esc(c.sky)}"><div class="sun" style="background:${esc(c.sun)}"></div><div class="gr" style="background:${esc(c.ground)}"></div>`;
+  const until = `Here now · until ${t12(hm(new Date(Date.now() + 90 * 60000)))}`;
+  const area = (S.d.places[0] && S.d.places[0].area) || '';
   $('vt').innerHTML = ['feed', 'details'].map((v) => `<button data-view="${v}" class="${S.view === v ? 'on' : ''}">${v === 'feed' ? 'Feed card' : 'Place details'}</button>`).join('');
   if (S.view === 'feed') {
-    $('card').innerHTML = `<div class="pc">${scene}<span class="rib">HERE NOW</span></div>
-    <div class="pb"><div class="tr"><img src="${esc(logoSrc(p))}" alt="${esc(p.name)} logo"><div><span class="cl">✓ CLAIMED PLACE</span><strong>${esc(p.name)}</strong><small>Here since 9:50 · till about 11:30</small></div></div>
+    $('card').innerHTML = `<h4><i aria-hidden="true">🔥</i>Here now (1)</h4><div class="pc">${scene}<span class="rib">HERE NOW</span></div>
+    <div class="pb"><div class="tr"><img src="${esc(logoSrc(p))}" alt="${esc(p.name)} logo"><div><span class="cl">✓ CLAIMED PLACE</span><strong>${esc(p.name)}</strong><small>${until}</small></div></div>
     ${pillHtml}${live.length ? `<span class="cnt">📅 ${live.length} upcoming ${live.length === 1 ? 'event' : 'events'}</span>` : ''}
-    <div class="fam"><i></i>The Parkers <small style="color:#6b5d55;font-weight:700">with Mia &amp; Leo</small></div></div></div>`;
+    <div class="fam"><i aria-hidden="true">P</i><span>The Parkers<small>with Mia &amp; Leo</small></span></div>
+    <p class="shr">Shared with your circles. No replies needed.</p></div></div>`;
   } else {
-    $('card').innerHTML = `<div class="pc dv">${scene}</div>
-    <div class="pb"><img class="big" src="${esc(logoSrc(p))}" alt="${esc(p.name)} logo"><span class="cl">✓ CLAIMED PLACE</span><strong>${esc(p.name)}</strong>${pillHtml}
-    ${live.length ? `<div class="evl"><b>📅 EVENTS HERE</b>${live.slice(0, 10).map((e) => `<div><b style="color:#3A2E28;font-size:13px">${esc(e.title)}</b><small>${esc(dayLabel(e.startsAt))} · ${t12(hm(new Date(e.startsAt)))} to ${t12(hm(new Date(e.endsAt)))}</small>${e.note ? esc(e.note) : ''}</div>`).join('')}</div>` : '<p style="font-size:12px;color:#6b5d55">No upcoming events.</p>'}
+    $('card').innerHTML = `<div class="back" aria-hidden="true">‹</div><div class="pc dv">${scene}</div>
+    <div class="pb"><img class="big" src="${esc(logoSrc(p))}" alt="${esc(p.name)} logo"><span class="cl">✓ CLAIMED PLACE</span><strong>${esc(p.name)}</strong>${area ? `<span class="area">${esc(area)}</span>` : ''}${pillHtml}
+    ${live.length ? `<div class="evl"><b>📅 EVENTS FROM ${esc(p.name.toUpperCase())}</b>${live.slice(0, 10).map((e) => { const inner = `<b>${esc(e.title)}${e.link ? '<span class="lo" aria-hidden="true">↗</span>' : ''}</b><small>${esc(eventWhen(e.startsAt, e.endsAt))}</small>${e.note ? esc(e.note) : ''}`; return e.link ? `<a href="${esc(e.link)}" target="_blank" rel="noopener noreferrer" title="Opens ${esc(e.link)}">${inner}</a>` : `<div>${inner}</div>`; }).join('')}</div>` : ''}
+    <span class="hn">${until}</span><span class="none">No other families here or coming yet</span>
     </div></div>`;
   }
 }
@@ -155,8 +178,8 @@ const V = {
     const ev = [...S.d.events].sort((a, b) => a.startsAt - b.startsAt);
     const today = ymd(new Date());
     return `<div class="panel"><h2>Events</h2><p class="sub">Published events go live right away. In the app, the feed card shows how many are coming up, and the place details list them.</p>
-    <div class="list">${ev.length ? ev.map((e) => `<div class="item"><div><b>${esc(e.title)}${e.published ? '<span class="tag g">Published</span>' : '<span class="tag">Draft</span>'}${ymd(new Date(e.startsAt)) === today ? '<span class="tag y">Today</span>' : ''}</b><small>${esc(dayLabel(e.startsAt))}, ${t12(hm(new Date(e.startsAt)))} to ${t12(hm(new Date(e.endsAt)))}${e.note ? ' · ' + esc(e.note) : ''}</small></div><div class="acts" style="margin:0"><button class="btn sm ghost" data-act="togglePub" data-id="${e._id}" data-pub="${e.published ? 0 : 1}">${e.published ? 'Unpublish' : 'Publish'}</button><button class="btn sm ghost" data-act="delEvent" data-id="${e._id}">Delete</button></div></div>`).join('') : '<p class="sub">No upcoming events.</p>'}</div></div>
-    <div class="panel"><h3>Add an event</h3><form id="fe"><label for="et">Title</label><input id="et" required maxlength="50" placeholder="Pajama movie morning"><div class="row"><div><label for="ed">Date</label><input type="date" id="ed" value="${today}" min="${today}" required></div><div><label for="es">Starts</label><input type="time" id="es" value="10:00" required></div><div><label for="ee">Ends</label><input type="time" id="ee" value="11:00" required></div></div><label for="en">One line for families (optional)</label><input id="en" maxlength="80"><div class="acts"><button class="btn" name="pub" value="1">Publish</button><button class="btn ghost" name="pub" value="0">Save as draft</button></div></form></div>`;
+    <div class="list">${ev.length ? ev.map((e) => `<div class="item"><div><b>${esc(e.title)}${e.published ? '<span class="tag g">Published</span>' : '<span class="tag">Draft</span>'}${ymd(new Date(e.startsAt)) === today ? '<span class="tag y">Today</span>' : ''}</b><small>${esc(dayLabel(e.startsAt))}, ${t12(hm(new Date(e.startsAt)))} to ${t12(hm(new Date(e.endsAt)))}${e.note ? ' · ' + esc(e.note) : ''}</small>${e.link ? `<small style="display:block"><a href="${esc(e.link)}" target="_blank" rel="noopener noreferrer">${esc(e.link.replace(/^https:\/\//, ''))} ↗</a></small>` : ''}</div><div class="acts" style="margin:0"><button class="btn sm ghost" data-act="editLink" data-id="${e._id}" data-link="${esc(e.link || '')}">${e.link ? 'Edit link' : 'Add link'}</button><button class="btn sm ghost" data-act="togglePub" data-id="${e._id}" data-pub="${e.published ? 0 : 1}">${e.published ? 'Unpublish' : 'Publish'}</button><button class="btn sm ghost" data-act="delEvent" data-id="${e._id}">Delete</button></div></div>`).join('') : '<p class="sub">No upcoming events.</p>'}</div></div>
+    <div class="panel"><h3>Add an event</h3><form id="fe"><label for="et">Title</label><input id="et" required maxlength="50" placeholder="Pajama movie morning"><div class="row"><div><label for="ed">Date</label><input type="date" id="ed" value="${today}" min="${today}" required></div><div><label for="es">Starts</label><input type="time" id="es" value="10:00" required></div><div><label for="ee">Ends</label><input type="time" id="ee" value="11:00" required></div></div><label for="en">One line for families (optional)</label><input id="en" maxlength="80"><label for="el">Link (optional)</label><input id="el" type="url" inputmode="url" maxlength="300" placeholder="https://yourplace.com/events/story-time"><p class="sub" style="margin:4px 0 0">Tickets, sign-up or details. In the app, the whole event card opens it.</p><div class="acts"><button class="btn" name="pub" value="1">Publish</button><button class="btn ghost" name="pub" value="0">Save as draft</button></div></form></div>`;
   },
   team() {
     if (!isOwner()) return `<div class="panel"><h2>Team</h2><div class="note">Only owners can see and manage the team. You’re an editor, so you can change the listing, brand requests and events.</div></div>`;
@@ -282,6 +305,7 @@ document.addEventListener('click', (e) => {
     cancelChange: () => act(() => m('cancelChange', { changeId: id })),
     removeHeader: () => act(() => m('removeHeader', { partnerId: S.pid }), 'Sent. The header image stays until Whosout approves.'),
     togglePub: () => act(() => m('setEventPublished', { eventId: id, published: b.dataset.pub === '1' })),
+    editLink: () => { const v = prompt('Link for this event (tickets, sign-up or details). Leave it empty to remove it.', b.dataset.link || ''); if (v !== null) act(() => m('setEventLink', { eventId: id, link: v }), v.trim() ? 'Link saved.' : 'Link removed.'); },
     delEvent: () => confirm('Delete this event?') && act(() => m('deleteEvent', { eventId: id })),
     remove: () => confirm(b.dataset.self === '1' ? 'Leave this team? You’ll lose access right away.' : 'Remove this person? Their access ends right away.') && act(() => m('removeMember', { memberId: id })).then(() => b.dataset.self === '1' && load()),
     resend: () => act(() => m('resendInvite', { inviteId: id }), 'Sent a new link. The old one no longer works.'),
@@ -334,7 +358,7 @@ document.addEventListener('submit', async (e) => {
     try {
       await call('mutation', 'sendCode', { email: S.email });
       f.classList.add('hide'); $('f2').classList.remove('hide');
-      $('sentTo').textContent = `If ${S.email} has access, a code is on its way. It works for 10 minutes.`;
+      $('sentTo').textContent = `If ${S.email} has access, a code is on its way. It works for 15 minutes.`;
       $('smsg').innerHTML = '';
       $('code').focus();
     } catch (x) { flash(x.message); } finally { btn.disabled = false; }
@@ -392,7 +416,7 @@ document.addEventListener('submit', async (e) => {
     const startsAt = new Date(`${$('ed').value}T${$('es').value}`).getTime();
     const endsAt = new Date(`${$('ed').value}T${$('ee').value}`).getTime();
     const published = e.submitter?.value === '1';
-    act(() => m('addEvent', { partnerId: S.pid, title: $('et').value, note: $('en').value, startsAt, endsAt, published }), published ? 'Published. It’s in the app now.' : 'Saved as a draft.');
+    act(() => m('addEvent', { partnerId: S.pid, title: $('et').value, note: $('en').value, link: $('el').value, startsAt, endsAt, published }), published ? 'Published. It’s in the app now.' : 'Saved as a draft.');
     return;
   }
   if (f.id === 'fi') { act(() => m('invite', { partnerId: S.pid, email: $('ie').value, role: $('ir').value }), 'Invite sent. It works once and expires in 7 days.'); return; }
