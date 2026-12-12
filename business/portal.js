@@ -17,7 +17,8 @@ const t12 = (h) => { const [H, M] = h.split(':').map(Number); return `${H % 12 |
 const when = (ms) => new Date(ms).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 const dayLabel = (ms) => new Date(ms).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 
-const S = { token: localStorage.getItem(KEY) || '', me: null, pid: null, tab: null, d: null, admin: null, email: '', view: 'feed' };
+const ADD_COLORS = { sky: '#BFE3F2', ground: '#2F6E55', sun: '#FFC640' };
+const S = { add: { claim: null, picked: new Set(), results: [] }, token: localStorage.getItem(KEY) || '', me: null, pid: null, tab: null, d: null, admin: null, email: '', view: 'feed' };
 
 // ---------- Convex HTTP API ----------
 async function call(kind, path, args) {
@@ -123,7 +124,9 @@ const V = {
     <label>Tags (up to 3, shown as pills)</label><div class="row">${[0, 1, 2].map((i) => `<input id="tg${i}" maxlength="18" value="${esc(p.tags[i] || '')}" aria-label="Tag ${i + 1}">`).join('')}</div>
     <label>Hours</label><div style="overflow-x:auto"><table class="hours"><tbody>${week.map((h, i) => `<tr><td style="width:3.5em"><b>${DAYS[i]}</b></td><td><input type="time" id="o${i}" value="${h ? h.open : '09:00'}" ${h ? '' : 'disabled'} aria-label="${DAYS[i]} open"></td><td><input type="time" id="x${i}" value="${h ? h.close : '17:00'}" ${h ? '' : 'disabled'} aria-label="${DAYS[i]} close"></td><td style="white-space:nowrap"><label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:700"><input type="checkbox" id="cl${i}" ${h ? '' : 'checked'}>Closed</label></td></tr>`).join('')}</tbody></table></div>
     <div class="acts"><button class="btn">Save listing</button></div></form></div>
-    ${S.d.places.length ? `<div class="panel"><h3>Linked places</h3><p class="sub">Pings at these saved places get your card.</p><ul style="margin:0;padding-left:1.2em">${S.d.places.map((x) => `<li>${esc(x.name)} <small style="color:var(--soft)">${esc(x.area)}</small></li>`).join('')}</ul></div>` : ''}`;
+    ${S.d.me.role === 'admin' ? `<div class="panel"><h3>Linked places</h3><p class="sub">Only Whosout sees these controls. Pings at linked places get the Claimed card.</p><div class="list">${S.d.places.length ? S.d.places.map((x) => `<div class="item"><div>${esc(x.name)} <small style="color:var(--soft)">${esc(x.area)}</small></div><button class="btn sm ghost" data-act="unlinkPlace" data-id="${x._id}">Unlink</button></div>`).join('') : '<p class="sub">None yet.</p>'}</div>
+    <label for="ps">Link more saved places</label><div class="row"><input id="ps" placeholder="Search by name" value="${esc(S.d.partner.name)}"><button type="button" class="btn ghost" style="flex:none" data-act="searchPlaces" data-mode="link">Search</button></div><div id="pres" class="list" style="margin-top:8px"></div></div>`
+    : S.d.places.length ? `<div class="panel"><h3>Linked places</h3><p class="sub">Pings at these saved places get your card.</p><ul style="margin:0;padding-left:1.2em">${S.d.places.map((x) => `<li>${esc(x.name)} <small style="color:var(--soft)">${esc(x.area)}</small></li>`).join('')}</ul></div>` : ''}`;
   },
   brand() {
     const p = S.d.partner;
@@ -176,15 +179,43 @@ const V = {
     const qv = S.admin.queue;
     return `<div class="panel"><h2>Approvals</h2><p class="sub">Brand changes from businesses. Check images: their own photos or artwork only, no text, prices, offers, QR codes, other logos or recognisable children’s faces.</p><div class="list">${qv.length ? qv.map((x) => `<div class="item"><div><b>${esc(x.partner.name)}: new ${FN[x.field]}</b><small>From ${esc(x.by)} · ${esc(when(x._creationTime))}</small><div class="cmp" style="margin-top:8px">${cur(x)}<span>→</span>${nu(x)}</div>${x.fileUrl ? `<small><a href="${esc(x.fileUrl)}" target="_blank" rel="noopener">Open full size</a></small>` : ''}</div><div class="acts" style="margin:0"><button class="btn sm" data-act="approve" data-id="${x._id}">Approve</button><button class="btn sm warn" data-act="decline" data-id="${x._id}">Decline</button></div></div>`).join('') : '<div class="note ok">Nothing waiting.</div>'}</div></div>`;
   },
+  claims() {
+    const cs = S.admin.claims;
+    return `<div class="panel"><h2>Claim requests</h2><p class="sub">From the Claim your place form. Check each one is really them (a call, or mail from the business’s own domain) before you set it up. Nothing is created until you do.</p><div class="list">${cs.length ? cs.map((c) => `<div class="item"><div><b>${esc(c.business)}</b><small>${esc(c.address)}${c.website ? ' · ' + esc(c.website) : ''}</small><small>${esc(c.name)}, ${esc(c.role)} · <a href="mailto:${esc(c.email)}">${esc(c.email)}</a>${c.phone ? ' · ' + esc(c.phone) : ''} · ${esc(when(c.at))}</small>${c.note ? `<small>“${esc(c.note)}”</small>` : ''}</div><div class="acts" style="margin:0"><button class="btn sm" data-act="setupClaim" data-id="${c._id}">Set up this business</button><button class="btn sm warn" data-act="declineClaim" data-id="${c._id}">Decline</button></div></div>`).join('') : '<div class="note ok">No open requests.</div>'}</div></div>`;
+  },
   partners() {
-    return `<div class="panel"><h2>Businesses</h2><p class="sub">Pause hides the Claimed card and goes back to the normal Ping card. Open a business from the menu at the top to see it as its owner does.</p><table><thead><tr><th>Venue</th><th>Owners</th><th>Status</th><th></th></tr></thead><tbody>
+    const c = S.add.claim;
+    const addPanel = `<div class="panel" id="addPanel"><h2>Add a business</h2><p class="sub">${c ? `From ${esc(c.name)}’s claim. ` : ''}Creates the listing, links its saved places so Pings there get the Claimed card, and emails the owner an invite.</p>
+    <form id="fa"><div class="row"><div><label for="an">Business name</label><input id="an" required maxlength="40" value="${esc(c ? c.business.slice(0, 40) : '')}"></div><div><label for="aa">Address (shown on the card)</label><input id="aa" maxlength="80" value="${esc(c ? c.address.slice(0, 80) : '')}"></div></div>
+    <label>Brand colours (used until they upload a header image)</label><div class="row" style="flex-wrap:nowrap;gap:16px">${['sky', 'ground', 'sun'].map((k) => `<div style="flex:none"><input type="color" id="ac_${k}" value="${ADD_COLORS[k]}" aria-label="${k}"><div style="font-size:13px">${k[0].toUpperCase() + k.slice(1)}</div></div>`).join('')}</div>
+    <label for="ps">Saved places to link</label><div class="row"><input id="ps" placeholder="Search by name, e.g. ${esc(c ? c.business.split(' ')[0] : 'Splash')}" value="${esc(c ? c.business : '')}"><button type="button" class="btn ghost" style="flex:none" data-act="searchPlaces">Search</button></div>
+    <div id="pres" class="list" style="margin-top:8px"></div>
+    <label for="ao">Owner’s email (optional)</label><input id="ao" type="email" value="${esc(c ? c.email : '')}" placeholder="owner@theirplace.com">
+    <div class="acts"><button class="btn">Add business${c ? ' and close the claim' : ''}</button>${c ? '<button type="button" class="btn ghost" data-act="clearClaim">Start blank</button>' : ''}</div></form></div>`;
+    return addPanel + `<div class="panel"><h2>Businesses</h2><p class="sub">Pause hides the Claimed card and goes back to the normal Ping card. Open a business from the menu at the top to see it as its owner does.</p><table><thead><tr><th>Venue</th><th>Owners</th><th>Status</th><th></th></tr></thead><tbody>
     ${S.admin.partners.map((p) => `<tr><td><b>${esc(p.name)}</b><br><small style="color:var(--soft)">${p.people} people · ${p.liveEvents} live events</small></td><td>${p.owners.length ? p.owners.map(esc).join(', ') : '<span class="tag r">None</span>'}</td><td>${p.paused ? '<span class="tag">Paused</span>' : '<span class="tag g">Active</span>'}</td><td style="text-align:right"><button class="btn sm ghost" data-act="pause" data-id="${p._id}" data-paused="${p.paused ? 0 : 1}">${p.paused ? 'Resume' : 'Pause'}</button></td></tr>`).join('')}</tbody></table></div>
     <div class="panel"><h3>Set or reassign the owner</h3><p class="sub">Sends an owner invite. If the place already has an owner, they become an editor once the new owner accepts.</p><form id="fr"><div class="row"><div style="flex:0 1 220px"><label for="rp">Business</label><select id="rp">${S.admin.partners.map((p) => `<option value="${p._id}">${esc(p.name)}</option>`).join('')}</select></div><div><label for="re">Owner’s email</label><input id="re" type="email" required placeholder="owner@theirplace.com"></div><button class="btn" style="flex:none">Send owner invite</button></div></form></div>`;
   },
 };
 
 const TABS_MEMBER = [['listing', 'Listing'], ['brand', 'Brand'], ['events', 'Events'], ['team', 'Team'], ['activity', 'Activity']];
-const TABS_ADMIN = [['queue', 'Approvals'], ['partners', 'Businesses'], ['activity', 'All activity']];
+const TABS_ADMIN = [['queue', 'Approvals'], ['claims', 'Claim requests'], ['partners', 'Businesses'], ['activity', 'All activity']];
+
+/** Place search results with checkboxes. mode 'add' picks for a new business; 'link' links to the open one. */
+function placeResults(mode) {
+  const box = $('pres');
+  if (!box) return;
+  const rows = S.add.results;
+  if (!rows.length) { box.innerHTML = S.add.searched ? '<p class="sub">No saved places match. Families save places when they post, so a brand-new venue may not be there yet: add the business now and link places later from its Listing tab.</p>' : ''; return; }
+  box.innerHTML = rows.map((p) => {
+    const mine = mode === 'link' && p.partnerId === S.pid;
+    const taken = p.partnerId && !mine;
+    const label = `${esc(p.name)} <small style="color:var(--soft)">${esc(p.area)} · ${esc(p.category)}${taken ? ' · belongs to ' + esc(p.partnerName || 'another business') : ''}${mine ? ' · already linked' : ''}</small>`;
+    return mode === 'link'
+      ? `<div class="item"><div>${label}</div>${taken || mine ? '' : `<button type="button" class="btn sm" data-act="linkPlace" data-id="${p._id}">Link</button>`}</div>`
+      : `<label class="item" style="justify-content:flex-start;margin:0;font-weight:700"><input type="checkbox" data-place="${p._id}" ${S.add.picked.has(p._id) ? 'checked' : ''} ${taken ? 'disabled' : ''}>${label}</label>`;
+  }).join('');
+}
 
 function render() {
   const signed = !!S.me;
@@ -196,7 +227,9 @@ function render() {
   $('none').classList.toggle('hide', !nothing);
   $('app').classList.toggle('hide', !signed || nothing || needsTerms);
   if (needsTerms) { $('whoami').textContent = S.me.email; $('pick').classList.add('hide'); return; }
+  $('claimbox').classList.toggle('hide', signed || location.hash !== '#claim');
   if (!signed) {
+    $('signin').classList.toggle('hide', location.hash === '#claim');
     const inv = sessionStorage.getItem('whosout-invite');
     $('signinSub').textContent = inv ? 'You’ve been invited. Sign in with the email address the invite was sent to, and we’ll add you to the team.' : 'We email you a 6-digit code. No password to remember.';
     return;
@@ -209,7 +242,7 @@ function render() {
   const tabs = S.pid ? TABS_MEMBER : TABS_ADMIN;
   if (!tabs.some((t) => t[0] === S.tab)) S.tab = tabs[0][0];
   const queueN = S.admin?.queue.length || 0;
-  $('tabs').innerHTML = tabs.map(([k, l]) => `<button class="${S.tab === k ? 'on' : ''}" data-tab="${k}">${l}${k === 'queue' && queueN ? `<span class="badge">${queueN}</span>` : ''}${k === 'brand' && S.d?.pending.length ? '<span class="badge">Waiting</span>' : ''}</button>`).join('');
+  $('tabs').innerHTML = tabs.map(([k, l]) => `<button class="${S.tab === k ? 'on' : ''}" data-tab="${k}">${l}${k === 'queue' && queueN ? `<span class="badge">${queueN}</span>` : ''}${k === 'claims' && S.admin?.claims.length ? `<span class="badge">${S.admin.claims.length}</span>` : ''}${k === 'brand' && S.d?.pending.length ? '<span class="badge">Waiting</span>' : ''}</button>`).join('');
   const nameAsk = S.pid && S.d?.me.role !== 'admin' && !S.me.name ? `<div class="panel"><form id="fy"><label for="yn">Your name, so your team knows who changed what</label><div class="row"><input id="yn" maxlength="40" required placeholder="First and last name"><button class="btn" style="flex:none">Save</button></div></form></div>` : '';
   if ((S.pid && !S.d) || (!S.pid && !S.admin)) { $('main').innerHTML = '<div class="panel"><p class="sub">Loading…</p></div>'; return; }
   $('main').innerHTML = (S.flash || '') + nameAsk + V[S.tab]();
@@ -255,6 +288,16 @@ document.addEventListener('click', (e) => {
     cancelInv: () => act(() => m('cancelInvite', { inviteId: id })),
     approve: () => act(() => m('approveChange', { changeId: id }), 'Approved. It’s live in the app now.'),
     decline: () => { const reason = prompt('Why? The business gets this by email. (Optional)'); if (reason !== null) act(() => m('declineChange', { changeId: id, reason }), 'Declined.'); },
+    setupClaim: () => { S.add = { claim: S.admin.claims.find((c) => c._id === id), picked: new Set(), results: [], searched: false }; S.tab = 'partners'; render(); $('addPanel').scrollIntoView(); document.querySelector('[data-act=searchPlaces]')?.click(); },
+    clearClaim: () => { S.add = { claim: null, picked: new Set(), results: [] }; render(); },
+    declineClaim: () => confirm('Decline this claim? It’s removed and nothing is set up. They aren’t emailed, so follow up yourself if needed.') && act(() => m('declineClaim', { claimId: id }), 'Declined.'),
+    searchPlaces: async () => {
+      const mode = b.dataset.mode || 'add';
+      try { S.add.results = await q('searchPlaces', { name: $('ps').value }); S.add.searched = true; placeResults(mode); }
+      catch (x) { flash(x.message); }
+    },
+    linkPlace: () => act(() => m('setPlaces', { partnerId: S.pid, placeIds: [id] }), 'Linked. Pings there now get the Claimed card.'),
+    unlinkPlace: () => confirm('Unlink this place? Pings there go back to the normal card.') && act(() => m('setPlaces', { partnerId: S.pid, placeIds: [id], release: true })),
     pause: () => act(() => m('setPaused', { partnerId: id, paused: b.dataset.paused === '1' })),
   };
   if (A[b.dataset.act]) A[b.dataset.act]();
@@ -266,6 +309,7 @@ document.addEventListener('change', async (e) => {
   if (t.dataset.act === 'role') { act(() => m('setRole', { memberId: t.dataset.id, role: t.value })); return; }
   const cl = /^cl(\d)$/.exec(t.id);
   if (cl) { $('o' + cl[1]).disabled = $('x' + cl[1]).disabled = t.checked; return; }
+  if (t.dataset.place) { if (t.checked) S.add.picked.add(t.dataset.place); else S.add.picked.delete(t.dataset.place); return; }
   const up = /^up_(logo|header)$/.exec(t.id);
   if (up && t.files[0]) {
     const f = t.files[0];
@@ -307,6 +351,25 @@ document.addEventListener('submit', async (e) => {
     } catch (x) { flash(x.message); } finally { btn.disabled = false; }
     return;
   }
+  if (f.id === 'fa') {
+    const colors = { sky: $('ac_sky').value.toUpperCase(), ground: $('ac_ground').value.toUpperCase(), sun: $('ac_sun').value.toUpperCase() };
+    const owner = $('ao').value.trim();
+    act(async () => {
+      await m('createBusiness', { name: $('an').value, address: $('aa').value, colors, placeIds: [...S.add.picked], ...(owner ? { ownerEmail: owner } : {}), ...(S.add.claim ? { claimId: S.add.claim._id } : {}) });
+      S.add = { claim: null, picked: new Set(), results: [] };
+      S.me = await q('me');
+    }, owner ? 'Added. The owner invite is on its way.' : 'Added. Open it from the menu at the top to invite an owner or link more places.');
+    return;
+  }
+  if (f.id === 'fcl') {
+    btn.disabled = true;
+    try {
+      await call('mutation', 'submitClaim', { business: $('cb').value, address: $('ca').value, website: $('cw').value, name: $('cn').value, role: $('cr').value, email: $('ce').value, phone: $('cp').value, note: $('cx').value, company: $('cco').value });
+      f.classList.add('hide');
+      $('cmsg').innerHTML = '<div class="note ok" role="status"><b>Thanks, we’ve got it.</b> We’ll be in touch within a couple of business days, usually with a quick call, then email you an invite to manage your listing.</div>';
+    } catch (x) { $('cmsg').innerHTML = `<div class="note err" role="status">${esc(x.message)}</div>`; } finally { btn.disabled = false; }
+    return;
+  }
   if (f.id === 'ft') {
     btn.disabled = true;
     try { await m('acceptTerms', { version: S.me.termsVersion }); await load(); }
@@ -342,5 +405,9 @@ if (params.get('invite')) {
   sessionStorage.setItem('whosout-invite', params.get('invite'));
   history.replaceState(null, '', location.pathname);
 }
+window.addEventListener('hashchange', () => { if (!S.me) render(); });
+document.addEventListener('click', (e) => {
+  if (e.target.id === 'backToSignin') { e.preventDefault(); history.replaceState(null, '', location.pathname); render(); }
+});
 load();
 })();

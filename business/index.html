@@ -104,7 +104,20 @@ a{color:var(--g)}
 <div class="signin hide" id="signin"><div class="panel"><h2>Business sign-in</h2><p class="sub" id="signinSub">We email you a 6-digit code. No password to remember.</p>
 <form id="f1"><label for="em">Work email</label><input id="em" type="email" autocomplete="email" required><div class="acts"><button class="btn">Email me a code</button></div></form>
 <form id="f2" class="hide"><label for="code">Code from your email</label><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 digits" required><p class="sub" id="sentTo"></p><div class="acts"><button class="btn">Sign in</button><button class="btn ghost" type="button" id="again">Use a different email</button></div></form>
-<div id="smsg"></div></div></div>
+<div id="smsg"></div></div>
+<p style="text-align:center;margin:18px 0 0">New to Whosout? <a href="#claim" id="toClaim">Claim your place</a></p></div>
+
+<div class="signin hide" id="claimbox" style="max-width:560px"><div class="panel"><h2>Claim your place</h2><p class="sub">Run a place families take their kids, like a café, play space, museum or splash pad? Claim it and your logo, hours and events show on families’ Pings there. It’s free. We’ll check it’s really you, usually with a quick call, then email you an invite.</p>
+<form id="fcl"><label for="cb">Business name *</label><input id="cb" required maxlength="80">
+<label for="ca">Address *</label><input id="ca" required maxlength="120" placeholder="Street, city">
+<label for="cw">Website or Instagram</label><input id="cw" maxlength="120">
+<div class="row"><div><label for="cn">Your name *</label><input id="cn" required maxlength="60" autocomplete="name"></div><div><label for="cr">Your role *</label><input id="cr" required maxlength="60" placeholder="Owner, manager…"></div></div>
+<div class="row"><div><label for="ce">Work email *</label><input id="ce" type="email" required maxlength="200" autocomplete="email"></div><div><label for="cp">Phone</label><input id="cp" type="tel" maxlength="30" autocomplete="tel"></div></div>
+<label for="cx">Anything else we should know?</label><textarea id="cx" maxlength="500" rows="3"></textarea>
+<div aria-hidden="true" style="position:absolute;left:-9999px"><label for="cco">Company</label><input id="cco" tabindex="-1" autocomplete="off"></div>
+<p class="sub" style="margin-top:12px">By sending this you agree we can contact you about your listing. If we set it up, you’ll agree to our <a href="terms/" target="_blank" rel="noopener">listing terms</a> when you first sign in.</p>
+<div class="acts"><button class="btn">Send claim</button><a class="btn ghost" href="#" id="backToSignin" style="display:inline-flex;align-items:center;text-decoration:none">Back to sign-in</a></div></form>
+<div id="cmsg"></div></div></div>
 
 <div class="empty hide" id="terms"><div class="panel"><h2>Before you start</h2><p class="sub">Please read our short listing terms. You agree once, and we keep a record of when.</p>
 <ul style="margin:0 0 12px;padding-left:1.2em;font-size:15px"><li>Listing your place is free. Whosout and your business are independent: this isn’t a partnership, agency or endorsement.</li><li>Only upload images you own or have permission to use, including from anyone pictured. You let us show them on Whosout.</li><li>You keep your hours, events and details accurate. We may decline, edit, pause or remove anything.</li><li>You never get information about the families who use Whosout.</li><li>Either of us can end your listing at any time.</li></ul>
@@ -116,5 +129,5 @@ a{color:var(--g)}
 <div class="wrap hide" id="app"><nav class="tabs" id="tabs"></nav><main id="main"></main>
 <aside id="aside"><div class="phone"><div class="screen"><div class="bar"><span>9:41</span><span>Whosout</span></div><div class="vt" id="vt"></div><div id="card"></div></div></div><p id="asideNote">How a family’s Ping at your place looks in the app. Brand changes show here once approved.</p></aside></div>
 <p style="text-align:center;font-size:13px;color:var(--soft);margin:0 0 30px"><a href="terms/" style="color:inherit">Listing terms</a> · <a href="/privacy/" style="color:inherit">Privacy</a></p>
-<script src="portal.js?v=2"></script>
+<script src="portal.js?v=3"></script>
 </body></html>
