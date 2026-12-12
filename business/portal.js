@@ -17,6 +17,9 @@ const t12 = (h) => { const [H, M] = h.split(':').map(Number); return `${H % 12 |
 const when = (ms) => new Date(ms).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 const dayLabel = (ms) => new Date(ms).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 
+const CATS = [['playground', 'Play space / playground'], ['park', 'Park'], ['museum', 'Museum'], ['zoo', 'Zoo'], ['aquarium', 'Aquarium'], ['library', 'Library'], ['pool', 'Pool / splash pad'], ['garden', 'Garden']];
+const catSelect = (id) => `<select id="${id}">${CATS.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>`;
+const cityOf = (addr) => { const parts = String(addr || '').split(',').map((x) => x.trim()).filter(Boolean); const city = parts.length >= 3 ? parts.slice(-2).join(', ') : parts.length === 2 ? parts[1] : 'Memphis, TN'; return city.replace(/\s+\d{5}(-\d{4})?$/, ''); };
 const ADD_COLORS = { sky: '#BFE3F2', ground: '#2F6E55', sun: '#FFC640' };
 const S = { add: { claim: null, picked: new Set(), results: [] }, token: localStorage.getItem(KEY) || '', me: null, pid: null, tab: null, d: null, admin: null, email: '', view: 'feed', evPage: 0, log: { key: '', cursors: [null], i: 0, rows: null, next: null, done: true } };
 
@@ -152,6 +155,7 @@ const V = {
     <label>Hours</label><div style="overflow-x:auto"><table class="hours"><tbody>${week.map((h, i) => `<tr><td style="width:3.5em"><b>${DAYS[i]}</b></td><td><input type="time" id="o${i}" value="${h ? h.open : '09:00'}" ${h ? '' : 'disabled'} aria-label="${DAYS[i]} open"></td><td><input type="time" id="x${i}" value="${h ? h.close : '17:00'}" ${h ? '' : 'disabled'} aria-label="${DAYS[i]} close"></td><td style="white-space:nowrap"><label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:700"><input type="checkbox" id="cl${i}" ${h ? '' : 'checked'}>Closed</label></td></tr>`).join('')}</tbody></table></div>
     <div class="acts"><button class="btn">Save listing</button></div></form></div>
     ${S.d.me.role === 'admin' ? `<div class="panel"><h3>Linked places</h3><p class="sub">Only Whosout sees these controls. Pings at linked places get the Claimed card.</p><div class="list">${S.d.places.length ? S.d.places.map((x) => `<div class="item"><div>${esc(x.name)} <small style="color:var(--soft)">${esc(x.area)}</small></div><button class="btn sm ghost" data-act="unlinkPlace" data-id="${x._id}">Unlink</button></div>`).join('') : '<p class="sub">None yet.</p>'}</div>
+    <form id="fbp"><label>Add a place families can pick</label><p class="sub" style="margin:0 0 6px">Creates a public place named ${esc(S.d.partner.name)} that everyone finds in search, already linked here.</p><div class="row"><div>${catSelect('bpc')}</div><div><input id="bpa" maxlength="60" aria-label="City" value="${esc(cityOf(S.d.partner.address))}"></div><button class="btn ghost" style="flex:none">Add place</button></div></form>
     <label for="ps">Link more saved places</label><div class="row"><input id="ps" placeholder="Search by name" value="${esc(S.d.partner.name)}"><button type="button" class="btn ghost" style="flex:none" data-act="searchPlaces" data-mode="link">Search</button></div><div id="pres" class="list" style="margin-top:8px"></div></div>`
     : S.d.places.length ? `<div class="panel"><h3>Linked places</h3><p class="sub">Pings at these saved places get your card.</p><ul style="margin:0;padding-left:1.2em">${S.d.places.map((x) => `<li>${esc(x.name)} <small style="color:var(--soft)">${esc(x.area)}</small></li>`).join('')}</ul></div>` : ''}`;
   },
@@ -221,6 +225,9 @@ const V = {
     <label>Brand colours (used until they upload a header image)</label><div class="row" style="flex-wrap:nowrap;gap:16px">${['sky', 'ground', 'sun'].map((k) => `<div style="flex:none"><input type="color" id="ac_${k}" value="${ADD_COLORS[k]}" aria-label="${k}"><div style="font-size:13px">${k[0].toUpperCase() + k.slice(1)}</div></div>`).join('')}</div>
     <label for="ps">Saved places to link</label><div class="row"><input id="ps" placeholder="Search by name, e.g. ${esc(c ? c.business.split(' ')[0] : 'Splash')}" value="${esc(c ? c.business : '')}"><button type="button" class="btn ghost" style="flex:none" data-act="searchPlaces">Search</button></div>
     <div id="pres" class="list" style="margin-top:8px"></div>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" id="anp" checked style="width:auto">Also add it as a place families can pick when they post</label>
+    <div class="row"><div><label for="anc">Kind of place</label>${catSelect('anc')}</div><div><label for="ana">City</label><input id="ana" maxlength="60" value="${esc(cityOf(c && c.address))}"></div></div>
+    <p class="sub" style="margin:4px 0 0">Leave this on unless a place you linked above already covers it. Everyone can find it in search right away.</p>
     <label for="ao">Owner’s email (optional)</label><input id="ao" type="email" value="${esc(c ? c.email : '')}" placeholder="owner@theirplace.com">
     <div class="acts"><button class="btn">Add business${c ? ' and close the claim' : ''}</button>${c ? '<button type="button" class="btn ghost" data-act="clearClaim">Start blank</button>' : ''}</div></form></div>`;
     return addPanel + `<div class="panel"><h2>Businesses</h2><p class="sub">Pause hides the Claimed card and goes back to the normal Ping card. Open a business from the menu at the top to see it as its owner does.</p><table><thead><tr><th>Venue</th><th>Owners</th><th>Status</th><th></th></tr></thead><tbody>
@@ -401,10 +408,14 @@ document.addEventListener('submit', async (e) => {
     const colors = { sky: $('ac_sky').value.toUpperCase(), ground: $('ac_ground').value.toUpperCase(), sun: $('ac_sun').value.toUpperCase() };
     const owner = $('ao').value.trim();
     act(async () => {
-      await m('createBusiness', { name: $('an').value, address: $('aa').value, colors, placeIds: [...S.add.picked], ...(owner ? { ownerEmail: owner } : {}), ...(S.add.claim ? { claimId: S.add.claim._id } : {}) });
+      await m('createBusiness', { name: $('an').value, address: $('aa').value, colors, placeIds: [...S.add.picked], ...($('anp').checked ? { newPlace: { category: $('anc').value, area: $('ana').value } } : {}), ...(owner ? { ownerEmail: owner } : {}), ...(S.add.claim ? { claimId: S.add.claim._id } : {}) });
       S.add = { claim: null, picked: new Set(), results: [] };
       S.me = await q('me');
     }, owner ? 'Added. The owner invite is on its way.' : 'Added. Open it from the menu at the top to invite an owner or link more places.');
+    return;
+  }
+  if (f.id === 'fbp') {
+    act(() => m('addBusinessPlace', { partnerId: S.pid, category: $('bpc').value, area: $('bpa').value }), 'Added. Families can pick it now.');
     return;
   }
   if (f.id === 'fcl') {
