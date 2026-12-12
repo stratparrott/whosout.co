@@ -18,7 +18,7 @@ const when = (ms) => new Date(ms).toLocaleString('en-US', { month: 'short', day:
 const dayLabel = (ms) => new Date(ms).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 
 const ADD_COLORS = { sky: '#BFE3F2', ground: '#2F6E55', sun: '#FFC640' };
-const S = { add: { claim: null, picked: new Set(), results: [] }, token: localStorage.getItem(KEY) || '', me: null, pid: null, tab: null, d: null, admin: null, email: '', view: 'feed' };
+const S = { add: { claim: null, picked: new Set(), results: [] }, token: localStorage.getItem(KEY) || '', me: null, pid: null, tab: null, d: null, admin: null, email: '', view: 'feed', evPage: 0, log: { key: '', cursors: [null], i: 0, rows: null, next: null, done: true } };
 
 // ---------- Convex HTTP API ----------
 async function call(kind, path, args) {
@@ -116,6 +116,10 @@ function card() {
     : `<div class="scene" style="background:${esc(c.sky)}"><div class="sun" style="background:${esc(c.sun)}"></div><div class="gr" style="background:${esc(c.ground)}"></div>`;
   const until = `Here now · until ${t12(hm(new Date(Date.now() + 90 * 60000)))}`;
   const area = (S.d.places[0] && S.d.places[0].area) || '';
+  // Like the app: 3 events at a time, up to 30, with Prev / Next.
+  const evList = live.slice(0, 30), evPages = Math.ceil(evList.length / 3);
+  const evAt = Math.max(0, Math.min(S.evPage, evPages - 1)); S.evPage = evAt;
+  const evShown = evList.slice(evAt * 3, evAt * 3 + 3);
   $('vt').innerHTML = ['feed', 'details'].map((v) => `<button data-view="${v}" class="${S.view === v ? 'on' : ''}">${v === 'feed' ? 'Feed card' : 'Place details'}</button>`).join('');
   if (S.view === 'feed') {
     $('card').innerHTML = `<h4><i aria-hidden="true">🔥</i>Here now (1)</h4><div class="pc">${scene}<span class="rib">HERE NOW</span></div>
@@ -126,7 +130,7 @@ function card() {
   } else {
     $('card').innerHTML = `<div class="back" aria-hidden="true">‹</div><div class="pc dv">${scene}</div>
     <div class="pb"><img class="big" src="${esc(logoSrc(p))}" alt="${esc(p.name)} logo"><span class="cl">✓ CLAIMED PLACE</span><strong>${esc(p.name)}</strong>${area ? `<span class="area">${esc(area)}</span>` : ''}${pillHtml}
-    ${live.length ? `<div class="evl"><b>📅 EVENTS FROM ${esc(p.name.toUpperCase())}</b>${live.slice(0, 10).map((e) => { const inner = `<b>${esc(e.title)}${e.link ? '<span class="lo" aria-hidden="true">↗</span>' : ''}</b><small>${esc(eventWhen(e.startsAt, e.endsAt))}</small>${e.note ? esc(e.note) : ''}`; return e.link ? `<a href="${esc(e.link)}" target="_blank" rel="noopener noreferrer" title="Opens ${esc(e.link)}">${inner}</a>` : `<div>${inner}</div>`; }).join('')}</div>` : ''}
+    ${live.length ? `<div class="evl"><b>📅 EVENTS FROM ${esc(p.name.toUpperCase())}</b>${evShown.map((e) => { const inner = `<b>${esc(e.title)}${e.link ? '<span class="lo" aria-hidden="true">↗</span>' : ''}</b><small>${esc(eventWhen(e.startsAt, e.endsAt))}</small>${e.note ? esc(e.note) : ''}`; return e.link ? `<a href="${esc(e.link)}" target="_blank" rel="noopener noreferrer" title="Opens ${esc(e.link)}">${inner}</a>` : `<div>${inner}</div>`; }).join('')}${evPages > 1 ? `<div class="pg"><button type="button" data-ev="-1" ${evAt === 0 ? 'disabled' : ''} aria-label="Earlier events">‹ Prev</button><small>${evAt + 1} of ${evPages}</small><button type="button" data-ev="1" ${evAt === evPages - 1 ? 'disabled' : ''} aria-label="More events">Next ›</button></div>` : ''}</div>` : ''}
     <span class="hn">${until}</span><span class="none">No other families here or coming yet</span>
     </div></div>`;
   }
@@ -192,8 +196,12 @@ const V = {
     <h3 style="margin-top:20px">Waiting to accept</h3><div class="list" style="margin-top:8px">${S.d.invites.length ? S.d.invites.map((i) => `<div class="item"><div><b>${esc(i.email)}<span class="tag">${i.role === 'owner' ? 'Owner' : 'Editor'}</span>${i.takeover ? '<span class="tag y">From Whosout</span>' : ''}</b><small>Invited by ${esc(i.invitedBy)} · link works once, expires ${new Date(i.expiresAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</small></div>${i.takeover && S.d.me.role !== 'admin' ? '' : `<div class="acts" style="margin:0"><button class="btn sm ghost" data-act="resend" data-id="${i._id}">Resend</button><button class="btn sm ghost" data-act="cancelInv" data-id="${i._id}">Cancel</button></div>`}</div>`).join('') : '<p class="sub">No open invites.</p>'}</div></div>`;
   },
   activity() {
-    const rows = S.tab === 'activity' && !S.pid ? S.admin.log : S.d.log;
-    return `<div class="panel"><h2>Activity</h2><p class="sub">${S.pid ? 'Every change to ' + esc(S.d.partner.name) + ', who made it and when.' : 'Every business’s changes.'}</p><ul class="log">${rows.length ? rows.map((l) => `<li><time>${esc(when(l.at))}${l.partner ? ' · ' + esc(l.partner) : ''}</time><b>${esc(l.actor)}</b>: ${esc(l.action)}</li>`).join('') : '<li>Nothing yet.</li>'}</ul></div>`;
+    // 10 per page, fetched from the server, newest first. Opening the tab starts at page 1.
+    const L = S.log, key = S.pid || 'all';
+    if (L.key !== key) { Object.assign(L, { key, cursors: [null], i: 0, rows: null, next: null, done: true }); fetchLog(); }
+    const rows = L.rows;
+    const pager = rows && (L.i > 0 || !L.done) ? `<div class="acts" style="justify-content:space-between;align-items:center"><button class="btn sm ghost" data-act="logPrev" ${L.i === 0 ? 'disabled' : ''}>‹ Newer</button><span style="color:var(--soft);font-size:14px">Page ${L.i + 1}</span><button class="btn sm ghost" data-act="logNext" ${L.done ? 'disabled' : ''}>Older ›</button></div>` : '';
+    return `<div class="panel"><h2>Activity</h2><p class="sub">${S.pid ? 'Every change to ' + esc(S.d.partner.name) + ', who made it and when.' : 'Every business’s changes.'}</p><ul class="log">${!rows ? '<li>Loading…</li>' : rows.length ? rows.map((l) => `<li><time>${esc(when(l.at))}${l.partner ? ' · ' + esc(l.partner) : ''}</time><b>${esc(l.actor)}</b>: ${esc(l.action)}</li>`).join('') : '<li>Nothing yet.</li>'}</ul>${pager}</div>`;
   },
   queue() {
     const sw = (c) => ['sky', 'ground', 'sun'].map((k) => `<span class="sw" style="background:${esc(c[k])}"></span>`).join('');
@@ -238,6 +246,17 @@ function placeResults(mode) {
       ? `<div class="item"><div>${label}</div>${taken || mine ? '' : `<button type="button" class="btn sm" data-act="linkPlace" data-id="${p._id}">Link</button>`}</div>`
       : `<label class="item" style="justify-content:flex-start;margin:0;font-weight:700"><input type="checkbox" data-place="${p._id}" ${S.add.picked.has(p._id) ? 'checked' : ''} ${taken ? 'disabled' : ''}>${label}</label>`;
   }).join('');
+}
+
+const LOG_PAGE = 10;
+async function fetchLog() {
+  const L = S.log, key = L.key;
+  try {
+    const r = await q('activity', { ...(S.pid ? { partnerId: S.pid } : {}), paginationOpts: { numItems: LOG_PAGE, cursor: L.cursors[L.i] } });
+    if (L.key !== key) return;
+    Object.assign(L, { rows: r.page, next: r.continueCursor, done: r.isDone });
+  } catch (x) { if (L.key === key) L.rows = []; flash(x.message); }
+  if (S.tab === 'activity') render();
 }
 
 function render() {
@@ -296,8 +315,9 @@ async function act(fn, okText) {
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
-  if (b.dataset.tab) { S.tab = b.dataset.tab; render(); return; }
-  if (b.dataset.view) { S.view = b.dataset.view; card(); return; }
+  if (b.dataset.tab) { S.tab = b.dataset.tab; if (S.tab === 'activity') S.log.key = ''; render(); return; }
+  if (b.dataset.view) { S.view = b.dataset.view; S.evPage = 0; card(); return; }
+  if (b.dataset.ev) { S.evPage += Number(b.dataset.ev); card(); return; }
   if (b.id === 'out') { m('signOut').catch(() => {}); signedOut(); return; }
   if (b.id === 'again') { $('f2').classList.add('hide'); $('f1').classList.remove('hide'); $('em').focus(); return; }
   const id = b.dataset.id;
@@ -322,6 +342,8 @@ document.addEventListener('click', (e) => {
     },
     linkPlace: () => act(() => m('setPlaces', { partnerId: S.pid, placeIds: [id] }), 'Linked. Pings there now get the Claimed card.'),
     unlinkPlace: () => confirm('Unlink this place? Pings there go back to the normal card.') && act(() => m('setPlaces', { partnerId: S.pid, placeIds: [id], release: true })),
+    logPrev: () => { if (S.log.i > 0) { S.log.i--; S.log.rows = null; render(); fetchLog(); } },
+    logNext: () => { if (!S.log.done) { S.log.cursors[S.log.i + 1] = S.log.next; S.log.i++; S.log.rows = null; render(); fetchLog(); } },
     pause: () => act(() => m('setPaused', { partnerId: id, paused: b.dataset.paused === '1' })),
   };
   if (A[b.dataset.act]) A[b.dataset.act]();
