@@ -334,7 +334,7 @@ document.addEventListener('submit', async (e) => {
     try {
       await call('mutation', 'sendCode', { email: S.email });
       f.classList.add('hide'); $('f2').classList.remove('hide');
-      $('sentTo').textContent = `If ${S.email} has access, a code is on its way. It works for 10 minutes.`;
+      $('sentTo').textContent = `If ${S.email} has access, a code is on its way. It works for 15 minutes.`;
       $('smsg').innerHTML = '';
       $('code').focus();
     } catch (x) { flash(x.message); } finally { btn.disabled = false; }
