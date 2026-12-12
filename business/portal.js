@@ -78,33 +78,56 @@ async function refresh() {
 }
 
 // ---------- The phone preview ----------
+// Labels copied from the app (mobile/src/lib/hours.ts) so the preview reads the same.
+const mins = (h) => { const [H, M] = h.split(':').map(Number); return H * 60 + M; };
+function openLabel(h, now = new Date()) {
+  const t = now.getHours() * 60 + now.getMinutes(), o = mins(h.open), c = mins(h.close);
+  const isOpen = c > o ? t >= o && t < c : t >= o || t < c;
+  if (isOpen) return `Open till ${t12(h.close)}`;
+  if (c > o && t < o) return `Opens ${t12(h.open)}`;
+  return 'Closed now';
+}
 function hoursToday(p) {
-  const day = new Date().getDay();
-  if (p.weekHours) { const h = p.weekHours[day]; return h ? `Open till ${t12(h.close)}` : 'Closed today'; }
-  return p.hours ? `Open till ${t12(p.hours.close)}` : null;
+  if (p.weekHours && p.weekHours.length === 7) { const h = p.weekHours[new Date().getDay()]; return h ? openLabel(h) : 'Closed today'; }
+  return p.hours ? openLabel(p.hours) : null;
+}
+function eventWhen(s0, e0) {
+  const now = new Date(), s = new Date(s0), e = new Date(e0);
+  const clock = (d) => t12(hm(d));
+  const same = (x, y) => x.toDateString() === y.toDateString();
+  const tom = new Date(now); tom.setDate(now.getDate() + 1);
+  const day = (d) => (same(d, now) ? 'Today' : same(d, tom) ? 'Tomorrow' : dayLabel(d.getTime()));
+  if (s0 <= now.getTime() && e0 > now.getTime()) return `On now · till ${same(e, now) ? clock(e) : day(e)}`;
+  return same(s, e) ? `${day(s)} · ${clock(s)} to ${clock(e)}` : `${day(s)}, ${clock(s)} to ${day(e)}, ${clock(e)}`;
 }
 const logoSrc = (p) => p.logoUrl || LOGOS[p.logoKey] || '/assets/hoo.svg';
 
+// The phone preview mirrors the app: the Today feed card (components/ping-card.tsx)
+// and the place details screen (app/ping/[id].tsx). The family and times are samples.
 function card() {
   if (!S.d) { $('card').innerHTML = ''; $('vt').innerHTML = ''; return; }
   const p = S.d.partner, c = p.colors;
   const pills = [hoursToday(p), p.address, ...p.tags].filter(Boolean);
-  const PC = ['#FFF1C9', '#EAD9C8', '#CDEBE3'];
-  const pillHtml = `<div class="pills">${pills.map((x, i) => `<span style="background:${PC[i % 3]}">${esc(x)}</span>`).join('')}</div>`;
-  const live = S.d.events.filter((e) => e.published && e.endsAt > Date.now());
+  const PC = ['#FFF1C9', '#F1DFCC', '#CFE3D8'];
+  const pillHtml = pills.length ? `<div class="pills">${pills.map((x, i) => `<span style="background:${PC[i % 3]}">${esc(x)}</span>`).join('')}</div>` : '';
+  const live = S.d.events.filter((e) => e.published && e.endsAt > Date.now()).sort((x, y) => x.startsAt - y.startsAt);
   const scene = p.headerUrl
-    ? `<div class="scene" style="background:${c.sky} url('${esc(p.headerUrl)}') center/cover no-repeat">`
-    : `<div class="scene" style="background:${c.sky}"><div class="sun" style="background:${c.sun}"></div><div class="gr" style="background:${c.ground}"></div>`;
+    ? `<div class="scene" style="background:${esc(c.sky)} url('${esc(p.headerUrl)}') center/cover no-repeat">`
+    : `<div class="scene" style="background:${esc(c.sky)}"><div class="sun" style="background:${esc(c.sun)}"></div><div class="gr" style="background:${esc(c.ground)}"></div>`;
+  const until = `Here now · until ${t12(hm(new Date(Date.now() + 90 * 60000)))}`;
+  const area = (S.d.places[0] && S.d.places[0].area) || '';
   $('vt').innerHTML = ['feed', 'details'].map((v) => `<button data-view="${v}" class="${S.view === v ? 'on' : ''}">${v === 'feed' ? 'Feed card' : 'Place details'}</button>`).join('');
   if (S.view === 'feed') {
-    $('card').innerHTML = `<div class="pc">${scene}<span class="rib">HERE NOW</span></div>
-    <div class="pb"><div class="tr"><img src="${esc(logoSrc(p))}" alt="${esc(p.name)} logo"><div><span class="cl">✓ CLAIMED PLACE</span><strong>${esc(p.name)}</strong><small>Here since 9:50 · till about 11:30</small></div></div>
+    $('card').innerHTML = `<h4><i aria-hidden="true">🔥</i>Here now (1)</h4><div class="pc">${scene}<span class="rib">HERE NOW</span></div>
+    <div class="pb"><div class="tr"><img src="${esc(logoSrc(p))}" alt="${esc(p.name)} logo"><div><span class="cl">✓ CLAIMED PLACE</span><strong>${esc(p.name)}</strong><small>${until}</small></div></div>
     ${pillHtml}${live.length ? `<span class="cnt">📅 ${live.length} upcoming ${live.length === 1 ? 'event' : 'events'}</span>` : ''}
-    <div class="fam"><i></i>The Parkers <small style="color:#6b5d55;font-weight:700">with Mia &amp; Leo</small></div></div></div>`;
+    <div class="fam"><i aria-hidden="true">P</i><span>The Parkers<small>with Mia &amp; Leo</small></span></div>
+    <p class="shr">Shared with your circles. No replies needed.</p></div></div>`;
   } else {
-    $('card').innerHTML = `<div class="pc dv">${scene}</div>
-    <div class="pb"><img class="big" src="${esc(logoSrc(p))}" alt="${esc(p.name)} logo"><span class="cl">✓ CLAIMED PLACE</span><strong>${esc(p.name)}</strong>${pillHtml}
-    ${live.length ? `<div class="evl"><b>📅 EVENTS HERE</b>${live.slice(0, 10).map((e) => `<div><b style="color:#3A2E28;font-size:13px">${esc(e.title)}</b><small>${esc(dayLabel(e.startsAt))} · ${t12(hm(new Date(e.startsAt)))} to ${t12(hm(new Date(e.endsAt)))}</small>${e.note ? esc(e.note) : ''}</div>`).join('')}</div>` : '<p style="font-size:12px;color:#6b5d55">No upcoming events.</p>'}
+    $('card').innerHTML = `<div class="back" aria-hidden="true">‹</div><div class="pc dv">${scene}</div>
+    <div class="pb"><img class="big" src="${esc(logoSrc(p))}" alt="${esc(p.name)} logo"><span class="cl">✓ CLAIMED PLACE</span><strong>${esc(p.name)}</strong>${area ? `<span class="area">${esc(area)}</span>` : ''}${pillHtml}
+    ${live.length ? `<div class="evl"><b>📅 EVENTS FROM ${esc(p.name.toUpperCase())}</b>${live.slice(0, 10).map((e) => `<div><b>${esc(e.title)}</b><small>${esc(eventWhen(e.startsAt, e.endsAt))}</small>${e.note ? esc(e.note) : ''}</div>`).join('')}</div>` : ''}
+    <span class="hn">${until}</span><span class="none">No other families here or coming yet</span>
     </div></div>`;
   }
 }
