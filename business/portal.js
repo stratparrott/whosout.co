@@ -126,7 +126,7 @@ function card() {
   } else {
     $('card').innerHTML = `<div class="back" aria-hidden="true">‹</div><div class="pc dv">${scene}</div>
     <div class="pb"><img class="big" src="${esc(logoSrc(p))}" alt="${esc(p.name)} logo"><span class="cl">✓ CLAIMED PLACE</span><strong>${esc(p.name)}</strong>${area ? `<span class="area">${esc(area)}</span>` : ''}${pillHtml}
-    ${live.length ? `<div class="evl"><b>📅 EVENTS FROM ${esc(p.name.toUpperCase())}</b>${live.slice(0, 10).map((e) => `<div><b>${esc(e.title)}</b><small>${esc(eventWhen(e.startsAt, e.endsAt))}</small>${e.note ? esc(e.note) : ''}</div>`).join('')}</div>` : ''}
+    ${live.length ? `<div class="evl"><b>📅 EVENTS FROM ${esc(p.name.toUpperCase())}</b>${live.slice(0, 10).map((e) => { const inner = `<b>${esc(e.title)}${e.link ? '<span class="lo" aria-hidden="true">↗</span>' : ''}</b><small>${esc(eventWhen(e.startsAt, e.endsAt))}</small>${e.note ? esc(e.note) : ''}`; return e.link ? `<a href="${esc(e.link)}" target="_blank" rel="noopener noreferrer" title="Opens ${esc(e.link)}">${inner}</a>` : `<div>${inner}</div>`; }).join('')}</div>` : ''}
     <span class="hn">${until}</span><span class="none">No other families here or coming yet</span>
     </div></div>`;
   }
@@ -178,8 +178,8 @@ const V = {
     const ev = [...S.d.events].sort((a, b) => a.startsAt - b.startsAt);
     const today = ymd(new Date());
     return `<div class="panel"><h2>Events</h2><p class="sub">Published events go live right away. In the app, the feed card shows how many are coming up, and the place details list them.</p>
-    <div class="list">${ev.length ? ev.map((e) => `<div class="item"><div><b>${esc(e.title)}${e.published ? '<span class="tag g">Published</span>' : '<span class="tag">Draft</span>'}${ymd(new Date(e.startsAt)) === today ? '<span class="tag y">Today</span>' : ''}</b><small>${esc(dayLabel(e.startsAt))}, ${t12(hm(new Date(e.startsAt)))} to ${t12(hm(new Date(e.endsAt)))}${e.note ? ' · ' + esc(e.note) : ''}</small></div><div class="acts" style="margin:0"><button class="btn sm ghost" data-act="togglePub" data-id="${e._id}" data-pub="${e.published ? 0 : 1}">${e.published ? 'Unpublish' : 'Publish'}</button><button class="btn sm ghost" data-act="delEvent" data-id="${e._id}">Delete</button></div></div>`).join('') : '<p class="sub">No upcoming events.</p>'}</div></div>
-    <div class="panel"><h3>Add an event</h3><form id="fe"><label for="et">Title</label><input id="et" required maxlength="50" placeholder="Pajama movie morning"><div class="row"><div><label for="ed">Date</label><input type="date" id="ed" value="${today}" min="${today}" required></div><div><label for="es">Starts</label><input type="time" id="es" value="10:00" required></div><div><label for="ee">Ends</label><input type="time" id="ee" value="11:00" required></div></div><label for="en">One line for families (optional)</label><input id="en" maxlength="80"><div class="acts"><button class="btn" name="pub" value="1">Publish</button><button class="btn ghost" name="pub" value="0">Save as draft</button></div></form></div>`;
+    <div class="list">${ev.length ? ev.map((e) => `<div class="item"><div><b>${esc(e.title)}${e.published ? '<span class="tag g">Published</span>' : '<span class="tag">Draft</span>'}${ymd(new Date(e.startsAt)) === today ? '<span class="tag y">Today</span>' : ''}</b><small>${esc(dayLabel(e.startsAt))}, ${t12(hm(new Date(e.startsAt)))} to ${t12(hm(new Date(e.endsAt)))}${e.note ? ' · ' + esc(e.note) : ''}</small>${e.link ? `<small style="display:block"><a href="${esc(e.link)}" target="_blank" rel="noopener noreferrer">${esc(e.link.replace(/^https:\/\//, ''))} ↗</a></small>` : ''}</div><div class="acts" style="margin:0"><button class="btn sm ghost" data-act="editLink" data-id="${e._id}" data-link="${esc(e.link || '')}">${e.link ? 'Edit link' : 'Add link'}</button><button class="btn sm ghost" data-act="togglePub" data-id="${e._id}" data-pub="${e.published ? 0 : 1}">${e.published ? 'Unpublish' : 'Publish'}</button><button class="btn sm ghost" data-act="delEvent" data-id="${e._id}">Delete</button></div></div>`).join('') : '<p class="sub">No upcoming events.</p>'}</div></div>
+    <div class="panel"><h3>Add an event</h3><form id="fe"><label for="et">Title</label><input id="et" required maxlength="50" placeholder="Pajama movie morning"><div class="row"><div><label for="ed">Date</label><input type="date" id="ed" value="${today}" min="${today}" required></div><div><label for="es">Starts</label><input type="time" id="es" value="10:00" required></div><div><label for="ee">Ends</label><input type="time" id="ee" value="11:00" required></div></div><label for="en">One line for families (optional)</label><input id="en" maxlength="80"><label for="el">Link (optional)</label><input id="el" type="url" inputmode="url" maxlength="300" placeholder="https://yourplace.com/events/story-time"><p class="sub" style="margin:4px 0 0">Tickets, sign-up or details. In the app, the whole event card opens it.</p><div class="acts"><button class="btn" name="pub" value="1">Publish</button><button class="btn ghost" name="pub" value="0">Save as draft</button></div></form></div>`;
   },
   team() {
     if (!isOwner()) return `<div class="panel"><h2>Team</h2><div class="note">Only owners can see and manage the team. You’re an editor, so you can change the listing, brand requests and events.</div></div>`;
@@ -305,6 +305,7 @@ document.addEventListener('click', (e) => {
     cancelChange: () => act(() => m('cancelChange', { changeId: id })),
     removeHeader: () => act(() => m('removeHeader', { partnerId: S.pid }), 'Sent. The header image stays until Whosout approves.'),
     togglePub: () => act(() => m('setEventPublished', { eventId: id, published: b.dataset.pub === '1' })),
+    editLink: () => { const v = prompt('Link for this event (tickets, sign-up or details). Leave it empty to remove it.', b.dataset.link || ''); if (v !== null) act(() => m('setEventLink', { eventId: id, link: v }), v.trim() ? 'Link saved.' : 'Link removed.'); },
     delEvent: () => confirm('Delete this event?') && act(() => m('deleteEvent', { eventId: id })),
     remove: () => confirm(b.dataset.self === '1' ? 'Leave this team? You’ll lose access right away.' : 'Remove this person? Their access ends right away.') && act(() => m('removeMember', { memberId: id })).then(() => b.dataset.self === '1' && load()),
     resend: () => act(() => m('resendInvite', { inviteId: id }), 'Sent a new link. The old one no longer works.'),
@@ -415,7 +416,7 @@ document.addEventListener('submit', async (e) => {
     const startsAt = new Date(`${$('ed').value}T${$('es').value}`).getTime();
     const endsAt = new Date(`${$('ed').value}T${$('ee').value}`).getTime();
     const published = e.submitter?.value === '1';
-    act(() => m('addEvent', { partnerId: S.pid, title: $('et').value, note: $('en').value, startsAt, endsAt, published }), published ? 'Published. It’s in the app now.' : 'Saved as a draft.');
+    act(() => m('addEvent', { partnerId: S.pid, title: $('et').value, note: $('en').value, link: $('el').value, startsAt, endsAt, published }), published ? 'Published. It’s in the app now.' : 'Saved as a draft.');
     return;
   }
   if (f.id === 'fi') { act(() => m('invite', { partnerId: S.pid, email: $('ie').value, role: $('ir').value }), 'Invite sent. It works once and expires in 7 days.'); return; }
