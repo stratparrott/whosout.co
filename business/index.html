@@ -90,6 +90,7 @@
 .msg.err{background:#fde2dc;color:#7a2512}.msg.ok{background:#e2f1e8;color:#1f4d36}
 .hide{display:none!important}
 
+.npo{max-width:620px;margin:20px auto 0;background:var(--card);border:2px dashed #2F6E55;border-radius:14px;padding:14px 18px;text-align:center;font-size:16px}
 .faq{max-width:720px;margin:18px auto 0}
 .faq details{background:var(--card);border-radius:14px;padding:14px 18px;margin:10px 0;box-shadow:0 6px 18px rgba(31,42,36,.05)}
 .faq summary{font-weight:800;cursor:pointer}
@@ -159,7 +160,7 @@
 <section id="how">
 <div class="center"><h2>How it works</h2></div>
 <ol class="steps">
-<li><b>Sign up</b>Tell us about your place and confirm your email with a 6-digit code. No password needed.</li>
+<li><b>Sign up</b>Tell us about your place and confirm your work email (at your own domain) with a 6-digit code. No password needed.</li>
 <li><b>Pick a plan</b>Pay securely by card through Stripe. Change or cancel any time.</li>
 <li><b>Set up your listing</b>Add your logo, header photo, hours, tags and first events.</li>
 <li><b>We switch it on</b>We check it’s really your place, usually with a quick call, then your card goes live on families’ Pings.</li>
@@ -171,9 +172,10 @@
 <p class="lede" style="margin-bottom:4px">One place, everything included. Cancel any time.</p>
 <span class="sample" id="sampleNote">Sample prices for this preview, not final</span></div>
 <div class="prices">
-<div class="price"><h3>Monthly</h3><div class="amt">$29<small> / month</small></div><ul><li>Claimed card on every Ping at your place</li><li>Hours, tags and unlimited events</li><li>Your whole team</li></ul><a class="btn" href="#signup" data-plan="monthly">Start monthly</a></div>
-<div class="price best"><span class="flag">2 months free</span><h3>Yearly</h3><div class="amt">$290<small> / year</small></div><ul><li>Everything in Monthly</li><li>Pay once a year</li><li>Lock in this price for 12 months</li></ul><a class="btn" href="#signup" data-plan="yearly">Start yearly</a></div>
+<div class="price"><h3>Monthly</h3><div class="amt">$19<small> / month</small></div><ul><li>Claimed card on every Ping at your place</li><li>Hours, tags and unlimited events</li><li>Your whole team</li></ul><a class="btn" href="#signup" data-plan="monthly">Start monthly</a></div>
+<div class="price best"><span class="flag">2 months free</span><h3>Yearly</h3><div class="amt">$190<small> / year</small></div><ul><li>Everything in Monthly</li><li>Pay once a year</li><li>Lock in this price for 12 months</li></ul><a class="btn" href="#signup" data-plan="yearly">Start yearly</a></div>
 </div>
+<div class="npo"><b>Nonprofits &amp; public organizations: half price.</b> Libraries, parks, museums and the friends groups that support them pay <b>$9 a month</b> or <b>$90 a year</b>. Tick the nonprofit box when you sign up.</div>
 <p class="example">Prices in USD. More than one location? <a href="mailto:admin@whosout.co">Email us</a>.</p>
 </section>
 
@@ -184,9 +186,11 @@
 <form id="fs" novalidate>
 <label for="sb">Business name *</label><input id="sb" required maxlength="40" autocomplete="organization">
 <label for="sa">Address *</label><input id="sa" required maxlength="120" placeholder="Street, city" autocomplete="street-address">
-<label for="sw">Website or Instagram</label><input id="sw" maxlength="120" autocomplete="url">
+<label for="sw">Your website *</label><input id="sw" required maxlength="120" autocomplete="url" placeholder="yourplace.com">
 <div class="two"><div><label for="sn">Your name *</label><input id="sn" required maxlength="60" autocomplete="name"></div><div><label for="sr">Your role *</label><input id="sr" required maxlength="60" placeholder="Owner, manager…"></div></div>
-<div class="two"><div><label for="se">Work email *</label><input id="se" type="email" required maxlength="200" autocomplete="email"></div><div><label for="sp">Phone</label><input id="sp" type="tel" maxlength="30" autocomplete="tel" placeholder="For the quick check-in call"></div></div>
+<div class="two"><div><label for="se">Work email *</label><input id="se" type="email" required maxlength="200" autocomplete="email" placeholder="you@yourplace.com"></div><div><label for="sp">Phone</label><input id="sp" type="tel" maxlength="30" autocomplete="tel" placeholder="For the quick check-in call"></div></div>
+<p class="small" style="margin-top:6px">Your email needs to be at your website’s domain (you@yourplace.com), so we know it’s really you. No email like that? <a href="mailto:admin@whosout.co">Email us</a> and we’ll set you up.</p>
+<label style="display:flex;gap:10px;align-items:flex-start;font-weight:700;margin-top:14px"><input type="checkbox" id="snp" style="width:22px;min-height:22px;margin-top:2px;accent-color:#2F6E55">We’re a nonprofit or public organization (like a library, park or museum, or its friends group). We’ll check before applying the nonprofit rate.</label>
 <div aria-hidden="true" style="position:absolute;left:-9999px"><label for="sco">Company</label><input id="sco" tabindex="-1" autocomplete="off"></div>
 <p class="small">By signing up you agree to our <a href="terms/" target="_blank" rel="noopener">listing terms</a>. We’ll only contact you about your listing.</p>
 <button class="btn">Email me a code</button>
@@ -208,6 +212,8 @@
 <details><summary>Is this advertising?</summary><p>No. Whosout doesn’t show ads. A Ping is always a family’s own post to their own circles. Claiming your place only changes how your place looks on it.</p></details>
 <details><summary>What can I put in my header photo?</summary><p>Your own photo or artwork of your place. No text, prices, offers, QR codes, other logos, or recognisable children’s faces. We check every logo and photo before it goes live.</p></details>
 <details><summary>What if you can’t confirm it’s my place?</summary><p>We’ll get in touch first. If we still can’t confirm it, we won’t switch your listing on, and we’ll cancel your plan and refund you.</p></details>
+<details><summary>Why does my email have to match my website?</summary><p>It’s how we know you really run the place. We send your sign-in code to an address at your own domain, so nobody can claim a place that isn’t theirs. If your place doesn’t have email at its own domain, email admin@whosout.co and we’ll verify you another way.</p></details>
+<details><summary>We’re a library or park run by a friends group. Who signs up?</summary><p>Whoever will manage the listing, with an email at the organization’s domain (the friends group’s or the city’s). Tick the nonprofit box and we’ll confirm your status before you pay.</p></details>
 <details><summary>Can I cancel?</summary><p>Yes, any time from the Billing tab. Your listing stays on until the end of the period you’ve paid for.</p></details>
 </div>
 </section>
@@ -216,5 +222,5 @@
 <footer><a href="/">Whosout for families</a><a href="terms/">Listing terms</a><a href="/privacy/">Privacy Policy</a><a href="mailto:admin@whosout.co">admin@whosout.co</a><br>
 © 2026 Whosout LLC, a Tennessee limited liability company</footer>
 
-<script src="business.js?v=1"></script>
+<script src="business.js?v=2"></script>
 </body></html>

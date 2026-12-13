@@ -62,13 +62,13 @@ $('fs').addEventListener('submit', async (e) => {
   e.preventDefault();
   const f = e.target, btn = f.querySelector('button');
   const v = (id) => $(id).value.trim();
-  const missing = ['sb', 'sa', 'sn', 'sr', 'se'].find((id) => !v(id));
+  const missing = ['sb', 'sa', 'sw', 'sn', 'sr', 'se'].find((id) => !v(id));
   if (missing) { say('Please fill in every field marked *.'); $(missing).focus(); return; }
   if (!$('se').checkValidity()) { say('That email doesn’t look right.'); $('se').focus(); return; }
   btn.disabled = true;
   try {
     email = v('se');
-    await call('mutation', 'signUp', { business: v('sb'), address: v('sa'), website: v('sw'), name: v('sn'), role: v('sr'), email, phone: v('sp'), company: $('sco').value });
+    await call('mutation', 'signUp', { business: v('sb'), address: v('sa'), website: v('sw'), name: v('sn'), role: v('sr'), email, phone: v('sp'), nonprofit: $('snp').checked, company: $('sco').value });
     f.classList.add('hide'); $('fv').classList.remove('hide');
     $('sentTo').textContent = `We sent it to ${email}. It works for 15 minutes. Can’t find it? Check spam.`;
     say(''); $('sv').focus();
