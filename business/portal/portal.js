@@ -291,6 +291,7 @@ async function fetchStats() {
   if (S.tab === 'analytics') render();
 }
 function bars(daily, metric) {
+  daily = daily.map((d) => ({ ...d, [metric]: d[metric] || 0 }));
   const max = Math.max(1, ...daily.map((d) => d[metric]));
   const w = 640, h = 140, gap = daily.length > 60 ? 1 : 2, bw = (w - gap * (daily.length - 1)) / daily.length;
   const fmt = (dd) => new Date(dd + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -301,7 +302,7 @@ function bars(daily, metric) {
   <text x="0" y="12" font-size="12" fill="var(--soft)">${max} max</text></svg>`;
 }
 // ---------- Whole app (Whosout admins only; the server refuses everyone else) ----------
-const APP_METRICS = [['users', 'Accounts', 'Grown-up accounts'], ['families', 'Families', 'Families set up in the app'], ['circles', 'Circles created', 'Circles families made'], ['circleJoins', 'Circle joins', 'Families joining a circle (including their own)'], ['pings', 'Pings', 'Pings families posted'], ['joins', 'Joins', '“On our way” or “Might come” on a Ping'], ['places', 'Places added', 'Places saved to Whosout'], ['signups', 'Waitlist signups', 'Beta and launch-news signups on whosout.co']];
+const APP_METRICS = [['users', 'Accounts', 'Grown-up accounts'], ['families', 'Families', 'Families set up in the app'], ['circles', 'Circles created', 'Circles families made'], ['circleJoins', 'Circle joins', 'Families joining a circle (including their own)'], ['pings', 'Pings', 'Pings families posted'], ['grownUps', 'Grown-ups only Pings', 'Pings posted as grown-ups only (no kids)'], ['joins', 'Joins', '“On our way” or “Might come” on a Ping'], ['places', 'Places added', 'Places saved to Whosout'], ['signups', 'Waitlist signups', 'Beta and launch-news signups on whosout.co']];
 async function fetchApp() {
   const st = S.app, key = `app:${st.days}`;
   if (st.key === key) return;
@@ -319,13 +320,13 @@ function appView() {
   const d = st.data;
   const head = `<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2>Whole app</h2>${range}</div><p class="sub">All of Whosout${d ? `, since ${esc(new Date(d.since + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }))}` : ''}. Counts only. Only Whosout staff can see this.</p>`;
   if (!d) return head + '<p class="sub">Loading…</p></div>';
-  const tiles = `<div class="stats four">${APP_METRICS.map(([k, l, help]) => `<button class="stat ${st.metric === k ? 'on' : ''}" data-act="appMetric" data-k="${k}" title="${esc(help)}"><b>${d.allTime[k].toLocaleString()}</b><span>${l}</span><small style="color:var(--soft);font-weight:700">+${d.inRange[k].toLocaleString()} ${st.days ? `in ${d.days} days` : 'since launch'}</small></button>`).join('')}</div>`;
+  const tiles = `<div class="stats three">${APP_METRICS.map(([k, l, help]) => `<button class="stat ${st.metric === k ? 'on' : ''}" data-act="appMetric" data-k="${k}" title="${esc(help)}"><b>${(d.allTime[k] ?? 0).toLocaleString()}</b><span>${l}</span><small style="color:var(--soft);font-weight:700">+${(d.inRange[k] ?? 0).toLocaleString()} ${st.days ? `in ${d.days} days` : 'since launch'}</small></button>`).join('')}</div>`;
   const ml = APP_METRICS.find((x) => x[0] === st.metric);
-  const pingNote = ['pings', 'joins'].includes(st.metric) ? ` Pings and their joins are deleted a week after they end, so days before ${d.pingsLoggedSince ? esc(new Date(d.pingsLoggedSince + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })) : 'today'} only show what was still stored.` : ' Deleted accounts, families and circles drop out of these counts.';
+  const pingNote = ['pings', 'grownUps', 'joins'].includes(st.metric) ? `${st.metric === 'grownUps' ? ' Counted from December 13, 2026, when the option arrived.' : ''} Pings and their joins are deleted a week after they end, so days before ${d.pingsLoggedSince ? esc(new Date(d.pingsLoggedSince + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })) : 'today'} only show what was still stored.` : ' Deleted accounts, families and circles drop out of these counts.';
   const chart = `<h3 style="margin:18px 0 6px">New ${esc(ml[1].toLowerCase())} per day</h3><p class="sub" style="margin:0 0 8px">${esc(ml[2])}. Days are in UTC.${pingNote}</p>${bars(d.daily, st.metric)}${d.capped ? '<div class="note">Some tables are too big to count this way now, so totals are low. Time to switch to running counters.</div>' : ''}</div>`;
   const x = d.extra;
-  const facts = [['Families active today', x.activeFamilies1], ['Families active in 7 days', x.activeFamilies7], ['Pings a day', x.pingsPerDay], ['Circles per family', x.circlesPerFamily], ['Families per circle', x.familiesPerCircle], ['App Store taps', x.appStoreTaps], ['Beta signups', x.betaSignups], ['Launch-news signups', x.launchSignups], ['Businesses verified', x.businesses], ['Businesses waiting', x.businessesWaiting]];
-  const more = `<div class="panel"><h3>At a glance</h3><table><tbody>${facts.map(([l, v]) => `<tr><td>${esc(l)}</td><td style="text-align:right"><b>${Number(v).toLocaleString()}</b></td></tr>`).join('')}</tbody></table><p class="sub" style="margin:8px 0 0">“Active” means the family posted a Ping that started in that time.</p></div>`;
+  const facts = [['Families active today', x.activeFamilies1], ['Families active in 7 days', x.activeFamilies7], ['Pings a day', x.pingsPerDay], ['Pings that were grown-ups only', `${x.grownUpsShare ?? 0}%`], ['Circles per family', x.circlesPerFamily], ['Families per circle', x.familiesPerCircle], ['App Store taps', x.appStoreTaps], ['Beta signups', x.betaSignups], ['Launch-news signups', x.launchSignups], ['Businesses verified', x.businesses], ['Businesses waiting', x.businessesWaiting]];
+  const more = `<div class="panel"><h3>At a glance</h3><table><tbody>${facts.map(([l, v]) => `<tr><td>${esc(l)}</td><td style="text-align:right"><b>${typeof v === 'string' ? esc(v) : Number(v).toLocaleString()}</b></td></tr>`).join('')}</tbody></table><p class="sub" style="margin:8px 0 0">“Active” means the family posted a Ping that started in that time.</p></div>`;
   return head + tiles + chart + more;
 }
 V.analytics = () => {
