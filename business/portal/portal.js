@@ -321,13 +321,14 @@ function appView() {
   const head = `<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2>Whole app</h2>${range}</div><p class="sub">All of Whosout${d ? `, since ${esc(new Date(d.since + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }))}` : ''}. Counts only. Only Whosout staff can see this.</p>`;
   if (!d) return head + '<p class="sub">Loading…</p></div>';
   const tiles = `<div class="stats three">${APP_METRICS.map(([k, l, help]) => `<button class="stat ${st.metric === k ? 'on' : ''}" data-act="appMetric" data-k="${k}" title="${esc(help)}"><b>${(d.allTime[k] ?? 0).toLocaleString()}</b><span>${l}</span><small style="color:var(--soft);font-weight:700">+${(d.inRange[k] ?? 0).toLocaleString()} ${st.days ? `in ${d.days} days` : 'since launch'}</small></button>`).join('')}</div>`;
+  const tilesNote = `<p class="sub" style="margin:10px 0 0"><b>Joins</b> are another family tapping “On our way” or “Might come” on a Ping, once per family per Ping. <b>Circle joins</b> are families joining a circle, including circles they made themselves.</p>`;
   const ml = APP_METRICS.find((x) => x[0] === st.metric);
   const pingNote = ['pings', 'grownUps', 'joins'].includes(st.metric) ? `${st.metric === 'grownUps' ? ' Counted from December 13, 2026, when the option arrived.' : ''} Pings and their joins are deleted a week after they end, so days before ${d.pingsLoggedSince ? esc(new Date(d.pingsLoggedSince + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })) : 'today'} only show what was still stored.` : ' Deleted accounts, families and circles drop out of these counts.';
   const chart = `<h3 style="margin:18px 0 6px">New ${esc(ml[1].toLowerCase())} per day</h3><p class="sub" style="margin:0 0 8px">${esc(ml[2])}. Days are in UTC.${pingNote}</p>${bars(d.daily, st.metric)}${d.capped ? '<div class="note">Some tables are too big to count this way now, so totals are low. Time to switch to running counters.</div>' : ''}</div>`;
   const x = d.extra;
   const facts = [['Families active today', x.activeFamilies1], ['Families active in 7 days', x.activeFamilies7], ['Pings a day', x.pingsPerDay], ['Pings that were grown-ups only', `${x.grownUpsShare ?? 0}%`], ['Circles per family', x.circlesPerFamily], ['Families per circle', x.familiesPerCircle], ['App Store taps', x.appStoreTaps], ['Beta signups', x.betaSignups], ['Launch-news signups', x.launchSignups], ['Businesses verified', x.businesses], ['Businesses waiting', x.businessesWaiting]];
   const more = `<div class="panel"><h3>At a glance</h3><table><tbody>${facts.map(([l, v]) => `<tr><td>${esc(l)}</td><td style="text-align:right"><b>${typeof v === 'string' ? esc(v) : Number(v).toLocaleString()}</b></td></tr>`).join('')}</tbody></table><p class="sub" style="margin:8px 0 0">“Active” means the family posted a Ping that started in that time.</p></div>`;
-  return head + tiles + chart + more;
+  return head + tiles + tilesNote + chart + more;
 }
 V.analytics = () => {
   const st = S.stats;
@@ -337,12 +338,13 @@ V.analytics = () => {
   const d = st.data;
   if (!d) return head + '<p class="sub">Loading…</p></div>';
   const tiles = `<div class="stats">${METRICS.map(([k, l, help]) => `<button class="stat ${st.metric === k ? 'on' : ''}" data-act="statMetric" data-k="${k}" title="${esc(help)}"><b>${d.totals[k].toLocaleString()}</b><span>${l}</span></button>`).join('')}</div>`;
+  const tilesNote2 = `<p class="sub" style="margin:10px 0 0"><b>What counts as a join?</b> Another family tapping “On our way” or “Might come” on a Ping. Each family counts once per Ping, even if they switch between the two. Shares are the circles a Ping went to, and families reached are the other families in those circles.</p>`;
   const ml = METRICS.find((x) => x[0] === st.metric);
   const chart = `<h3 style="margin:18px 0 6px">${esc(ml[1])} per day</h3><p class="sub" style="margin:0 0 8px">${esc(S.pid ? ml[2] : ml[2].replace('your place', 'claimed places').replace('your event', 'event'))}. Days are in UTC.</p>${bars(d.daily, st.metric)}</div>`;
   let more = '';
   if (d.events) more = `<div class="panel"><h3>Event link taps</h3>${d.events.length ? `<table><thead><tr><th>Event</th><th>Date</th><th style="text-align:right">Taps</th></tr></thead><tbody>${d.events.map((e) => `<tr><td>${esc(e.title)}${e.over ? ' <span class="tag">Ended</span>' : ''}</td><td>${esc(dayLabel(e.startsAt))}</td><td style="text-align:right"><b>${e.clicks}</b></td></tr>`).join('')}</tbody></table>` : '<p class="sub" style="margin:0">No events with links yet. Add a link to an event and taps show here.</p>'}</div>`;
   if (d.businesses) more = `<div class="panel"><h3>By business</h3><div style="overflow-x:auto"><table><thead><tr><th>Business</th>${METRICS.map(([, l]) => `<th style="text-align:right">${l}</th>`).join('')}</tr></thead><tbody>${d.businesses.map((b) => `<tr><td><b>${esc(b.name)}</b>${b.pendingApproval ? ' <span class="tag y">Needs verifying</span>' : b.paused ? ' <span class="tag">Paused</span>' : ''}</td>${METRICS.map(([k]) => `<td style="text-align:right">${b[k].toLocaleString()}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
-  return head + tiles + chart + more;
+  return head + tiles + tilesNote2 + chart + more;
 };
 
 const TABS_MEMBER = [['listing', 'Listing'], ['brand', 'Brand'], ['events', 'Events'], ['team', 'Team'], ['billing', 'Billing'], ['analytics', 'Analytics'], ['activity', 'Activity']];
