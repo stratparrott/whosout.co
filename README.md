@@ -19,9 +19,14 @@ Plain static files, no build step: edit the HTML and push to `main`.
   app's Convex backend (`launchSignups` table) with a source ending `#notify-android`.
 - The old "Join the beta" form is gone; `#join` links (posters, Instagram bio) now land on the
   download section. Past signups stay in the `betaSignups` table.
-- `/business/` is the business portal for Claimed Places ("Whosout for businesses"; `/business/#claim` is the public "Claim your place" form): owners and editors
-  sign in with an emailed code to edit their listing, events, team and brand. It calls the app's Convex
-  backend (`mobile/convex/partnerPortal.ts` in whosout_app; "partner" is only the code's name) over
-  Convex's HTTP API; the deployment URL is at the top of `business/portal.js`. `/business/terms/` is the
-  listing terms; if you change them, bump `TERMS_VERSION` in `mobile/convex/lib/partnerAccess.ts` so
-  everyone accepts again. Bundled logos for the preview live in `business/logos/`.
+- `/business/` is the sales page for businesses ("Whosout for businesses"): why claim your place, a
+  standard vs claimed Ping comparison, pricing, and the self-serve signup form (`business/business.js`;
+  old `#claim` and `?invite=` links are forwarded). Prices on it are placeholders until set, and must match
+  `PLANS` in `mobile/convex/partnerBilling.ts` and the Stripe Prices.
+- `/business/portal/` is the business portal: owners and editors sign in with an emailed code to edit
+  their listing, events, team and brand; owners also get Billing (Stripe Checkout and Customer Portal). It
+  calls the app's Convex backend (`mobile/convex/partnerPortal.ts` and `partnerBilling.ts` in whosout_app;
+  "partner" is only the code's name) over Convex's HTTP API; the deployment URL is at the top of
+  `business/portal/portal.js` and `business/business.js`. `/business/terms/` is the listing terms; if you
+  change them, bump `TERMS_VERSION` in `mobile/convex/lib/partnerAccess.ts` so everyone accepts again.
+  Bundled logos for the preview live in `business/logos/`.
