@@ -21,7 +21,7 @@ const CATS = [['playground', 'Play space / playground'], ['park', 'Park'], ['mus
 const catSelect = (id) => `<select id="${id}">${CATS.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>`;
 const cityOf = (addr) => { const parts = String(addr || '').split(',').map((x) => x.trim()).filter(Boolean); const city = parts.length >= 3 ? parts.slice(-2).join(', ') : parts.length === 2 ? parts[1] : 'Memphis, TN'; return city.replace(/\s+\d{5}(-\d{4})?$/, ''); };
 const ADD_COLORS = { sky: '#BFE3F2', ground: '#2F6E55', sun: '#FFC640' };
-const S = { add: { claim: null, picked: new Set(), results: [] }, token: localStorage.getItem(KEY) || '', me: null, pid: null, tab: null, d: null, admin: null, email: '', view: 'feed', evPage: 0, bill: null, log: { key: '', cursors: [null], i: 0, rows: null, next: null, done: true } };
+const S = { add: { claim: null, picked: new Set(), results: [] }, token: localStorage.getItem(KEY) || '', me: null, pid: null, tab: null, d: null, admin: null, email: '', view: 'feed', evPage: 0, bill: null, stats: { key: '', data: null, days: 30, metric: 'pings' }, log: { key: '', cursors: [null], i: 0, rows: null, next: null, done: true } };
 
 // ---------- Convex HTTP API ----------
 async function call(kind, path, args) {
@@ -263,7 +263,7 @@ V.billing = () => {
     <h3 style="margin-top:18px">Payment method</h3><div class="paycard" style="margin-top:8px">${a.card ? `<span class="cc">${esc(a.card.brand.toUpperCase())} •••• ${esc(a.card.last4)}</span><small style="color:var(--soft)">Expires ${String(a.card.expMonth).padStart(2, '0')}/${String(a.card.expYear).slice(-2)}</small>` : '<small style="color:var(--soft)">No card on file.</small>'}</div>
     <div class="acts"><button class="btn" data-act="manageBilling">${a.card ? 'Update payment method' : 'Add a payment method'}</button><button class="btn ghost" data-act="manageBilling">Change or cancel plan</button></div></div>`;
   } else {
-    const plans = b.plans.map((p) => `<div class="plan"><b>${esc(p.label)}</b><div class="amt">${money(p.amountCents)}<small> / ${per(p.interval)}</small></div><small style="color:var(--soft)">Logo and header on Pings at your place, hours, events with links, tags, and your team.</small><button class="btn" style="margin-top:auto" data-act="checkout" data-plan="${p.key}" ${p.available ? '' : 'disabled'}>Choose ${esc(p.label)}</button></div>`).join('');
+    const plans = b.plans.map((p) => `<div class="plan"><b>${esc(p.label)}</b><div class="amt">${money(p.amountCents)}<small> / ${per(p.interval)}</small></div>${p.regularCents > p.amountCents ? `<small style="color:var(--soft);font-weight:800">for your first ${p.interval === 'year' ? 'year' : `${p.introMonths} months`}, then ${money(p.regularCents)} a ${per(p.interval)}</small>` : ''}<small style="color:var(--soft)">Logo and header on Pings at your place, hours, events with links, tags, analytics, and your team.</small><button class="btn" style="margin-top:auto" data-act="checkout" data-plan="${p.key}" ${p.available ? '' : 'disabled'}>Choose ${esc(p.label)}</button></div>`).join('');
     top = `<div class="panel"><h2>Billing</h2><p class="sub">Pick a plan to keep your Claimed card on families’ Pings. You pay securely on Stripe and can change or cancel any time.</p>
     ${b.nonprofit === 'approved' ? '<div class="note ok">Nonprofit rate applied.</div>' : b.nonprofit === 'requested' ? '<div class="note">You asked for the nonprofit rate. We’ll check and email you, then the lower prices show here. You can wait for that before picking a plan.</div>' : ''}
     ${b.enabled ? '' : '<div class="note">Online payment isn’t switched on yet. We’ll email you about billing, and you won’t be charged until we agree a price.</div>'}
@@ -274,8 +274,46 @@ V.billing = () => {
   return top + hist;
 };
 
-const TABS_MEMBER = [['listing', 'Listing'], ['brand', 'Brand'], ['events', 'Events'], ['team', 'Team'], ['billing', 'Billing'], ['activity', 'Activity']];
-const TABS_ADMIN = [['queue', 'Approvals'], ['claims', 'Claim requests'], ['partners', 'Businesses'], ['activity', 'All activity']];
+// ---------- Analytics ----------
+const METRICS = [['pings', 'Pings', 'Pings families posted at your place'], ['joins', 'Joins', '“On our way” or “Might come” on those Pings'], ['shares', 'Shares', 'Circles those Pings were shared with'], ['reach', 'Families reached', 'Other families who got those Pings'], ['clicks', 'Link taps', 'Taps on your event links']];
+async function fetchStats() {
+  const st = S.stats, key = `${S.pid || 'all'}:${st.days}`;
+  if (st.key === key) return;
+  st.key = key; st.data = null;
+  try {
+    const d = await q('analytics', { ...(S.pid ? { partnerId: S.pid } : {}), days: st.days });
+    if (st.key === key) st.data = d;
+  } catch (x) { flash(x.message); }
+  if (S.tab === 'analytics') render();
+}
+function bars(daily, metric) {
+  const max = Math.max(1, ...daily.map((d) => d[metric]));
+  const w = 640, h = 140, gap = daily.length > 60 ? 1 : 2, bw = (w - gap * (daily.length - 1)) / daily.length;
+  const fmt = (dd) => new Date(dd + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return `<svg viewBox="0 0 ${w} ${h + 22}" style="width:100%;height:auto;display:block" role="img" aria-label="${esc(metric)} per day">
+  <line x1="0" y1="${h}" x2="${w}" y2="${h}" stroke="var(--line)" stroke-width="1"/>
+  ${daily.map((d, i) => { const bh = d[metric] ? Math.max(3, (d[metric] / max) * (h - 16)) : 0; return `<rect x="${(i * (bw + gap)).toFixed(1)}" y="${(h - bh).toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="2" fill="#2F6E55"><title>${fmt(d.day)}: ${d[metric]}</title></rect>`; }).join('')}
+  <text x="0" y="${h + 16}" font-size="12" fill="var(--soft)">${fmt(daily[0].day)}</text><text x="${w}" y="${h + 16}" font-size="12" fill="var(--soft)" text-anchor="end">${fmt(daily[daily.length - 1].day)}</text>
+  <text x="0" y="12" font-size="12" fill="var(--soft)">${max} max</text></svg>`;
+}
+V.analytics = () => {
+  const st = S.stats;
+  fetchStats();
+  const range = `<div class="seg" style="background:var(--line);display:inline-flex">${[7, 30, 90].map((n) => `<button data-act="statDays" data-n="${n}" class="${st.days === n ? 'on' : ''}" style="color:var(--ink)">${n} days</button>`).join('')}</div>`;
+  const head = `<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2>Analytics</h2>${range}</div><p class="sub">${S.pid ? 'How families used Whosout at your place. Totals only: we never share which families.' : 'Every business together. Totals only.'}</p>`;
+  const d = st.data;
+  if (!d) return head + '<p class="sub">Loading…</p></div>';
+  const tiles = `<div class="stats">${METRICS.map(([k, l, help]) => `<button class="stat ${st.metric === k ? 'on' : ''}" data-act="statMetric" data-k="${k}" title="${esc(help)}"><b>${d.totals[k].toLocaleString()}</b><span>${l}</span></button>`).join('')}</div>`;
+  const ml = METRICS.find((x) => x[0] === st.metric);
+  const chart = `<h3 style="margin:18px 0 6px">${esc(ml[1])} per day</h3><p class="sub" style="margin:0 0 8px">${esc(S.pid ? ml[2] : ml[2].replace('your place', 'claimed places').replace('your event', 'event'))}. Days are in UTC.</p>${bars(d.daily, st.metric)}</div>`;
+  let more = '';
+  if (d.events) more = `<div class="panel"><h3>Event link taps</h3>${d.events.length ? `<table><thead><tr><th>Event</th><th>Date</th><th style="text-align:right">Taps</th></tr></thead><tbody>${d.events.map((e) => `<tr><td>${esc(e.title)}${e.over ? ' <span class="tag">Ended</span>' : ''}</td><td>${esc(dayLabel(e.startsAt))}</td><td style="text-align:right"><b>${e.clicks}</b></td></tr>`).join('')}</tbody></table>` : '<p class="sub" style="margin:0">No events with links yet. Add a link to an event and taps show here.</p>'}</div>`;
+  if (d.businesses) more = `<div class="panel"><h3>By business</h3><div style="overflow-x:auto"><table><thead><tr><th>Business</th>${METRICS.map(([, l]) => `<th style="text-align:right">${l}</th>`).join('')}</tr></thead><tbody>${d.businesses.map((b) => `<tr><td><b>${esc(b.name)}</b>${b.pendingApproval ? ' <span class="tag y">Needs approval</span>' : b.paused ? ' <span class="tag">Paused</span>' : ''}</td>${METRICS.map(([k]) => `<td style="text-align:right">${b[k].toLocaleString()}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+  return head + tiles + chart + more;
+};
+
+const TABS_MEMBER = [['listing', 'Listing'], ['brand', 'Brand'], ['events', 'Events'], ['team', 'Team'], ['billing', 'Billing'], ['analytics', 'Analytics'], ['activity', 'Activity']];
+const TABS_ADMIN = [['queue', 'Approvals'], ['claims', 'Claim requests'], ['partners', 'Businesses'], ['analytics', 'Analytics'], ['activity', 'All activity']];
 
 /** Place search results with checkboxes. mode 'add' picks for a new business; 'link' links to the open one. */
 function placeResults(mode) {
@@ -391,6 +429,8 @@ document.addEventListener('click', (e) => {
     logNext: () => { if (!S.log.done) { S.log.cursors[S.log.i + 1] = S.log.next; S.log.i++; S.log.rows = null; render(); fetchLog(); } },
     pause: () => act(() => m('setPaused', { partnerId: id, paused: b.dataset.paused === '1' })),
     npo: () => act(() => m('setNonprofit', { partnerId: id, approved: b.dataset.on === '1' }), b.dataset.on === '1' ? 'Nonprofit rate approved. The owner is emailed.' : 'Done.'),
+    statDays: () => { S.stats.days = Number(b.dataset.n); S.stats.key = ''; render(); },
+    statMetric: () => { S.stats.metric = b.dataset.k; render(); },
     approveBiz: () => confirm(`Approve ${b.dataset.name}? Its Claimed card shows on Pings at its linked places, and the owner is emailed.`) && act(() => m('approveBusiness', { partnerId: id }), 'Approved.'),
     checkout: async () => { b.disabled = true; try { const r = await ac('partnerBilling:startCheckout', { partnerId: S.pid, plan: b.dataset.plan }); location.href = r.url; } catch (x) { b.disabled = false; flash(x.message); } },
     manageBilling: async () => { b.disabled = true; try { const r = await ac('partnerBilling:manageBilling', { partnerId: S.pid }); location.href = r.url; } catch (x) { b.disabled = false; flash(x.message); } },
