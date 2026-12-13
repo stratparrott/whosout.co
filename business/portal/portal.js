@@ -3,7 +3,7 @@
 (() => {
 'use strict';
 const CONVEX = window.WHOSOUT_CONVEX_URL || 'https://expert-donkey-696.convex.cloud';
-const LOGOS = { 'stomping-grounds': 'logos/stomping-grounds.png' };
+const LOGOS = { 'stomping-grounds': '../logos/stomping-grounds.png' };
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const FN = { logo: 'logo', header: 'header image', colors: 'brand colours', name: 'name' };
 const KEY = 'whosout-partner-token';
@@ -21,14 +21,14 @@ const CATS = [['playground', 'Play space / playground'], ['park', 'Park'], ['mus
 const catSelect = (id) => `<select id="${id}">${CATS.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>`;
 const cityOf = (addr) => { const parts = String(addr || '').split(',').map((x) => x.trim()).filter(Boolean); const city = parts.length >= 3 ? parts.slice(-2).join(', ') : parts.length === 2 ? parts[1] : 'Memphis, TN'; return city.replace(/\s+\d{5}(-\d{4})?$/, ''); };
 const ADD_COLORS = { sky: '#BFE3F2', ground: '#2F6E55', sun: '#FFC640' };
-const S = { add: { claim: null, picked: new Set(), results: [] }, token: localStorage.getItem(KEY) || '', me: null, pid: null, tab: null, d: null, admin: null, email: '', view: 'feed', evPage: 0, log: { key: '', cursors: [null], i: 0, rows: null, next: null, done: true } };
+const S = { add: { claim: null, picked: new Set(), results: [] }, token: localStorage.getItem(KEY) || '', me: null, pid: null, tab: null, d: null, admin: null, email: '', view: 'feed', evPage: 0, bill: null, log: { key: '', cursors: [null], i: 0, rows: null, next: null, done: true } };
 
 // ---------- Convex HTTP API ----------
 async function call(kind, path, args) {
   const res = await fetch(`${CONVEX}/api/${kind}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ path: `partnerPortal:${path}`, args, format: 'json' }),
+    body: JSON.stringify({ path: path.includes(':') ? path : `partnerPortal:${path}`, args, format: 'json' }),
   });
   const body = await res.json().catch(() => ({ status: 'error', errorMessage: `HTTP ${res.status}` }));
   if (body.status === 'success') return body.value;
@@ -40,6 +40,7 @@ async function call(kind, path, args) {
 }
 const q = (path, args = {}) => call('query', path, { token: S.token, ...args });
 const m = (path, args = {}) => call('mutation', path, { token: S.token, ...args });
+const ac = (path, args = {}) => call('action', path, { token: S.token, ...args });
 
 function signedOut() {
   localStorage.removeItem(KEY);
@@ -73,10 +74,16 @@ async function load() {
 
 async function refresh() {
   const jobs = [];
-  if (S.pid) jobs.push(q('dashboard', { partnerId: S.pid }).then((d) => (S.d = d)));
-  else S.d = null;
+  if (S.pid) jobs.push(q('dashboard', { partnerId: S.pid }).then((d) => {
+    S.d = d;
+    S.bill = null;
+    if (d.me.role !== 'editor') return q('partnerBilling:billing', { partnerId: S.pid }).then((b) => (S.bill = b)).catch(() => {});
+  }));
+  else { S.d = null; S.bill = null; }
   if (S.me?.isAdmin) jobs.push(q('adminOverview').then((a) => (S.admin = a)));
   await Promise.all(jobs);
+  // Came from a plan button on the sales page: open Billing once.
+  if (sessionStorage.getItem('whosout-plan') && S.d && S.d.me.role !== 'editor') { sessionStorage.removeItem('whosout-plan'); S.tab = 'billing'; }
   render();
 }
 
@@ -216,7 +223,7 @@ const V = {
   },
   claims() {
     const cs = S.admin.claims;
-    return `<div class="panel"><h2>Claim requests</h2><p class="sub">From the Claim your place form. Check each one is really them (a call, or mail from the business’s own domain) before you set it up. Nothing is created until you do.</p><div class="list">${cs.length ? cs.map((c) => `<div class="item"><div><b>${esc(c.business)}</b><small>${esc(c.address)}${c.website ? ' · ' + esc(c.website) : ''}</small><small>${esc(c.name)}, ${esc(c.role)} · <a href="mailto:${esc(c.email)}">${esc(c.email)}</a>${c.phone ? ' · ' + esc(c.phone) : ''} · ${esc(when(c.at))}</small>${c.note ? `<small>“${esc(c.note)}”</small>` : ''}</div><div class="acts" style="margin:0"><button class="btn sm" data-act="setupClaim" data-id="${c._id}">Set up this business</button><button class="btn sm warn" data-act="declineClaim" data-id="${c._id}">Decline</button></div></div>`).join('') : '<div class="note ok">No open requests.</div>'}</div></div>`;
+    return `<div class="panel"><h2>Claim requests</h2><p class="sub">Older claim requests, and signups that haven’t entered their emailed code yet (they become a business the moment they do). Check each one is really them (a call, or mail from the business’s own domain) before you set it up. Nothing is created until you do.</p><div class="list">${cs.length ? cs.map((c) => `<div class="item"><div><b>${esc(c.business)}${c.signup ? '<span class="tag y">Signup, email not confirmed yet</span>' : ''}</b><small>${esc(c.address)}${c.website ? ' · ' + esc(c.website) : ''}</small><small>${esc(c.name)}, ${esc(c.role)} · <a href="mailto:${esc(c.email)}">${esc(c.email)}</a>${c.phone ? ' · ' + esc(c.phone) : ''} · ${esc(when(c.at))}</small>${c.note ? `<small>“${esc(c.note)}”</small>` : ''}</div><div class="acts" style="margin:0"><button class="btn sm" data-act="setupClaim" data-id="${c._id}">Set up this business</button><button class="btn sm warn" data-act="declineClaim" data-id="${c._id}">Decline</button></div></div>`).join('') : '<div class="note ok">No open requests.</div>'}</div></div>`;
   },
   partners() {
     const c = S.add.claim;
@@ -230,13 +237,43 @@ const V = {
     <p class="sub" style="margin:4px 0 0">Leave this on unless a place you linked above already covers it. Everyone can find it in search right away.</p>
     <label for="ao">Owner’s email (optional)</label><input id="ao" type="email" value="${esc(c ? c.email : '')}" placeholder="owner@theirplace.com">
     <div class="acts"><button class="btn">Add business${c ? ' and close the claim' : ''}</button>${c ? '<button type="button" class="btn ghost" data-act="clearClaim">Start blank</button>' : ''}</div></form></div>`;
-    return addPanel + `<div class="panel"><h2>Businesses</h2><p class="sub">Pause hides the Claimed card and goes back to the normal Ping card. Open a business from the menu at the top to see it as its owner does.</p><table><thead><tr><th>Venue</th><th>Owners</th><th>Status</th><th></th></tr></thead><tbody>
-    ${S.admin.partners.map((p) => `<tr><td><b>${esc(p.name)}</b><br><small style="color:var(--soft)">${p.people} people · ${p.liveEvents} live events</small></td><td>${p.owners.length ? p.owners.map(esc).join(', ') : '<span class="tag r">None</span>'}</td><td>${p.paused ? '<span class="tag">Paused</span>' : '<span class="tag g">Active</span>'}</td><td style="text-align:right"><button class="btn sm ghost" data-act="pause" data-id="${p._id}" data-paused="${p.paused ? 0 : 1}">${p.paused ? 'Resume' : 'Pause'}</button></td></tr>`).join('')}</tbody></table></div>
+    return addPanel + `<div class="panel"><h2>Businesses</h2><p class="sub">New signups need approval before their card shows: check it’s really them, open the business from the menu to link its places, then Approve. Pause hides the Claimed card and goes back to the normal Ping card. Open a business from the menu at the top to see it as its owner does.</p><table><thead><tr><th>Venue</th><th>Owners</th><th>Status</th><th></th></tr></thead><tbody>
+    ${S.admin.partners.map((p) => `<tr><td><b>${esc(p.name)}</b><br><small style="color:var(--soft)">${p.people} people · ${p.liveEvents} live events</small></td><td>${p.owners.length ? p.owners.map(esc).join(', ') : '<span class="tag r">None</span>'}</td><td>${p.pendingApproval ? '<span class="tag y">Needs approval</span>' : p.paused ? '<span class="tag">Paused</span>' : '<span class="tag g">Active</span>'}${p.billing ? `<br><small style="color:var(--soft)">Billing: ${esc(BILL_STATUS[p.billing] || p.billing)}</small>` : ''}</td><td style="text-align:right;white-space:nowrap">${p.pendingApproval ? `<button class="btn sm" data-act="approveBiz" data-id="${p._id}" data-name="${esc(p.name)}">Approve</button> ` : ''}<button class="btn sm ghost" data-act="pause" data-id="${p._id}" data-paused="${p.paused ? 0 : 1}">${p.paused ? 'Resume' : 'Pause'}</button></td></tr>`).join('')}</tbody></table></div>
     <div class="panel"><h3>Set or reassign the owner</h3><p class="sub">Sends an owner invite. If the place already has an owner, they become an editor once the new owner accepts.</p><form id="fr"><div class="row"><div style="flex:0 1 220px"><label for="rp">Business</label><select id="rp">${S.admin.partners.map((p) => `<option value="${p._id}">${esc(p.name)}</option>`).join('')}</select></div><div><label for="re">Owner’s email</label><input id="re" type="email" required placeholder="owner@theirplace.com"></div><button class="btn" style="flex:none">Send owner invite</button></div></form></div>`;
   },
 };
 
-const TABS_MEMBER = [['listing', 'Listing'], ['brand', 'Brand'], ['events', 'Events'], ['team', 'Team'], ['activity', 'Activity']];
+// ---------- Billing ----------
+const BILL_STATUS = { active: 'Active', trialing: 'Trial', past_due: 'Payment failed, retrying', unpaid: 'Unpaid', canceled: 'Cancelled', incomplete: 'Waiting for payment', incomplete_expired: 'Expired', paused: 'Paused' };
+const INV_STATUS = { paid: ['Paid', 'g'], open: ['Due', 'y'], uncollectible: ['Unpaid', 'r'], void: ['Void', ''] };
+const money = (cents, cur = 'usd') => (cents / 100).toLocaleString('en-US', { style: 'currency', currency: cur.toUpperCase(), minimumFractionDigits: cents % 100 ? 2 : 0 });
+const per = (i) => (i === 'year' ? 'year' : i === 'month' ? 'month' : i || '');
+const day = (ms) => new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+V.billing = () => {
+  const b = S.bill;
+  if (!b) return '<div class="panel"><p class="sub">Loading…</p></div>';
+  const a = b.account;
+  let top;
+  if (a && a.status) {
+    const st = BILL_STATUS[a.status] || a.status;
+    const tone = a.status === 'active' || a.status === 'trialing' ? 'g' : a.status === 'canceled' ? '' : 'r';
+    top = `<div class="panel"><h2>Billing</h2><p class="sub">Payments are handled by Stripe. Whosout never sees your card number.</p>
+    <div class="item"><div><b>${esc(a.planLabel || 'Your plan')}<span class="tag ${tone}">${esc(st)}</span></b>${a.amountCents != null ? `<small style="display:block">${money(a.amountCents, a.currency)} a ${per(a.interval)}</small>` : ''}${a.currentPeriodEnd ? `<small style="display:block">${a.status === 'canceled' ? 'Ended' : a.cancelAtPeriodEnd ? 'Ends' : 'Renews'} ${day(a.currentPeriodEnd)}</small>` : ''}</div></div>
+    ${a.status === 'past_due' || a.status === 'unpaid' ? '<div class="note err">Your last payment didn’t go through. Update your card to keep your listing on.</div>' : ''}
+    <h3 style="margin-top:18px">Payment method</h3><div class="paycard" style="margin-top:8px">${a.card ? `<span class="cc">${esc(a.card.brand.toUpperCase())} •••• ${esc(a.card.last4)}</span><small style="color:var(--soft)">Expires ${String(a.card.expMonth).padStart(2, '0')}/${String(a.card.expYear).slice(-2)}</small>` : '<small style="color:var(--soft)">No card on file.</small>'}</div>
+    <div class="acts"><button class="btn" data-act="manageBilling">${a.card ? 'Update payment method' : 'Add a payment method'}</button><button class="btn ghost" data-act="manageBilling">Change or cancel plan</button></div></div>`;
+  } else {
+    const plans = b.plans.map((p) => `<div class="plan"><b>${esc(p.label)}</b><div class="amt">${money(p.amountCents)}<small> / ${per(p.interval)}</small></div><small style="color:var(--soft)">Logo and header on Pings at your place, hours, events with links, tags, and your team.</small><button class="btn" style="margin-top:auto" data-act="checkout" data-plan="${p.key}" ${p.available ? '' : 'disabled'}>Choose ${esc(p.label)}</button></div>`).join('');
+    top = `<div class="panel"><h2>Billing</h2><p class="sub">Pick a plan to keep your Claimed card on families’ Pings. You pay securely on Stripe and can change or cancel any time.</p>
+    ${b.enabled ? '' : '<div class="note">Online payment isn’t switched on yet. We’ll email you about billing, and you won’t be charged until we agree a price.</div>'}
+    <div class="plans">${plans}</div></div>`;
+  }
+  const inv = b.invoices;
+  const hist = `<div class="panel"><h3>Billing history</h3>${inv.length ? `<div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Description</th><th>Amount</th><th>Status</th><th></th></tr></thead><tbody>${inv.map((i) => { const [l, t] = INV_STATUS[i.status] || [i.status, '']; return `<tr><td>${day(i.createdAt)}</td><td>${esc(i.description)}${i.number ? `<br><small style="color:var(--soft)">${esc(i.number)}</small>` : ''}</td><td>${money(i.amountCents, i.currency)}</td><td><span class="tag ${t}" style="margin:0">${esc(l)}</span></td><td style="text-align:right">${i.url ? `<a href="${esc(i.url)}" target="_blank" rel="noopener noreferrer">${i.status === 'open' ? 'Pay' : 'Receipt'}</a>` : ''}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="sub" style="margin-bottom:0">No invoices yet.</p>'}</div>`;
+  return top + hist;
+};
+
+const TABS_MEMBER = [['listing', 'Listing'], ['brand', 'Brand'], ['events', 'Events'], ['team', 'Team'], ['billing', 'Billing'], ['activity', 'Activity']];
 const TABS_ADMIN = [['queue', 'Approvals'], ['claims', 'Claim requests'], ['partners', 'Businesses'], ['activity', 'All activity']];
 
 /** Place search results with checkboxes. mode 'add' picks for a new business; 'link' links to the open one. */
@@ -276,9 +313,7 @@ function render() {
   $('none').classList.toggle('hide', !nothing);
   $('app').classList.toggle('hide', !signed || nothing || needsTerms);
   if (needsTerms) { $('whoami').textContent = S.me.email; $('pick').classList.add('hide'); return; }
-  $('claimbox').classList.toggle('hide', signed || location.hash !== '#claim');
   if (!signed) {
-    $('signin').classList.toggle('hide', location.hash === '#claim');
     const inv = sessionStorage.getItem('whosout-invite');
     $('signinSub').textContent = inv ? 'You’ve been invited. Sign in with the email address the invite was sent to, and we’ll add you to the team.' : 'We email you a 6-digit code. No password to remember.';
     return;
@@ -288,13 +323,15 @@ function render() {
   const opts = S.me.partners.filter((p) => p.role !== 'admin' || S.me.isAdmin);
   $('pick').innerHTML = (S.me.isAdmin ? '<option value="">Whosout admin</option>' : '') + opts.map((p) => `<option value="${p._id}" ${p._id === S.pid ? 'selected' : ''}>${esc(p.name)}${p.role !== 'admin' ? '' : ' (as Whosout)'}</option>`).join('');
   $('pick').classList.toggle('hide', opts.length < 2 && !S.me.isAdmin);
-  const tabs = S.pid ? TABS_MEMBER : TABS_ADMIN;
+  const tabs = S.pid ? TABS_MEMBER.filter(([k]) => k !== 'billing' || isOwner()) : TABS_ADMIN;
   if (!tabs.some((t) => t[0] === S.tab)) S.tab = tabs[0][0];
   const queueN = S.admin?.queue.length || 0;
-  $('tabs').innerHTML = tabs.map(([k, l]) => `<button class="${S.tab === k ? 'on' : ''}" data-tab="${k}">${l}${k === 'queue' && queueN ? `<span class="badge">${queueN}</span>` : ''}${k === 'claims' && S.admin?.claims.length ? `<span class="badge">${S.admin.claims.length}</span>` : ''}${k === 'brand' && S.d?.pending.length ? '<span class="badge">Waiting</span>' : ''}</button>`).join('');
+  $('tabs').innerHTML = tabs.map(([k, l]) => `<button class="${S.tab === k ? 'on' : ''}" data-tab="${k}">${l}${k === 'queue' && queueN ? `<span class="badge">${queueN}</span>` : ''}${k === 'claims' && S.admin?.claims.length ? `<span class="badge">${S.admin.claims.length}</span>` : ''}${k === 'brand' && S.d?.pending.length ? '<span class="badge">Waiting</span>' : ''}${k === 'billing' && S.bill && S.bill.enabled && !S.bill.account?.live ? '<span class="badge">Set up</span>' : ''}</button>`).join('');
   const nameAsk = S.pid && S.d?.me.role !== 'admin' && !S.me.name ? `<div class="panel"><form id="fy"><label for="yn">Your name, so your team knows who changed what</label><div class="row"><input id="yn" maxlength="40" required placeholder="First and last name"><button class="btn" style="flex:none">Save</button></div></form></div>` : '';
   if ((S.pid && !S.d) || (!S.pid && !S.admin)) { $('main').innerHTML = '<div class="panel"><p class="sub">Loading…</p></div>'; return; }
-  $('main').innerHTML = (S.flash || '') + nameAsk + V[S.tab]();
+  const p0 = S.pid && S.d?.partner;
+  const pend = p0 && p0.pendingApproval ? `<div class="panel pend"><h3>Waiting for approval</h3><p class="sub" style="margin-bottom:0">${S.d.me.role === 'admin' ? 'Signed up on whosout.co/business. Check it’s really them, link its places, then approve it on the Businesses tab.' : `Thanks for signing up! We’ll check ${esc(p0.name)} is really yours, usually with a quick call, then turn on your card. Families don’t see your listing until then, so set it up now${isOwner() ? ' and pick a plan under Billing' : ''}.`}</p></div>` : '';
+  $('main').innerHTML = (S.flash || '') + pend + nameAsk + V[S.tab]();
   S.flash = '';
   $('aside').classList.toggle('hide', !S.pid);
   if (S.pid) {
@@ -352,6 +389,9 @@ document.addEventListener('click', (e) => {
     logPrev: () => { if (S.log.i > 0) { S.log.i--; S.log.rows = null; render(); fetchLog(); } },
     logNext: () => { if (!S.log.done) { S.log.cursors[S.log.i + 1] = S.log.next; S.log.i++; S.log.rows = null; render(); fetchLog(); } },
     pause: () => act(() => m('setPaused', { partnerId: id, paused: b.dataset.paused === '1' })),
+    approveBiz: () => confirm(`Approve ${b.dataset.name}? Its Claimed card shows on Pings at its linked places, and the owner is emailed.`) && act(() => m('approveBusiness', { partnerId: id }), 'Approved.'),
+    checkout: async () => { b.disabled = true; try { const r = await ac('partnerBilling:startCheckout', { partnerId: S.pid, plan: b.dataset.plan }); location.href = r.url; } catch (x) { b.disabled = false; flash(x.message); } },
+    manageBilling: async () => { b.disabled = true; try { const r = await ac('partnerBilling:manageBilling', { partnerId: S.pid }); location.href = r.url; } catch (x) { b.disabled = false; flash(x.message); } },
   };
   if (A[b.dataset.act]) A[b.dataset.act]();
 });
@@ -418,15 +458,6 @@ document.addEventListener('submit', async (e) => {
     act(() => m('addBusinessPlace', { partnerId: S.pid, category: $('bpc').value, area: $('bpa').value }), 'Added. Families can pick it now.');
     return;
   }
-  if (f.id === 'fcl') {
-    btn.disabled = true;
-    try {
-      await call('mutation', 'submitClaim', { business: $('cb').value, address: $('ca').value, website: $('cw').value, name: $('cn').value, role: $('cr').value, email: $('ce').value, phone: $('cp').value, note: $('cx').value, company: $('cco').value });
-      f.classList.add('hide');
-      $('cmsg').innerHTML = '<div class="note ok" role="status"><b>Thanks, we’ve got it.</b> We’ll be in touch within a couple of business days, usually with a quick call, then email you an invite to manage your listing.</div>';
-    } catch (x) { $('cmsg').innerHTML = `<div class="note err" role="status">${esc(x.message)}</div>`; } finally { btn.disabled = false; }
-    return;
-  }
   if (f.id === 'ft') {
     btn.disabled = true;
     try { await m('acceptTerms', { version: S.me.termsVersion }); await load(); }
@@ -462,9 +493,15 @@ if (params.get('invite')) {
   sessionStorage.setItem('whosout-invite', params.get('invite'));
   history.replaceState(null, '', location.pathname);
 }
-window.addEventListener('hashchange', () => { if (!S.me) render(); });
-document.addEventListener('click', (e) => {
-  if (e.target.id === 'backToSignin') { e.preventDefault(); history.replaceState(null, '', location.pathname); render(); }
-});
-load();
+// Back from Stripe: open Billing and pull the latest from Stripe.
+const billingBack = params.get('billing');
+if (billingBack) { S.tab = 'billing'; history.replaceState(null, '', location.pathname); }
+async function afterStripe() {
+  if (!billingBack || !S.pid || !S.d || S.d.me.role === 'editor') return;
+  if (billingBack === 'done') flash('Thanks! Your payment went through. It can take a moment to show here.', true);
+  try { await ac('partnerBilling:refresh', { partnerId: S.pid }); S.bill = await q('partnerBilling:billing', { partnerId: S.pid }); S.tab = 'billing'; render(); } catch { /* the webhook catches up */ }
+}
+// Old #claim links: the signup form is on the main business page now.
+if (location.hash === '#claim') location.replace('../#signup');
+load().then(afterStripe);
 })();
