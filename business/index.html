@@ -189,11 +189,11 @@
 <form id="fs" novalidate>
 <label for="sb">Business name *</label><input id="sb" required maxlength="40" autocomplete="organization">
 <label for="sa">Address *</label><input id="sa" required maxlength="120" placeholder="Street, city" autocomplete="street-address">
-<label for="sw">Your website *</label><input id="sw" required maxlength="120" autocomplete="url" placeholder="yourplace.com">
+<label for="sw">Your website <span id="swreq">*</span></label><input id="sw" required maxlength="120" autocomplete="url" placeholder="yourplace.com">
 <div class="two"><div><label for="sn">Your name *</label><input id="sn" required maxlength="60" autocomplete="name"></div><div><label for="sr">Your role *</label><input id="sr" required maxlength="60" placeholder="Owner, manager…"></div></div>
 <div class="two"><div><label for="se">Work email *</label><input id="se" type="email" required maxlength="200" autocomplete="email" placeholder="you@yourplace.com"></div><div><label for="sp">Phone</label><input id="sp" type="tel" maxlength="30" autocomplete="tel" placeholder="For the quick check-in call"></div></div>
-<p class="small" style="margin-top:6px">Your email needs to be at your website’s domain (you@yourplace.com), so we know it’s really you. No email like that? <a href="mailto:admin@whosout.co">Email us</a> and we’ll set you up.</p>
-<label style="display:flex;gap:10px;align-items:flex-start;font-weight:700;margin-top:14px"><input type="checkbox" id="snp" style="width:22px;min-height:22px;margin-top:2px;accent-color:#2F6E55">We’re a nonprofit or public organization (like a library, park or museum, or its friends group). We’ll check before applying the nonprofit rate.</label>
+<p class="small" style="margin-top:6px" id="domhint">Your email needs to be at your website’s domain (you@yourplace.com), so we know it’s really you. No email like that? <a href="mailto:admin@whosout.co">Email us</a> and we’ll set you up.</p>
+<label style="display:flex;gap:10px;align-items:flex-start;font-weight:700;margin-top:14px"><input type="checkbox" id="snp" style="width:22px;min-height:22px;margin-top:2px;accent-color:#2F6E55">We’re a nonprofit or public organization (like a library, park or museum, or its friends group). Any email works for nonprofits and friends groups: we’ll verify you by hand before you pay.</label>
 <div aria-hidden="true" style="position:absolute;left:-9999px"><label for="sco">Company</label><input id="sco" tabindex="-1" autocomplete="off"></div>
 <p class="small">By signing up you agree to our <a href="terms/" target="_blank" rel="noopener">listing terms</a>. We’ll only contact you about your listing.</p>
 <button class="btn">Email me a code</button>
@@ -215,8 +215,8 @@
 <details><summary>Is this advertising?</summary><p>No. Whosout doesn’t show ads. A Ping is always a family’s own post to their own circles. Claiming your place only changes how your place looks on it.</p></details>
 <details><summary>What can I put in my header photo?</summary><p>Your own photo or artwork of your place. No text, prices, offers, QR codes, other logos, or recognisable children’s faces. We check every logo and photo before it goes live.</p></details>
 <details><summary>When do I pay?</summary><p>Only after we’ve verified your business. You can sign up and set up your listing for free while we check, and we’ll email you when you’re verified so you can pick your plan.</p></details>
-<details><summary>Why does my email have to match my website?</summary><p>It’s how we know you really run the place. We send your sign-in code to an address at your own domain, so nobody can claim a place that isn’t theirs. If your place doesn’t have email at its own domain, email admin@whosout.co and we’ll verify you another way.</p></details>
-<details><summary>We’re a library or park run by a friends group. Who signs up?</summary><p>Whoever will manage the listing, with an email at the organization’s domain (the friends group’s or the city’s). Tick the nonprofit box and we’ll confirm your status before you pay.</p></details>
+<details><summary>Why does my email have to match my website?</summary><p>It’s how we know you really run the place. We send your sign-in code to an address at your own domain, so nobody can claim a place that isn’t theirs. Nonprofits and friends groups can use any email and we’ll verify them by hand. Anyone else without email at their own domain can email admin@whosout.co.</p></details>
+<details><summary>We’re a library or park run by a friends group. Who signs up?</summary><p>Whoever will manage the listing. Tick the nonprofit box and you can use any email, even if your group doesn’t have one at the park’s or library’s domain. We’ll verify you by hand, usually with a quick call, before you pay.</p></details>
 <details><summary>Can I cancel?</summary><p>Yes, any time from the Billing tab. Your listing stays on until the end of the period you’ve paid for.</p></details>
 </div>
 </section>
@@ -225,5 +225,5 @@
 <footer><a href="/">Whosout for families</a><a href="terms/">Listing terms</a><a href="/privacy/">Privacy Policy</a><a href="mailto:admin@whosout.co">admin@whosout.co</a><br>
 © 2026 Whosout LLC, a Tennessee limited liability company</footer>
 
-<script src="business.js?v=2"></script>
+<script src="business.js?v=3"></script>
 </body></html>

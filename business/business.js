@@ -62,7 +62,7 @@ $('fs').addEventListener('submit', async (e) => {
   e.preventDefault();
   const f = e.target, btn = f.querySelector('button');
   const v = (id) => $(id).value.trim();
-  const missing = ['sb', 'sa', 'sw', 'sn', 'sr', 'se'].find((id) => !v(id));
+  const missing = ['sb', 'sa', ...($('snp').checked ? [] : ['sw']), 'sn', 'sr', 'se'].find((id) => !v(id));
   if (missing) { say('Please fill in every field marked *.'); $(missing).focus(); return; }
   if (!$('se').checkValidity()) { say('That email doesn’t look right.'); $('se').focus(); return; }
   btn.disabled = true;
@@ -87,5 +87,6 @@ $('fv').addEventListener('submit', async (e) => {
     location.href = 'portal/';
   } catch (x) { say(x.message); } finally { btn.disabled = false; }
 });
+$('snp').addEventListener('change', () => { const np = $('snp').checked; $('swreq').textContent = np ? '(optional)' : '*'; $('domhint').classList.toggle('hide', np); });
 $('sback').addEventListener('click', () => { $('fv').classList.add('hide'); $('fs').classList.remove('hide'); say(''); });
 })();
