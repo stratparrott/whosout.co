@@ -21,7 +21,7 @@ const CATS = [['playground', 'Play space / playground'], ['park', 'Park'], ['mus
 const catSelect = (id) => `<select id="${id}">${CATS.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>`;
 const cityOf = (addr) => { const parts = String(addr || '').split(',').map((x) => x.trim()).filter(Boolean); const city = parts.length >= 3 ? parts.slice(-2).join(', ') : parts.length === 2 ? parts[1] : 'Memphis, TN'; return city.replace(/\s+\d{5}(-\d{4})?$/, ''); };
 const ADD_COLORS = { sky: '#BFE3F2', ground: '#2F6E55', sun: '#FFC640' };
-const S = { add: { claim: null, picked: new Set(), results: [] }, token: localStorage.getItem(KEY) || '', me: null, pid: null, tab: null, d: null, admin: null, email: '', view: 'feed', evPage: 0, bill: null, stats: { key: '', data: null, days: 30, metric: 'pings' }, log: { key: '', cursors: [null], i: 0, rows: null, next: null, done: true } };
+const S = { add: { claim: null, picked: new Set(), results: [] }, token: localStorage.getItem(KEY) || '', me: null, pid: null, tab: null, d: null, admin: null, email: '', view: 'feed', evPage: 0, bill: null, stats: { key: '', data: null, days: 30, metric: 'pings' }, app: { key: '', data: null, days: 30, metric: 'users' }, log: { key: '', cursors: [null], i: 0, rows: null, next: null, done: true } };
 
 // ---------- Convex HTTP API ----------
 async function call(kind, path, args) {
@@ -300,11 +300,39 @@ function bars(daily, metric) {
   <text x="0" y="${h + 16}" font-size="12" fill="var(--soft)">${fmt(daily[0].day)}</text><text x="${w}" y="${h + 16}" font-size="12" fill="var(--soft)" text-anchor="end">${fmt(daily[daily.length - 1].day)}</text>
   <text x="0" y="12" font-size="12" fill="var(--soft)">${max} max</text></svg>`;
 }
+// ---------- Whole app (Whosout admins only; the server refuses everyone else) ----------
+const APP_METRICS = [['users', 'Accounts', 'Grown-up accounts'], ['families', 'Families', 'Families set up in the app'], ['circles', 'Circles created', 'Circles families made'], ['circleJoins', 'Circle joins', 'Families joining a circle (including their own)'], ['pings', 'Pings', 'Pings families posted'], ['joins', 'Joins', '“On our way” or “Might come” on a Ping'], ['places', 'Places added', 'Places saved to Whosout'], ['signups', 'Waitlist signups', 'Beta and launch-news signups on whosout.co']];
+async function fetchApp() {
+  const st = S.app, key = `app:${st.days}`;
+  if (st.key === key) return;
+  st.key = key; st.data = null;
+  try {
+    const d = await call('query', 'appStats:overview', { token: S.token, days: st.days });
+    if (st.key === key) st.data = d;
+  } catch (x) { flash(x.message); }
+  if (S.tab === 'analytics') render();
+}
+function appView() {
+  const st = S.app;
+  fetchApp();
+  const range = `<div class="seg" style="background:var(--line);display:inline-flex">${[[7, '7 days'], [30, '30 days'], [90, '90 days'], [0, 'Since launch']].map(([n, l]) => `<button data-act="appDays" data-n="${n}" class="${st.days === n ? 'on' : ''}" style="color:var(--ink)">${l}</button>`).join('')}</div>`;
+  const d = st.data;
+  const head = `<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2>Whole app</h2>${range}</div><p class="sub">All of Whosout${d ? `, since ${esc(new Date(d.since + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }))}` : ''}. Counts only. Only Whosout staff can see this.</p>`;
+  if (!d) return head + '<p class="sub">Loading…</p></div>';
+  const tiles = `<div class="stats four">${APP_METRICS.map(([k, l, help]) => `<button class="stat ${st.metric === k ? 'on' : ''}" data-act="appMetric" data-k="${k}" title="${esc(help)}"><b>${d.allTime[k].toLocaleString()}</b><span>${l}</span><small style="color:var(--soft);font-weight:700">+${d.inRange[k].toLocaleString()} ${st.days ? `in ${d.days} days` : 'since launch'}</small></button>`).join('')}</div>`;
+  const ml = APP_METRICS.find((x) => x[0] === st.metric);
+  const pingNote = ['pings', 'joins'].includes(st.metric) ? ` Pings and their joins are deleted a week after they end, so days before ${d.pingsLoggedSince ? esc(new Date(d.pingsLoggedSince + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })) : 'today'} only show what was still stored.` : ' Deleted accounts, families and circles drop out of these counts.';
+  const chart = `<h3 style="margin:18px 0 6px">New ${esc(ml[1].toLowerCase())} per day</h3><p class="sub" style="margin:0 0 8px">${esc(ml[2])}. Days are in UTC.${pingNote}</p>${bars(d.daily, st.metric)}${d.capped ? '<div class="note">Some tables are too big to count this way now, so totals are low. Time to switch to running counters.</div>' : ''}</div>`;
+  const x = d.extra;
+  const facts = [['Families active today', x.activeFamilies1], ['Families active in 7 days', x.activeFamilies7], ['Pings a day', x.pingsPerDay], ['Circles per family', x.circlesPerFamily], ['Families per circle', x.familiesPerCircle], ['App Store taps', x.appStoreTaps], ['Beta signups', x.betaSignups], ['Launch-news signups', x.launchSignups], ['Businesses verified', x.businesses], ['Businesses waiting', x.businessesWaiting]];
+  const more = `<div class="panel"><h3>At a glance</h3><table><tbody>${facts.map(([l, v]) => `<tr><td>${esc(l)}</td><td style="text-align:right"><b>${Number(v).toLocaleString()}</b></td></tr>`).join('')}</tbody></table><p class="sub" style="margin:8px 0 0">“Active” means the family posted a Ping that started in that time.</p></div>`;
+  return head + tiles + chart + more;
+}
 V.analytics = () => {
   const st = S.stats;
   fetchStats();
   const range = `<div class="seg" style="background:var(--line);display:inline-flex">${[7, 30, 90].map((n) => `<button data-act="statDays" data-n="${n}" class="${st.days === n ? 'on' : ''}" style="color:var(--ink)">${n} days</button>`).join('')}</div>`;
-  const head = `<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2>Analytics</h2>${range}</div><p class="sub">${S.pid ? 'How families used Whosout at your place. Totals only: we never share which families.' : 'Every business together. Totals only.'}</p>`;
+  const head = (S.pid || !S.me?.isAdmin ? '' : appView()) + `<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2>${S.pid ? 'Analytics' : 'Claimed businesses'}</h2>${range}</div><p class="sub">${S.pid ? 'How families used Whosout at your place. Totals only: we never share which families.' : 'Every business together. Totals only.'}</p>`;
   const d = st.data;
   if (!d) return head + '<p class="sub">Loading…</p></div>';
   const tiles = `<div class="stats">${METRICS.map(([k, l, help]) => `<button class="stat ${st.metric === k ? 'on' : ''}" data-act="statMetric" data-k="${k}" title="${esc(help)}"><b>${d.totals[k].toLocaleString()}</b><span>${l}</span></button>`).join('')}</div>`;
@@ -435,6 +463,8 @@ document.addEventListener('click', (e) => {
     npo: () => act(() => m('setNonprofit', { partnerId: id, approved: b.dataset.on === '1' }), b.dataset.on === '1' ? 'Nonprofit rate approved. The owner is emailed.' : 'Done.'),
     statDays: () => { S.stats.days = Number(b.dataset.n); S.stats.key = ''; render(); },
     statMetric: () => { S.stats.metric = b.dataset.k; render(); },
+    appDays: () => { S.app.days = Number(b.dataset.n); S.app.key = ''; render(); },
+    appMetric: () => { S.app.metric = b.dataset.k; render(); },
     approveBiz: () => confirm(`Verify ${b.dataset.name}? Its Claimed card shows on Pings at its linked places, and the owner is emailed to pick a plan.`) && act(() => m('approveBusiness', { partnerId: id }), 'Verified.'),
     checkout: async () => { b.disabled = true; try { const r = await ac('partnerBilling:startCheckout', { partnerId: S.pid, plan: b.dataset.plan }); location.href = r.url; } catch (x) { b.disabled = false; flash(x.message); } },
     manageBilling: async () => { b.disabled = true; try { const r = await ac('partnerBilling:manageBilling', { partnerId: S.pid }); location.href = r.url; } catch (x) { b.disabled = false; flash(x.message); } },
