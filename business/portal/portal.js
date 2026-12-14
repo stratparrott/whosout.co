@@ -328,7 +328,36 @@ function appView() {
   const x = d.extra;
   const facts = [['Families active today', x.activeFamilies1], ['Families active in 7 days', x.activeFamilies7], ['Pings a day', x.pingsPerDay], ['Pings that were grown-ups only', `${x.grownUpsShare ?? 0}%`], ['Circles per family', x.circlesPerFamily], ['Families per circle', x.familiesPerCircle], ['App Store taps', x.appStoreTaps], ['Beta signups', x.betaSignups], ['Launch-news signups', x.launchSignups], ['Businesses verified', x.businesses], ['Businesses waiting', x.businessesWaiting]];
   const more = `<div class="panel"><h3>At a glance</h3><table><tbody>${facts.map(([l, v]) => `<tr><td>${esc(l)}</td><td style="text-align:right"><b>${typeof v === 'string' ? esc(v) : Number(v).toLocaleString()}</b></td></tr>`).join('')}</tbody></table><p class="sub" style="margin:8px 0 0">“Active” means the family posted a Ping that started in that time.</p></div>`;
-  return head + tiles + tilesNote + chart + more;
+  return head + tiles + tilesNote + chart + more + onboardingView(d.onboarding);
+}
+/** New-family onboarding: accounts made since it went live, step by step, plus skips. */
+function onboardingView(o) {
+  if (!o) return '';
+  const pct = (n, of) => (of ? Math.round((n / of) * 100) : 0);
+  const row = (label, n, of, help) => `<tr><td>${esc(label)}${help ? `<br><small style="color:var(--soft);font-weight:700">${esc(help)}</small>` : ''}</td><td style="width:38%"><div style="background:var(--line);border-radius:99px;height:10px"><div style="width:${pct(n, of)}%;background:#2F6E55;border-radius:99px;height:10px"></div></div></td><td style="text-align:right;white-space:nowrap"><b>${Number(n).toLocaleString()}</b> <small style="color:var(--soft)">${pct(n, of)}%</small></td></tr>`;
+  const a = o.accounts, f = o.families;
+  const steps = [
+    ['Saw “You’re all set”', o.allSetShown, a, 'The last setup step'],
+    ['Finished it', o.allSetDone, a, ''],
+    ['Turned on notifications there', o.pushYes, a, ''],
+    ['Said yes to tips', o.tipsYes, a, 'The box starts unticked'],
+    ['Family started or joined a circle', o.inCircle, f, 'Getting started, step 1'],
+    ['Another family joined their circle', o.withFriend, f, 'Step 2'],
+    ['Family posted a first Ping', o.firstPing, f, 'Step 3'],
+    ['Family did all three', o.allDone, f, ''],
+  ];
+  const skips = [
+    ['Skipped notifications (“Let’s go” without them)', o.pushSkip, a],
+    ['Said no to tips', o.tipsNo, a],
+    ['Hid the getting-started card', o.cardHidden, o.cardShown || a],
+    ['Hid “add a grown-up”', o.grownUpHidden, o.grownUpShown || a],
+    ['Got the “just you so far” warning when posting', o.soloWarned, a],
+  ];
+  const since = esc(new Date(o.since + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }));
+  return `<div class="panel"><h3>New-family onboarding</h3><p class="sub" style="margin:0 0 8px">Accounts made since ${since}: <b>${a.toLocaleString()}</b> accounts in <b>${f.toLocaleString()}</b> families. Each counts once, whatever the date range above. Percentages are of those accounts, or of families for the circle steps.</p>`
+    + `<table><tbody>${steps.map(([l, n, of, h]) => row(l, n, of, h)).join('')}</tbody></table>`
+    + `<h3 style="margin:16px 0 6px">Skips</h3><table><tbody>${skips.map(([l, n, of]) => row(l, n, of, '')).join('')}</tbody></table>`
+    + `<p class="sub" style="margin:8px 0 0">Invites shared from the invite sheet: <b>${Number(o.inviteShared).toLocaleString()}</b>. Card skips are a share of the accounts that saw the card.</p></div>`;
 }
 V.analytics = () => {
   const st = S.stats;
