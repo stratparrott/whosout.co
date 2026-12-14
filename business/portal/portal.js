@@ -17,7 +17,7 @@ const t12 = (h) => { const [H, M] = h.split(':').map(Number); return `${H % 12 |
 const when = (ms) => new Date(ms).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 const dayLabel = (ms) => new Date(ms).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 
-const CATS = [['playground', 'Play space / playground'], ['park', 'Park'], ['museum', 'Museum'], ['zoo', 'Zoo'], ['aquarium', 'Aquarium'], ['library', 'Library'], ['pool', 'Pool / splash pad'], ['garden', 'Garden']];
+const CATS = [['playground', 'Play space / playground'], ['park', 'Park'], ['museum', 'Museum'], ['zoo', 'Zoo'], ['aquarium', 'Aquarium'], ['library', 'Library'], ['pool', 'Pool / splash pad'], ['garden', 'Garden'], ['restaurant', 'Restaurant'], ['event', 'Event venue']];
 const catSelect = (id) => `<select id="${id}">${CATS.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>`;
 const cityOf = (addr) => { const parts = String(addr || '').split(',').map((x) => x.trim()).filter(Boolean); const city = parts.length >= 3 ? parts.slice(-2).join(', ') : parts.length === 2 ? parts[1] : 'Memphis, TN'; return city.replace(/\s+\d{5}(-\d{4})?$/, ''); };
 const ADD_COLORS = { sky: '#BFE3F2', ground: '#2F6E55', sun: '#FFC640' };
