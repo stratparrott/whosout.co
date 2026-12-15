@@ -126,9 +126,13 @@
 @media (max-width:720px){.vs{grid-template-columns:minmax(0,1fr)}.gets{grid-template-columns:1fr}.stats{grid-template-columns:1fr}.prices{grid-template-columns:minmax(0,1fr)}.hero-b .btn.alt{display:table;margin:14px auto 0}.signupbox .two{grid-template-columns:1fr}.biz h2{font-size:28px}}
 @media (max-width:460px){.steps{grid-template-columns:1fr}}
 @media (prefers-color-scheme:dark){.sample{background:#3a3015;color:#ffe3a3}.msg.err{background:#4a221a;color:#ffd9cf}.msg.ok{background:#1f3a2e;color:#d4f0e1}}
+.brand .for-biz{font:800 15px/1 Nunito,ui-rounded,system-ui,sans-serif;letter-spacing:0;color:var(--soft);padding-left:10px;border-left:2px solid currentColor;margin-left:2px;white-space:nowrap}
+header.bar nav a{white-space:nowrap}
+@media (max-width:460px){header.bar{padding:14px 14px}.brand{font-size:20px;gap:7px}.brand img{width:28px;height:31px}.brand .for-biz{font-size:12.5px;padding-left:7px;border-left-width:1.5px}header.bar nav a{margin-left:9px;font-size:14px}header.bar .nav-cta{padding:7px 12px}}
+@media (max-width:350px){.brand .for-biz{display:none}}
 </style>
 </head><body>
-<header class="bar"><a class="brand" href="/"><img src="/assets/hoo.svg" alt="">Whosout</a>
+<header class="bar"><a class="brand" href="/" aria-label="Whosout for Business"><img src="/assets/hoo.svg" alt="">Whosout<span class="for-biz" aria-hidden="true">for Business</span></a>
 <nav><a class="hide-sm" href="#compare">What you get</a><a class="hide-xs" href="#pricing">Pricing</a><a href="portal/" id="signinLink">Sign in</a><a class="nav-cta" href="#signup">Sign up</a></nav></header>
 <main class="wide biz">
 
