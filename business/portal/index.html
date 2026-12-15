@@ -54,9 +54,13 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .ok{background:light-dark(#e2f1e8,#1f3a2e)}
 table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:middle}th{font-size:13px;color:var(--soft);font-weight:800}
 .hours td{padding:5px 4px}.hours input[type=time]{min-height:38px;padding:4px 6px}
-.list{display:grid;gap:10px}
+.list{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
 .item{border:2px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
 .item b{display:block}.item small{color:var(--soft);font-size:13.5px}
+/* Long titles, notes and links stay inside the card: text wraps, a link is cut short with … (full address on hover). */
+.item>div:first-child{flex:1 1 260px;min-width:0;overflow-wrap:anywhere}
+.item a.ell{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.evl>div:not(.pg),.evl>a{overflow-wrap:anywhere}
 .tag{display:inline-block;font:900 12px Nunito,sans-serif;border-radius:20px;padding:1px 9px;background:var(--line);color:var(--ink);margin-left:6px;vertical-align:2px}
 .tag.g{background:#2F6E55;color:#fff}.tag.y{background:#FFC640;color:#3A2E28}.tag.r{background:var(--em);color:#fff}
 .cmp{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.cmp img{width:64px;height:64px;object-fit:contain;border:2px solid var(--line);border-radius:12px;background:#fff}
