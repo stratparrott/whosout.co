@@ -24,7 +24,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:600 16px/1.5 Nunito,sys
 h1,h2,h3{font-family:"Patua One",Georgia,serif;font-weight:400;margin:0;line-height:1.1}
 h2{font-size:28px}h3{font-size:19px}
 header{background:#2F6E55;color:#fff;padding:12px max(4vw,16px);display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
-header h1{font-size:22px}header h1 small{font:800 13px Nunito,sans-serif;color:#DCEBDD;margin-left:8px}
+header h1{font-size:22px}header h1 a{display:flex;align-items:center;gap:10px}header h1 img{width:34px;height:34px;padding:3px;box-sizing:border-box;background:#FFF8E9;border-radius:50%;flex:none}header h1 small{font:800 14px/1 Nunito,sans-serif;color:#DCEBDD;padding-left:10px;border-left:2px solid #DCEBDD;white-space:nowrap}
 .who{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .who span{font-size:13px;color:#DCEBDD}
 .seg{display:flex;background:#24584a;border-radius:30px;padding:3px;flex-wrap:wrap}
@@ -131,7 +131,7 @@ aside p{font-size:13px;color:var(--soft);text-align:center;margin:8px 0 0}
 .pend{background:light-dark(#fff3cf,#3a3015);border:2px solid #FFC640}
 a{color:var(--g)}
 </style></head><body>
-<header><h1><a href="../" style="color:inherit;text-decoration:none">Whosout <small>for businesses</small></a></h1>
+<header><h1><a href="../" style="color:inherit;text-decoration:none" aria-label="Whosout for Business"><img src="/assets/hoo.svg" alt="">Whosout<small aria-hidden="true">for Business</small></a></h1>
 <div class="who hide" id="who"><select id="pick" aria-label="Place"></select><span id="whoami"></span><button class="btn sm ghost" id="out">Sign out</button></div></header>
 
 <div class="signin hide" id="signin"><div class="panel"><h2>Business sign-in</h2><p class="sub" id="signinSub">We email you a 6-digit code. No password to remember.</p>
