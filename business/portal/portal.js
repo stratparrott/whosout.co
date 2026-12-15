@@ -11,11 +11,37 @@ const KEY = 'whosout-partner-token';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const pad = (n) => String(n).padStart(2, '0');
-const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const hm = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+// Event and opening times belong to the place, not to whoever has the portal open: they're read
+// and shown in the place's time zone (S.d.timezone, set under Listing), wherever the browser is.
+const TZ_DEFAULT = 'America/Chicago';
+const TZS = [['America/New_York', 'Eastern'], ['America/Chicago', 'Central'], ['America/Denver', 'Mountain'], ['America/Phoenix', 'Arizona'], ['America/Los_Angeles', 'Pacific'], ['America/Anchorage', 'Alaska'], ['Pacific/Honolulu', 'Hawaii']];
+const placeTz = () => (S.d && S.d.timezone) || TZ_DEFAULT;
+const tzName = (tz = placeTz()) => (TZS.find(([z]) => z === tz) || [tz, tz])[1];
+const fmtCache = {};
+/** A moment's wall-clock parts in the place's time zone. */
+function zp(ms, tz = placeTz()) {
+  const f = fmtCache[tz] || (fmtCache[tz] = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', weekday: 'short' }));
+  const o = {};
+  for (const x of f.formatToParts(ms)) o[x.type] = x.value;
+  return { y: +o.year, mo: +o.month, d: +o.day, H: +o.hour % 24, M: +o.minute, S: +o.second, dow: DAYS.indexOf(o.weekday) };
+}
+/** "YYYY-MM-DD" + "HH:MM" on the place's clock, as a timestamp (right across daylight saving). */
+function placeMs(date, time, tz = placeTz()) {
+  const [y, mo, d] = date.split('-').map(Number), [H, M] = time.split(':').map(Number);
+  const want = Date.UTC(y, mo - 1, d, H, M);
+  const off = (ms) => { const p = zp(ms, tz); return Date.UTC(p.y, p.mo - 1, p.d, p.H, p.M, p.S) - ms; };
+  let ms = want - off(want);
+  ms = want - off(ms);
+  return ms;
+}
+const toMs = (d) => (typeof d === 'number' ? d : d.getTime());
+const ymd = (d) => { const p = zp(toMs(d)); return `${p.y}-${pad(p.mo)}-${pad(p.d)}`; };
+const hm = (d) => { const p = zp(toMs(d)); return `${pad(p.H)}:${pad(p.M)}`; };
+/** The place's calendar day after "YYYY-MM-DD". */
+const nextDay = (key) => { const [y, mo, d] = key.split('-').map(Number); const n = new Date(Date.UTC(y, mo - 1, d + 1)); return `${n.getUTCFullYear()}-${pad(n.getUTCMonth() + 1)}-${pad(n.getUTCDate())}`; };
 const t12 = (h) => { const [H, M] = h.split(':').map(Number); return `${H % 12 || 12}${M ? ':' + pad(M) : ''} ${H < 12 ? 'AM' : 'PM'}`; };
 const when = (ms) => new Date(ms).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-const dayLabel = (ms) => new Date(ms).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+const dayLabel = (ms) => new Date(ms).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: placeTz() });
 
 const CATS = [['playground', 'Play space / playground'], ['park', 'Park'], ['museum', 'Museum'], ['zoo', 'Zoo'], ['aquarium', 'Aquarium'], ['library', 'Library'], ['pool', 'Pool / splash pad'], ['garden', 'Garden'], ['restaurant', 'Restaurant'], ['event', 'Event venue']];
 const catSelect = (id) => `<select id="${id}">${CATS.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>`;
@@ -90,24 +116,23 @@ async function refresh() {
 // ---------- The phone preview ----------
 // Labels copied from the app (mobile/src/lib/hours.ts) so the preview reads the same.
 const mins = (h) => { const [H, M] = h.split(':').map(Number); return H * 60 + M; };
-function openLabel(h, now = new Date()) {
-  const t = now.getHours() * 60 + now.getMinutes(), o = mins(h.open), c = mins(h.close);
+function openLabel(h, now = Date.now()) {
+  const p = zp(toMs(now)), t = p.H * 60 + p.M, o = mins(h.open), c = mins(h.close);
   const isOpen = c > o ? t >= o && t < c : t >= o || t < c;
   if (isOpen) return `Open till ${t12(h.close)}`;
   if (c > o && t < o) return `Opens ${t12(h.open)}`;
   return 'Closed now';
 }
 function hoursToday(p) {
-  if (p.weekHours && p.weekHours.length === 7) { const h = p.weekHours[new Date().getDay()]; return h ? openLabel(h) : 'Closed today'; }
+  if (p.weekHours && p.weekHours.length === 7) { const h = p.weekHours[zp(Date.now()).dow]; return h ? openLabel(h) : 'Closed today'; }
   return p.hours ? openLabel(p.hours) : null;
 }
-function eventWhen(s0, e0) {
-  const now = new Date(), s = new Date(s0), e = new Date(e0);
-  const clock = (d) => t12(hm(d));
-  const same = (x, y) => x.toDateString() === y.toDateString();
-  const tom = new Date(now); tom.setDate(now.getDate() + 1);
-  const day = (d) => (same(d, now) ? 'Today' : same(d, tom) ? 'Tomorrow' : dayLabel(d.getTime()));
-  if (s0 <= now.getTime() && e0 > now.getTime()) return `On now · till ${same(e, now) ? clock(e) : day(e)}`;
+function eventWhen(s, e) {
+  const now = Date.now(), today = ymd(now), tom = nextDay(today);
+  const clock = (ms) => t12(hm(ms));
+  const same = (x, y) => ymd(x) === ymd(y);
+  const day = (ms) => (ymd(ms) === today ? 'Today' : ymd(ms) === tom ? 'Tomorrow' : dayLabel(ms));
+  if (s <= now && e > now) return `On now · till ${same(e, now) ? clock(e) : day(e)}`;
   return same(s, e) ? `${day(s)} · ${clock(s)} to ${clock(e)}` : `${day(s)}, ${clock(s)} to ${day(e)}, ${clock(e)}`;
 }
 const logoSrc = (p) => p.logoUrl || LOGOS[p.logoKey] || '/assets/hoo.svg';
@@ -158,6 +183,8 @@ const V = {
     return `<div class="panel"><h2>Listing</h2><p class="sub">These go live as soon as you save. Families see them on every Ping at your place. Logo, header image, colours and name are under Brand.</p>
     ${S.d.places.length ? '' : '<div class="note">No places are linked to this listing yet, so it isn’t showing in the app. Whosout links them for you.</div>'}
     <form id="fl"><label for="ad">Address</label><input id="ad" maxlength="80" value="${esc(p.address)}">
+    <label for="tz">Time zone</label><select id="tz">${TZS.map(([z, n]) => `<option value="${z}" ${z === placeTz() ? 'selected' : ''}>${n}</option>`).join('')}</select>
+    <p class="sub" style="margin:4px 0 0">Your hours and event times are in this time zone, wherever you edit them from.</p>
     <label>Tags (up to 3, shown as pills)</label><div class="row">${[0, 1, 2].map((i) => `<input id="tg${i}" maxlength="18" value="${esc(p.tags[i] || '')}" aria-label="Tag ${i + 1}">`).join('')}</div>
     <label>Hours</label><div style="overflow-x:auto"><table class="hours"><tbody>${week.map((h, i) => `<tr><td style="width:3.5em"><b>${DAYS[i]}</b></td><td><input type="time" id="o${i}" value="${h ? h.open : '09:00'}" ${h ? '' : 'disabled'} aria-label="${DAYS[i]} open"></td><td><input type="time" id="x${i}" value="${h ? h.close : '17:00'}" ${h ? '' : 'disabled'} aria-label="${DAYS[i]} close"></td><td style="white-space:nowrap"><label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:700"><input type="checkbox" id="cl${i}" ${h ? '' : 'checked'}>Closed</label></td></tr>`).join('')}</tbody></table></div>
     <div class="acts"><button class="btn">Save listing</button></div></form></div>
@@ -194,7 +221,7 @@ const V = {
     const today = ymd(new Date());
     return `<div class="panel"><h2>Events</h2><p class="sub">Published events go live right away. In the app, the feed card shows how many are coming up, and the place details list them.</p>
     <div class="list">${ev.length ? ev.map((e) => `<div class="item"><div><b>${esc(e.title)}${e.published ? '<span class="tag g">Published</span>' : '<span class="tag">Draft</span>'}${ymd(new Date(e.startsAt)) === today ? '<span class="tag y">Today</span>' : ''}</b><small>${esc(dayLabel(e.startsAt))}, ${t12(hm(new Date(e.startsAt)))} to ${t12(hm(new Date(e.endsAt)))}${e.note ? ' · ' + esc(e.note) : ''}</small>${e.link ? `<small style="display:block"><a href="${esc(e.link)}" target="_blank" rel="noopener noreferrer">${esc(e.link.replace(/^https:\/\//, ''))} ↗</a></small>` : ''}</div><div class="acts" style="margin:0"><button class="btn sm ghost" data-act="editLink" data-id="${e._id}" data-link="${esc(e.link || '')}">${e.link ? 'Edit link' : 'Add link'}</button><button class="btn sm ghost" data-act="togglePub" data-id="${e._id}" data-pub="${e.published ? 0 : 1}">${e.published ? 'Unpublish' : 'Publish'}</button><button class="btn sm ghost" data-act="delEvent" data-id="${e._id}">Delete</button></div></div>`).join('') : '<p class="sub">No upcoming events.</p>'}</div></div>
-    <div class="panel"><h3>Add an event</h3><form id="fe"><label for="et">Title</label><input id="et" required maxlength="50" placeholder="Pajama movie morning"><div class="row"><div><label for="ed">Date</label><input type="date" id="ed" value="${today}" min="${today}" required></div><div><label for="es">Starts</label><input type="time" id="es" value="10:00" required></div><div><label for="ee">Ends</label><input type="time" id="ee" value="11:00" required></div></div><label for="en">One line for families (optional)</label><input id="en" maxlength="80"><label for="el">Link (optional)</label><input id="el" type="url" inputmode="url" maxlength="300" placeholder="https://yourplace.com/events/story-time"><p class="sub" style="margin:4px 0 0">Tickets, sign-up or details. In the app, the whole event card opens it.</p><div class="acts"><button class="btn" name="pub" value="1">Publish</button><button class="btn ghost" name="pub" value="0">Save as draft</button></div></form></div>`;
+    <div class="panel"><h3>Add an event</h3><form id="fe"><label for="et">Title</label><input id="et" required maxlength="50" placeholder="Pajama movie morning"><div class="row"><div><label for="ed">Date</label><input type="date" id="ed" value="${today}" min="${today}" required></div><div><label for="es">Starts</label><input type="time" id="es" value="10:00" required></div><div><label for="ee">Ends</label><input type="time" id="ee" value="11:00" required></div></div><p class="sub" style="margin:4px 0 0">Times are ${esc(tzName())} time. Change it under Listing.</p><label for="en">One line for families (optional)</label><input id="en" maxlength="80"><label for="el">Link (optional)</label><input id="el" type="url" inputmode="url" maxlength="300" placeholder="https://yourplace.com/events/story-time"><p class="sub" style="margin:4px 0 0">Tickets, sign-up or details. In the app, the whole event card opens it.</p><div class="acts"><button class="btn" name="pub" value="1">Publish</button><button class="btn ghost" name="pub" value="0">Save as draft</button></div></form></div>`;
   },
   team() {
     if (!isOwner()) return `<div class="panel"><h2>Team</h2><div class="note">Only owners can see and manage the team. You’re an editor, so you can change the listing, brand requests and events.</div></div>`;
@@ -574,7 +601,7 @@ document.addEventListener('submit', async (e) => {
   }
   if (f.id === 'fl') {
     const weekHours = DAYS.map((_, i) => ($('cl' + i).checked ? null : { open: $('o' + i).value, close: $('x' + i).value }));
-    act(() => m('saveListing', { partnerId: S.pid, address: $('ad').value, tags: [0, 1, 2].map((i) => $('tg' + i).value), weekHours }), 'Saved. It’s live on the card now.');
+    act(() => m('saveListing', { partnerId: S.pid, address: $('ad').value, tags: [0, 1, 2].map((i) => $('tg' + i).value), weekHours, timezone: $('tz').value }), 'Saved. It’s live on the card now.');
     return;
   }
   if (f.id === 'fc') {
@@ -585,8 +612,11 @@ document.addEventListener('submit', async (e) => {
   if (f.id === 'fn') { act(() => m('submitName', { partnerId: S.pid, name: $('nm').value }), 'Sent for approval.'); return; }
   if (f.id === 'fy') { act(async () => { await m('setMyName', { name: $('yn').value }); S.me = await q('me'); }); return; }
   if (f.id === 'fe') {
-    const startsAt = new Date(`${$('ed').value}T${$('es').value}`).getTime();
-    const endsAt = new Date(`${$('ed').value}T${$('ee').value}`).getTime();
+    // Read on the place's clock. An end before the start in the small hours runs past midnight
+    // (a 9 PM to 1 AM event); any other end before the start is a slip, and the server says so.
+    const startsAt = placeMs($('ed').value, $('es').value);
+    let endsAt = placeMs($('ed').value, $('ee').value);
+    if (endsAt <= startsAt && $('ee').value <= '06:00') endsAt = placeMs(nextDay($('ed').value), $('ee').value);
     const published = e.submitter?.value === '1';
     act(() => m('addEvent', { partnerId: S.pid, title: $('et').value, note: $('en').value, link: $('el').value, startsAt, endsAt, published }), published ? 'Published. It’s in the app now.' : 'Saved as a draft.');
     return;
