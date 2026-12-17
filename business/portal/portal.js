@@ -265,16 +265,27 @@ const V = {
     <p class="sub" style="margin:4px 0 0">Leave this on unless a place you linked above already covers it. Everyone can find it in search right away.</p>
     <label for="ao">Owner’s email (optional)</label><input id="ao" type="email" value="${esc(c ? c.email : '')}" placeholder="owner@theirplace.com">
     <div class="acts"><button class="btn">Add business${c ? ' and close the claim' : ''}</button>${c ? '<button type="button" class="btn ghost" data-act="clearClaim">Start blank</button>' : ''}</div></form></div>`;
-    return addPanel + `<div class="panel"><h2>Businesses</h2><p class="sub">New signups need verifying before their card shows or they can pay: check it’s really them, open the business from the menu to link its places, then Verify. Pause hides the Claimed card and goes back to the normal Ping card. Open a business from the menu at the top to see it as its owner does.</p><table><thead><tr><th>Venue</th><th>Owners</th><th>Status</th><th></th></tr></thead><tbody>
-    ${S.admin.partners.map((p) => `<tr><td><b>${esc(p.name)}</b><br><small style="color:var(--soft)">${p.people} people · ${p.liveEvents} live events</small></td><td>${p.owners.length ? p.owners.map(esc).join(', ') : '<span class="tag r">None</span>'}</td><td>${p.pendingApproval ? '<span class="tag y">Needs verifying</span>' : p.paused ? '<span class="tag">Paused</span>' : '<span class="tag g">Active</span>'}${p.billing ? `<br><small style="color:var(--soft)">Billing: ${esc(BILL_STATUS[p.billing] || p.billing)}</small>` : ''}${p.domainMatch === false ? '<br><span class="tag r" style="margin:4px 0 0">Email not at their domain: verify by hand</span>' : ''}${p.nonprofit === 'approved' ? '<br><span class="tag g" style="margin:4px 0 0">Nonprofit rate</span>' : p.nonprofit === 'requested' ? '<br><span class="tag y" style="margin:4px 0 0">Asked for nonprofit rate</span>' : ''}</td><td style="text-align:right;line-height:2.6">${p.nonprofit === 'requested' ? `<button class="btn sm ghost" data-act="npo" data-id="${p._id}" data-on="1">Approve nonprofit</button> <button class="btn sm ghost" data-act="npo" data-id="${p._id}" data-on="0">Decline nonprofit</button> ` : p.nonprofit === 'approved' ? `<button class="btn sm ghost" data-act="npo" data-id="${p._id}" data-on="0">Remove nonprofit rate</button> ` : ''}${p.pendingApproval ? `<button class="btn sm" data-act="approveBiz" data-id="${p._id}" data-name="${esc(p.name)}">Verify business</button> ` : ''}<button class="btn sm ghost" data-act="pause" data-id="${p._id}" data-paused="${p.paused ? 0 : 1}">${p.paused ? 'Resume' : 'Pause'}</button></td></tr>`).join('')}</tbody></table></div>
+    return addPanel + `<div class="panel"><h2>Businesses</h2><p class="sub">New signups need verifying before they can pay: check it’s really them, open the business from the menu to link its places, then Verify. The Claimed card shows only while a business pays, or once you Turn on free (no payment; it also verifies them). Otherwise, and while paused, its places show the standard Ping card. Open a business from the menu at the top to see it as its owner does.</p><table><thead><tr><th>Venue</th><th>Owners</th><th>Status</th><th></th></tr></thead><tbody>
+    ${S.admin.partners.map((p) => `<tr><td><b>${esc(p.name)}</b><br><small style="color:var(--soft)">${p.people} people · ${p.liveEvents} live events</small></td><td>${p.owners.length ? p.owners.map(esc).join(', ') : '<span class="tag r">None</span>'}</td><td>${LISTING_TAG[p.listing] || ''}${p.billing ? `<br><small style="color:var(--soft)">Billing: ${esc(BILL_STATUS[p.billing] || p.billing)}${p.billingEnds ? `, cancels ${day(p.billingEnds)}` : ''}</small>` : ''}${p.domainMatch === false ? '<br><span class="tag r" style="margin:4px 0 0">Email not at their domain: verify by hand</span>' : ''}${p.nonprofit === 'approved' ? '<br><span class="tag g" style="margin:4px 0 0">Nonprofit rate</span>' : p.nonprofit === 'requested' ? '<br><span class="tag y" style="margin:4px 0 0">Asked for nonprofit rate</span>' : ''}</td><td style="text-align:right;line-height:2.6">${p.nonprofit === 'requested' ? `<button class="btn sm ghost" data-act="npo" data-id="${p._id}" data-on="1">Approve nonprofit</button> <button class="btn sm ghost" data-act="npo" data-id="${p._id}" data-on="0">Decline nonprofit</button> ` : p.nonprofit === 'approved' ? `<button class="btn sm ghost" data-act="npo" data-id="${p._id}" data-on="0">Remove nonprofit rate</button> ` : ''}${p.pendingApproval ? `<button class="btn sm" data-act="approveBiz" data-id="${p._id}" data-name="${esc(p.name)}">Verify business</button> ` : ''}<button class="btn sm ${p.listing === "unpaid" ? "" : "ghost"}" data-act="comp" data-id="${p._id}" data-on="${p.comped ? 0 : 1}" data-name="${esc(p.name)}" data-pending="${p.pendingApproval ? 1 : 0}">${p.comped ? 'End free listing' : 'Turn on free'}</button> <button class="btn sm ghost" data-act="pause" data-id="${p._id}" data-paused="${p.paused ? 0 : 1}">${p.paused ? 'Resume' : 'Pause'}</button></td></tr>`).join('')}</tbody></table></div>
     <div class="panel"><h3>Set or reassign the owner</h3><p class="sub">Sends an owner invite. If the place already has an owner, they become an editor once the new owner accepts.</p><form id="fr"><div class="row"><div style="flex:0 1 220px"><label for="rp">Business</label><select id="rp">${S.admin.partners.map((p) => `<option value="${p._id}">${esc(p.name)}</option>`).join('')}</select></div><div><label for="re">Owner’s email</label><input id="re" type="email" required placeholder="owner@theirplace.com"></div><button class="btn" style="flex:none">Send owner invite</button></div></form></div>`;
   },
 };
 
 // ---------- Billing ----------
 const BILL_STATUS = { active: 'Active', trialing: 'Trial', past_due: 'Payment failed, retrying', unpaid: 'Unpaid', canceled: 'Cancelled', incomplete: 'Waiting for payment', incomplete_expired: 'Expired', paused: 'Paused' };
+const LISTING_TAG = {
+  pending: '<span class="tag y">Needs verifying</span>',
+  paused: '<span class="tag">Paused</span>',
+  free: '<span class="tag g">On free</span>',
+  paid: '<span class="tag g">Paid</span>',
+  unpaid: '<span class="tag r">Not paid: standard card</span>',
+};
 const INV_STATUS = { paid: ['Paid', 'g'], open: ['Due', 'y'], uncollectible: ['Unpaid', 'r'], void: ['Void', ''] };
 const money = (cents, cur = 'usd') => (cents / 100).toLocaleString('en-US', { style: 'currency', currency: cur.toUpperCase(), minimumFractionDigits: cents % 100 ? 2 : 0 });
+const ADMIN_FREE = () =>
+  S.d && S.d.me.role === 'admin'
+    ? `<div class="panel"><h3>Whosout only: free listing</h3><p class="sub">${S.d.partner.comped ? 'On free: the Claimed card shows without payment.' : 'Turn the Claimed card on without payment (it also verifies the business).'}</p><div class="acts"><button class="btn ${S.d.partner.comped ? 'ghost' : ''}" data-act="comp" data-id="${S.pid}" data-on="${S.d.partner.comped ? 0 : 1}" data-name="${esc(S.d.partner.name)}" data-pending="${S.d.partner.pendingApproval ? 1 : 0}">${S.d.partner.comped ? 'End free listing' : 'Turn on free'}</button></div></div>`
+    : '';
 const per = (i) => (i === 'year' ? 'year' : i === 'month' ? 'month' : i || '');
 const day = (ms) => new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 V.billing = () => {
@@ -282,14 +293,20 @@ V.billing = () => {
   if (!b) return '<div class="panel"><p class="sub">Loading…</p></div>';
   const a = b.account;
   let top;
-  if (a && a.status) {
-    const st = BILL_STATUS[a.status] || a.status;
-    const tone = a.status === 'active' || a.status === 'trialing' ? 'g' : a.status === 'canceled' ? '' : 'r';
+  const freeNote = b.free ? '<div class="note ok">Whosout has turned your listing on at no charge, so there’s nothing to pay.</div>' : '';
+  if (b.free && !(a && a.status && a.live)) {
+    top = `<div class="panel"><h2>Billing</h2>${freeNote}</div>`;
+  } else if (a && a.status) {
+    const st = a.endsAt && a.status !== 'canceled' ? `Cancels ${day(a.endsAt)}` : BILL_STATUS[a.status] || a.status;
+    const tone = a.endsAt && a.status !== 'canceled' ? 'y' : a.status === 'active' || a.status === 'trialing' ? 'g' : a.status === 'canceled' ? '' : 'r';
     top = `<div class="panel"><h2>Billing</h2><p class="sub">Payments are handled by Stripe. Whosout never sees your card number.</p>
-    <div class="item"><div><b>${esc(a.planLabel || 'Your plan')}<span class="tag ${tone}">${esc(st)}</span></b>${a.amountCents != null ? `<small style="display:block">${money(a.amountCents, a.currency)} a ${per(a.interval)}</small>` : ''}${a.currentPeriodEnd ? `<small style="display:block">${a.status === 'canceled' ? 'Ended' : a.cancelAtPeriodEnd ? 'Ends' : 'Renews'} ${day(a.currentPeriodEnd)}</small>` : ''}</div></div>
+    <div class="item"><div><b>${esc(a.planLabel || 'Your plan')}<span class="tag ${tone}">${esc(st)}</span></b>${a.amountCents != null ? `<small style="display:block">${money(a.amountCents, a.currency)} a ${per(a.interval)}</small>` : ''}${a.status === 'canceled' ? (a.currentPeriodEnd ? `<small style="display:block">Ended ${day(a.currentPeriodEnd)}</small>` : '') : a.endsAt ? `<small style="display:block">Ends ${day(a.endsAt)}</small>` : a.currentPeriodEnd ? `<small style="display:block">Renews ${day(a.currentPeriodEnd)}</small>` : ''}</div></div>
+    ${a.endsAt && a.status !== 'canceled' ? `<div class="note">Your plan is cancelled and won’t renew. Your Claimed card stays on until ${day(a.endsAt)}, then your place shows the standard card. Changed your mind? Use Change or cancel plan to keep it.</div>` : ''}
     ${a.status === 'past_due' || a.status === 'unpaid' ? '<div class="note err">Your last payment didn’t go through. Update your card to keep your listing on.</div>' : ''}
     <h3 style="margin-top:18px">Payment method</h3><div class="paycard" style="margin-top:8px">${a.card ? `<span class="cc">${esc(a.card.brand.toUpperCase())} •••• ${esc(a.card.last4)}</span><small style="color:var(--soft)">Expires ${String(a.card.expMonth).padStart(2, '0')}/${String(a.card.expYear).slice(-2)}</small>` : '<small style="color:var(--soft)">No card on file.</small>'}</div>
     <div class="acts"><button class="btn" data-act="manageBilling">${a.card ? 'Update payment method' : 'Add a payment method'}</button><button class="btn ghost" data-act="manageBilling">Change or cancel plan</button></div></div>`;
+    if (b.free) top = top.replace('</p>', '</p>' + freeNote);
+    if (a.status === 'canceled' && !b.free) top = top.replace('</p>', '</p><div class="note err">Your plan has ended, so your place shows the standard card. Pick a plan below to turn your Claimed card back on.</div>');
   } else {
     const mo = b.plans.find((x) => x.interval === 'month');
     const save = (p, k) => (mo && p.interval === 'year' ? Math.round((1 - p[k] / (mo[k] * 12)) * 100) : 0);
@@ -303,7 +320,7 @@ V.billing = () => {
   }
   const inv = b.invoices;
   const hist = `<div class="panel"><h3>Billing history</h3>${inv.length ? `<div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Description</th><th>Amount</th><th>Status</th><th></th></tr></thead><tbody>${inv.map((i) => { const [l, t] = INV_STATUS[i.status] || [i.status, '']; return `<tr><td>${day(i.createdAt)}</td><td>${esc(i.description)}${i.number ? `<br><small style="color:var(--soft)">${esc(i.number)}</small>` : ''}</td><td>${money(i.amountCents, i.currency)}</td><td><span class="tag ${t}" style="margin:0">${esc(l)}</span></td><td style="text-align:right">${i.url ? `<a href="${esc(i.url)}" target="_blank" rel="noopener noreferrer">${i.status === 'open' ? 'Pay' : 'Receipt'}</a>` : ''}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="sub" style="margin-bottom:0">No invoices yet.</p>'}</div>`;
-  return top + hist;
+  return top + ADMIN_FREE() + hist;
 };
 
 // ---------- Analytics ----------
@@ -474,17 +491,19 @@ function render() {
   const tabs = S.pid ? TABS_MEMBER.filter(([k]) => k !== 'billing' || isOwner()) : TABS_ADMIN;
   if (!tabs.some((t) => t[0] === S.tab)) S.tab = tabs[0][0];
   const queueN = S.admin?.queue.length || 0;
-  $('tabs').innerHTML = tabs.map(([k, l]) => `<button class="${S.tab === k ? 'on' : ''}" data-tab="${k}">${l}${k === 'queue' && queueN ? `<span class="badge">${queueN}</span>` : ''}${k === 'claims' && S.admin?.claims.length ? `<span class="badge">${S.admin.claims.length}</span>` : ''}${k === 'brand' && S.d?.pending.length ? '<span class="badge">Waiting</span>' : ''}${k === 'billing' && S.bill && S.bill.enabled && S.bill.verified && !S.bill.account?.live ? '<span class="badge">Set up</span>' : ''}</button>`).join('');
+  $('tabs').innerHTML = tabs.map(([k, l]) => `<button class="${S.tab === k ? 'on' : ''}" data-tab="${k}">${l}${k === 'queue' && queueN ? `<span class="badge">${queueN}</span>` : ''}${k === 'claims' && S.admin?.claims.length ? `<span class="badge">${S.admin.claims.length}</span>` : ''}${k === 'brand' && S.d?.pending.length ? '<span class="badge">Waiting</span>' : ''}${k === 'billing' && S.bill && S.bill.enabled && S.bill.verified && !S.bill.free && !S.bill.account?.live ? '<span class="badge">Set up</span>' : ''}</button>`).join('');
   const nameAsk = S.pid && S.d?.me.role !== 'admin' && !S.me.name ? `<div class="panel"><form id="fy"><label for="yn">Your name, so your team knows who changed what</label><div class="row"><input id="yn" maxlength="40" required placeholder="First and last name"><button class="btn" style="flex:none">Save</button></div></form></div>` : '';
   if ((S.pid && !S.d) || (!S.pid && !S.admin)) { $('main').innerHTML = '<div class="panel"><p class="sub">Loading…</p></div>'; return; }
   const p0 = S.pid && S.d?.partner;
   const pend = p0 && p0.pendingApproval ? `<div class="panel pend"><h3>Waiting for verification</h3><p class="sub" style="margin-bottom:0">${S.d.me.role === 'admin' ? 'Signed up on whosout.co/business. Check it’s really them, link its places, then verify it on the Businesses tab. They can’t pay until you do.' : `Thanks for signing up! We’ll check ${esc(p0.name)} is really yours, usually with a quick call, then turn on your card. Families don’t see your listing until then, so set it up now. Nothing is charged until you’re verified${isOwner() ? ', then you pick your plan under Billing' : ''}.`}</p></div>` : '';
-  $('main').innerHTML = (S.flash || '') + pend + nameAsk + V[S.tab]();
+  const off = p0 && p0.listing === 'unpaid' ? `<div class="panel pend"><h3>Your Claimed card is off</h3><p class="sub" style="margin-bottom:0">${S.d.me.role === 'admin' ? 'Not paying and not on free, so its places show the standard Ping card. Turn on free under Billing or on the Businesses tab to skip payment.' : `Families see the standard Ping card at ${esc(p0.name)} until a plan is active${isOwner() ? '. Pick one under Billing to turn your card on' : '. An owner can pick one under Billing'}. You can keep setting up your listing in the meantime.`}</p></div>` : '';
+  $('main').innerHTML = (S.flash || '') + pend + off + nameAsk + V[S.tab]();
   S.flash = '';
   $('aside').classList.toggle('hide', !S.pid);
   if (S.pid) {
-    $('aside').style.opacity = S.d.partner.paused ? 0.5 : 1;
-    $('asideNote').textContent = S.d.partner.paused ? 'Paused by Whosout: Pings here show the normal card for now.' : 'How a family’s Ping at your place looks in the app. Brand changes show here once approved.';
+    const lst = S.d.partner.listing;
+    $('aside').style.opacity = lst === 'paused' || lst === 'unpaid' ? 0.5 : 1;
+    $('asideNote').textContent = lst === 'paused' ? 'Paused by Whosout: Pings here show the normal card for now.' : lst === 'unpaid' ? 'How your card will look once a plan is active. Until then, Pings here show the standard card.' : 'How a family’s Ping at your place looks in the app. Brand changes show here once approved.';
     card();
   }
 }
@@ -537,13 +556,14 @@ document.addEventListener('click', (e) => {
     unlinkPlace: () => confirm('Unlink this place? Pings there go back to the normal card.') && act(() => m('setPlaces', { partnerId: S.pid, placeIds: [id], release: true })),
     logPrev: () => { if (S.log.i > 0) { S.log.i--; S.log.rows = null; render(); fetchLog(); } },
     logNext: () => { if (!S.log.done) { S.log.cursors[S.log.i + 1] = S.log.next; S.log.i++; S.log.rows = null; render(); fetchLog(); } },
+    comp: () => (b.dataset.on === '1' ? confirm(`Turn on ${b.dataset.name} free? Its Claimed card shows on Pings at its linked places with no payment${b.dataset.pending === '1' ? ', and this verifies the business' : ''}.`) : confirm(`End the free listing for ${b.dataset.name}? Its places go back to the standard card unless it has a paid plan.`)) && act(() => m('setComped', { partnerId: id, comped: b.dataset.on === '1' }), b.dataset.on === '1' ? 'On free. The Claimed card is live.' : 'Free listing ended.'),
     pause: () => act(() => m('setPaused', { partnerId: id, paused: b.dataset.paused === '1' })),
     npo: () => act(() => m('setNonprofit', { partnerId: id, approved: b.dataset.on === '1' }), b.dataset.on === '1' ? 'Nonprofit rate approved. The owner is emailed.' : 'Done.'),
     statDays: () => { S.stats.days = Number(b.dataset.n); S.stats.key = ''; render(); },
     statMetric: () => { S.stats.metric = b.dataset.k; render(); },
     appDays: () => { S.app.days = Number(b.dataset.n); S.app.key = ''; render(); },
     appMetric: () => { S.app.metric = b.dataset.k; render(); },
-    approveBiz: () => confirm(`Verify ${b.dataset.name}? Its Claimed card shows on Pings at its linked places, and the owner is emailed to pick a plan.`) && act(() => m('approveBusiness', { partnerId: id }), 'Verified.'),
+    approveBiz: () => confirm(`Verify ${b.dataset.name}? The owner is emailed to pick a plan; its Claimed card shows once they pay (or you Turn on free).`) && act(() => m('approveBusiness', { partnerId: id }), 'Verified.'),
     checkout: async () => { b.disabled = true; try { const r = await ac('partnerBilling:startCheckout', { partnerId: S.pid, plan: b.dataset.plan }); location.href = r.url; } catch (x) { b.disabled = false; flash(x.message); } },
     manageBilling: async () => { b.disabled = true; try { const r = await ac('partnerBilling:manageBilling', { partnerId: S.pid }); location.href = r.url; } catch (x) { b.disabled = false; flash(x.message); } },
   };
