@@ -282,10 +282,6 @@ const LISTING_TAG = {
 };
 const INV_STATUS = { paid: ['Paid', 'g'], open: ['Due', 'y'], uncollectible: ['Unpaid', 'r'], void: ['Void', ''] };
 const money = (cents, cur = 'usd') => (cents / 100).toLocaleString('en-US', { style: 'currency', currency: cur.toUpperCase(), minimumFractionDigits: cents % 100 ? 2 : 0 });
-const ADMIN_FREE = () =>
-  S.d && S.d.me.role === 'admin'
-    ? `<div class="panel"><h3>Whosout only: free listing</h3><p class="sub">${S.d.partner.comped ? 'On free: the Claimed card shows without payment.' : 'Turn the Claimed card on without payment (it also verifies the business).'}</p><div class="acts"><button class="btn ${S.d.partner.comped ? 'ghost' : ''}" data-act="comp" data-id="${S.pid}" data-on="${S.d.partner.comped ? 0 : 1}" data-name="${esc(S.d.partner.name)}" data-pending="${S.d.partner.pendingApproval ? 1 : 0}">${S.d.partner.comped ? 'End free listing' : 'Turn on free'}</button></div></div>`
-    : '';
 const per = (i) => (i === 'year' ? 'year' : i === 'month' ? 'month' : i || '');
 const day = (ms) => new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 V.billing = () => {
@@ -293,7 +289,8 @@ V.billing = () => {
   if (!b) return '<div class="panel"><p class="sub">Loading…</p></div>';
   const a = b.account;
   let top;
-  const freeNote = b.free ? '<div class="note ok">Whosout has turned your listing on at no charge, so there’s nothing to pay.</div>' : '';
+  // Free listings are a Whosout admin tool (Businesses tab); the business just sees that it's on.
+  const freeNote = b.free ? '<div class="note ok">Your listing is on. There’s nothing to pay right now.</div>' : '';
   if (b.free && !(a && a.status && a.live)) {
     top = `<div class="panel"><h2>Billing</h2>${freeNote}</div>`;
   } else if (a && a.status) {
@@ -320,7 +317,7 @@ V.billing = () => {
   }
   const inv = b.invoices;
   const hist = `<div class="panel"><h3>Billing history</h3>${inv.length ? `<div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Description</th><th>Amount</th><th>Status</th><th></th></tr></thead><tbody>${inv.map((i) => { const [l, t] = INV_STATUS[i.status] || [i.status, '']; return `<tr><td>${day(i.createdAt)}</td><td>${esc(i.description)}${i.number ? `<br><small style="color:var(--soft)">${esc(i.number)}</small>` : ''}</td><td>${money(i.amountCents, i.currency)}</td><td><span class="tag ${t}" style="margin:0">${esc(l)}</span></td><td style="text-align:right">${i.url ? `<a href="${esc(i.url)}" target="_blank" rel="noopener noreferrer">${i.status === 'open' ? 'Pay' : 'Receipt'}</a>` : ''}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="sub" style="margin-bottom:0">No invoices yet.</p>'}</div>`;
-  return top + ADMIN_FREE() + hist;
+  return top + hist;
 };
 
 // ---------- Analytics ----------
@@ -496,7 +493,7 @@ function render() {
   if ((S.pid && !S.d) || (!S.pid && !S.admin)) { $('main').innerHTML = '<div class="panel"><p class="sub">Loading…</p></div>'; return; }
   const p0 = S.pid && S.d?.partner;
   const pend = p0 && p0.pendingApproval ? `<div class="panel pend"><h3>Waiting for verification</h3><p class="sub" style="margin-bottom:0">${S.d.me.role === 'admin' ? 'Signed up on whosout.co/business. Check it’s really them, link its places, then verify it on the Businesses tab. They can’t pay until you do.' : `Thanks for signing up! We’ll check ${esc(p0.name)} is really yours, usually with a quick call, then turn on your card. Families don’t see your listing until then, so set it up now. Nothing is charged until you’re verified${isOwner() ? ', then you pick your plan under Billing' : ''}.`}</p></div>` : '';
-  const off = p0 && p0.listing === 'unpaid' ? `<div class="panel pend"><h3>Your Claimed card is off</h3><p class="sub" style="margin-bottom:0">${S.d.me.role === 'admin' ? 'Not paying and not on free, so its places show the standard Ping card. Turn on free under Billing or on the Businesses tab to skip payment.' : `Families see the standard Ping card at ${esc(p0.name)} until a plan is active${isOwner() ? '. Pick one under Billing to turn your card on' : '. An owner can pick one under Billing'}. You can keep setting up your listing in the meantime.`}</p></div>` : '';
+  const off = p0 && p0.listing === 'unpaid' ? `<div class="panel pend"><h3>Your Claimed card is off</h3><p class="sub" style="margin-bottom:0">${S.d.me.role === 'admin' ? 'Not paying and not on free, so its places show the standard Ping card. Use Turn on free on the Businesses tab to skip payment.' : `Families see the standard Ping card at ${esc(p0.name)} until a plan is active${isOwner() ? '. Pick one under Billing to turn your card on' : '. An owner can pick one under Billing'}. You can keep setting up your listing in the meantime.`}</p></div>` : '';
   $('main').innerHTML = (S.flash || '') + pend + off + nameAsk + V[S.tab]();
   S.flash = '';
   $('aside').classList.toggle('hide', !S.pid);
