@@ -330,7 +330,7 @@ function bars(daily, metric) {
   <text x="0" y="12" font-size="12" fill="var(--soft)">${max} max</text></svg>`;
 }
 // ---------- Whole app (Whosout admins only; the server refuses everyone else) ----------
-const APP_METRICS = [['users', 'Accounts', 'Grown-up accounts'], ['families', 'Families', 'Families set up in the app'], ['circles', 'Circles created', 'Circles families made'], ['circleJoins', 'Circle joins', 'Families joining a circle (including their own)'], ['pings', 'Pings', 'Pings families posted'], ['grownUps', 'Grown-ups only Pings', 'Pings posted as grown-ups only (no kids)'], ['joins', 'Joins', '“On our way” or “Might come” on a Ping'], ['places', 'Places added', 'Places saved to Whosout'], ['signups', 'Waitlist signups', 'Beta and launch-news signups on whosout.co']];
+const APP_METRICS = [['visits', 'Site visits', 'Visits to whosout.co, once per browser tab however many pages it opens'], ['taps', 'App Store taps', 'Taps on Download on the App Store buttons and whosout.co/get links'], ['users', 'Accounts', 'Grown-up accounts'], ['families', 'Families', 'Families set up in the app'], ['circles', 'Circles created', 'Circles families made'], ['circleJoins', 'Circle joins', 'Families joining a circle (including their own)'], ['pings', 'Pings', 'Pings families posted'], ['grownUps', 'Grown-ups only Pings', 'Pings posted as grown-ups only (no kids)'], ['joins', 'Joins', '“On our way” or “Might come” on a Ping'], ['places', 'Places added', 'Places saved to Whosout'], ['signups', 'Waitlist signups', 'Beta and launch-news signups on whosout.co']];
 async function fetchApp() {
   const st = S.app, key = `app:${st.days}`;
   if (st.key === key) return;
@@ -351,12 +351,29 @@ function appView() {
   const tiles = `<div class="stats three">${APP_METRICS.map(([k, l, help]) => `<button class="stat ${st.metric === k ? 'on' : ''}" data-act="appMetric" data-k="${k}" title="${esc(help)}"><b>${(d.allTime[k] ?? 0).toLocaleString()}</b><span>${l}</span><small style="color:var(--soft);font-weight:700">+${(d.inRange[k] ?? 0).toLocaleString()} ${st.days ? `in ${d.days} days` : 'since launch'}</small></button>`).join('')}</div>`;
   const tilesNote = `<p class="sub" style="margin:10px 0 0"><b>Joins</b> are another family tapping “On our way” or “Might come” on a Ping, once per family per Ping. <b>Circle joins</b> are families joining a circle, including circles they made themselves.</p>`;
   const ml = APP_METRICS.find((x) => x[0] === st.metric);
-  const pingNote = ['pings', 'grownUps', 'joins'].includes(st.metric) ? `${st.metric === 'grownUps' ? ' Counted from December 13, 2026, when the option arrived.' : ''} Pings and their joins are deleted a week after they end, so days before ${d.pingsLoggedSince ? esc(new Date(d.pingsLoggedSince + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })) : 'today'} only show what was still stored.` : ' Deleted accounts, families and circles drop out of these counts.';
+  const pingNote = st.metric === 'visits' ? ` Counted from ${d.funnel?.visitsSince ? esc(new Date(d.funnel.visitsSince + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })) : 'December 17, 2026'}.` : st.metric === 'taps' ? ' Counted from December 10, 2026.' : ['pings', 'grownUps', 'joins'].includes(st.metric) ? `${st.metric === 'grownUps' ? ' Counted from December 13, 2026, when the option arrived.' : ''} Pings and their joins are deleted a week after they end, so days before ${d.pingsLoggedSince ? esc(new Date(d.pingsLoggedSince + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })) : 'today'} only show what was still stored.` : ' Deleted accounts, families and circles drop out of these counts.';
   const chart = `<h3 style="margin:18px 0 6px">New ${esc(ml[1].toLowerCase())} per day</h3><p class="sub" style="margin:0 0 8px">${esc(ml[2])}. Days are in UTC.${pingNote}</p>${bars(d.daily, st.metric)}${d.capped ? '<div class="note">Some tables are too big to count this way now, so totals are low. Time to switch to running counters.</div>' : ''}</div>`;
   const x = d.extra;
   const facts = [['Families active today', x.activeFamilies1], ['Families active in 7 days', x.activeFamilies7], ['Pings a day', x.pingsPerDay], ['Pings that were grown-ups only', `${x.grownUpsShare ?? 0}%`], ['Circles per family', x.circlesPerFamily], ['Families per circle', x.familiesPerCircle], ['App Store taps', x.appStoreTaps], ['Beta signups', x.betaSignups], ['Launch-news signups', x.launchSignups], ['Businesses verified', x.businesses], ['Businesses waiting', x.businessesWaiting]];
   const more = `<div class="panel"><h3>At a glance</h3><table><tbody>${facts.map(([l, v]) => `<tr><td>${esc(l)}</td><td style="text-align:right"><b>${typeof v === 'string' ? esc(v) : Number(v).toLocaleString()}</b></td></tr>`).join('')}</tbody></table><p class="sub" style="margin:8px 0 0">“Active” means the family posted a Ping that started in that time.</p></div>`;
-  return head + tiles + tilesNote + chart + more + onboardingView(d.onboarding);
+  return head + tiles + tilesNote + chart + funnelView(d.funnel, d.days, st.days) + more + onboardingView(d.onboarding);
+}
+/** From a visit to whosout.co to a family's first Ping, for the date range above. */
+function funnelView(f, days, picked) {
+  if (!f) return '';
+  const pct = (n, of) => (of ? Math.min(100, Math.round((n / of) * 100)) : 0);
+  const top = Math.max(1, f.visits, f.taps, f.accounts);
+  const row = (label, n, prev, help) => `<tr><td>${esc(label)}${help ? `<br><small style="color:var(--soft);font-weight:700">${esc(help)}</small>` : ''}</td><td style="width:38%"><div style="background:var(--line);border-radius:99px;height:10px"><div style="width:${pct(n, top)}%;background:#2F6E55;border-radius:99px;height:10px"></div></div></td><td style="text-align:right;white-space:nowrap"><b>${Number(n).toLocaleString()}</b>${prev === undefined ? '' : ` <small style="color:var(--soft)">${prev ? `${pct(n, prev)}%` : '–'}</small>`}</td></tr>`;
+  const rows = [
+    row('Visits to whosout.co', f.visits, undefined, `${Number(f.views).toLocaleString()} pages viewed`),
+    row('Tapped Download on the App Store', f.taps, f.visits, 'Includes whosout.co/get links in shared texts and posters'),
+    `<tr><td>Installed<br><small style="color:var(--soft);font-weight:700">Only Apple has this</small></td><td colspan="2" style="text-align:right"><a href="https://appstoreconnect.apple.com/analytics" target="_blank" rel="noopener">App Store Connect</a></td></tr>`,
+    row('Made an account', f.accounts, f.taps, 'Percent of taps; installs from the App Store search skip the taps'),
+    row('Set up a family', f.families, f.accounts, ''),
+    row('Family posted a Ping', f.pinged, f.families, 'Of the families set up in this range'),
+  ];
+  const since = f.visitsSince ? '' : ' Visits are counted from December 17, 2026, so earlier days show none.';
+  return `<div class="panel"><h3>Download funnel</h3><p class="sub" style="margin:0 0 8px">${picked ? `The last ${days} days` : 'Since launch'}, from a visit to a family’s first Ping. Each percentage is of the step before.${since}</p><table><tbody>${rows.join('')}</tbody></table></div>`;
 }
 /** New-family onboarding: accounts made since it went live, step by step, plus skips. */
 function onboardingView(o) {
