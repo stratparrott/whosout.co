@@ -1,0 +1,371 @@
+/* Whosout for schools: the portal for PTO/PTA teams, school staff and room parents.
+   Talks to the app's Convex backend (mobile/convex/schools.ts in whosout_app) over Convex's
+   HTTP API. Sign-in is the business portal's emailed code and session; the token lives in
+   this browser's localStorage under its own key.
+
+   - The team (owner, admin) sees totals only: how many families joined each class, never who.
+   - Room parents see the families in the classes they look after, and let families in.
+   - Whosout admins verify or pause school accounts. */
+(() => {
+'use strict';
+const CONVEX = window.WHOSOUT_CONVEX_URL || 'https://expert-donkey-696.convex.cloud';
+const KEY = 'whosout-schools-token';
+const GET_URL = 'https://whosout.co/get/?ref=school';
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const when = (ms) => new Date(ms).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const day = (ms) => new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const KIND = { pto: 'PTO', pta: 'PTA', school: 'School', booster: 'Booster club', other: 'Parent group' };
+const CKIND = { class: 'Class', grade: 'Grade', school: 'Whole school' };
+const ROLE = { owner: 'Owner', admin: 'Admin', whosout: 'Whosout' };
+
+// view: { t: 'org', id } | { t: 'host', id } | { t: 'admin' }
+const S = { token: localStorage.getItem(KEY) || '', me: null, view: null, tab: null, d: null, host: null, admin: null, email: '', flash: '' };
+
+// ---------- Convex HTTP API ----------
+async function call(kind, path, args) {
+  const res = await fetch(`${CONVEX}/api/${kind}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ path: path.includes(':') ? path : `schools:${path}`, args, format: 'json' }),
+  });
+  const body = await res.json().catch(() => ({ status: 'error', errorMessage: `HTTP ${res.status}` }));
+  if (body.status === 'success') return body.value;
+  const msg = typeof body.errorData === 'string' ? body.errorData : 'Something went wrong. Please try again.';
+  if (msg === 'SIGNED_OUT') { signedOut(); throw new Error('Please sign in again.'); }
+  if (msg === 'NEEDS_TERMS') { if (S.me) S.me.termsAccepted = false; render(); throw new Error('Please agree to the terms first.'); }
+  if (body.errorData === undefined) console.error(body.errorMessage);
+  throw new Error(msg);
+}
+const q = (path, args = {}) => call('query', path, { token: S.token, ...args });
+const m = (path, args = {}) => call('mutation', path, { token: S.token, ...args });
+
+function signedOut() {
+  localStorage.removeItem(KEY);
+  Object.assign(S, { token: '', me: null, d: null, host: null, admin: null, view: null });
+  render();
+}
+
+// ---------- Loading ----------
+const views = () => [
+  ...S.me.orgs.filter((o) => o.role !== 'whosout').map((o) => ({ t: 'org', id: o._id, label: o.name })),
+  ...S.me.hosting.map((h) => ({ t: 'host', id: h.circleId, label: `${h.name} (room parent)` })),
+  ...(S.me.isAdmin ? [{ t: 'admin', id: '', label: 'Whosout: all schools' }] : []),
+  ...(S.me.isAdmin ? S.me.orgs.filter((o) => o.role === 'whosout').map((o) => ({ t: 'org', id: o._id, label: `${o.name} (as Whosout)` })) : []),
+];
+const same = (a, b) => a && b && a.t === b.t && a.id === b.id;
+
+async function load() {
+  if (!S.token) return render();
+  try {
+    S.me = await q('me');
+    if (!S.me) return signedOut();
+    if (!S.me.termsAccepted) return render();
+    const invite = sessionStorage.getItem('whosout-school-invite');
+    if (invite) {
+      sessionStorage.removeItem('whosout-school-invite');
+      try {
+        const r = await m('acceptInvite', { invite });
+        S.me = await q('me');
+        S.view = r.host ? { t: 'host', id: S.me.hosting.find((h) => h.name === r.name)?.circleId } : { t: 'org', id: r.orgId };
+        S.tab = null;
+        flash(r.host ? `You’re a room parent for ${r.name}.` : `Welcome to ${r.name}’s team.`, true);
+      } catch (e) { flash(e.message); }
+    }
+    const vs = views();
+    if (!vs.some((v) => same(v, S.view))) S.view = vs[0] || null;
+    await refresh();
+  } catch (e) { flash(e.message); render(); }
+}
+
+async function refresh() {
+  const v = S.view;
+  S.d = S.host = null;
+  if (v?.t === 'org') S.d = await q('dashboard', { orgId: v.id });
+  if (v?.t === 'host') S.host = await q('hostView', { circleId: v.id });
+  if (v?.t === 'admin') S.admin = await q('adminOrgs');
+  render();
+}
+
+// ---------- Flyers (QR to the App Store page, plus the class code) ----------
+function qrSvg(url) {
+  if (typeof qrcode !== 'function') return '';
+  const qr = qrcode(0, 'M');
+  qr.addData(url);
+  qr.make();
+  return qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true, alt: 'QR code: download Whosout' });
+}
+function printFlyers(list, school) {
+  const page = (c) => `<section><img src="/assets/hoo.svg" alt="" class="hoo"><h1>${esc(c.name)}</h1><p class="sch">${esc(school)} on Whosout</p>
+    <p class="lead">See when classmates are headed to the park or library. No group-chat RSVPs.</p>
+    <div class="grid"><div class="qr">${qrSvg(GET_URL)}</div><ol><li><b>Scan to get Whosout</b> (free on iPhone).</li><li>Open <b>Circles</b>, tap <b>Join a circle</b> and type:<div class="code">${esc(c.code)}</div></li><li>A room parent lets your family in. That keeps it just for classmates.</li></ol></div>
+    <p class="fine">Only families in the class see your Pings. Your school never sees who joined. whosout.co</p></section>`;
+  const w = window.open('', '_blank');
+  if (!w) { flash('Your browser blocked the flyer window. Allow pop-ups for whosout.co and try again.'); return; }
+  w.document.write(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Whosout flyers: ${esc(school)}</title><style>
+  @font-face{font-family:Nunito;font-weight:200 1000;src:url(/assets/fonts/nunito-latin.woff2) format("woff2")}
+  @font-face{font-family:"Patua One";src:url(/assets/fonts/patua-one-latin.woff2) format("woff2")}
+  body{margin:0;font:600 18px/1.45 Nunito,system-ui,sans-serif;color:#3A2E28}
+  section{page-break-after:always;padding:48px 56px;max-width:720px;margin:0 auto;text-align:center}
+  .hoo{width:90px}h1{font:400 44px/1.1 "Patua One",Georgia,serif;margin:10px 0 4px}.sch{color:#2F6E55;font-weight:800;margin:0 0 18px}
+  .lead{font-size:20px;margin:0 0 24px}.grid{display:flex;gap:28px;align-items:center;text-align:left}.qr{width:220px;flex:none}.qr svg{width:100%;height:auto}
+  ol{margin:0;padding-left:1.2em}li{margin:0 0 12px}.code{font:400 46px "Patua One",Georgia,serif;letter-spacing:8px;border:3px solid #FFC640;background:#FFF1C9;border-radius:16px;display:inline-block;padding:4px 18px;margin-top:6px}
+  .fine{font-size:14px;color:#6b5d55;margin-top:28px}@media print{section{padding:24px}}</style></head><body>${list.map(page).join('')}
+  <script>document.fonts.ready.then(()=>setTimeout(()=>print(),200))<\/script></body></html>`);
+  w.document.close();
+}
+
+// ---------- Views ----------
+const isOwner = () => S.d && S.d.me.role !== 'admin';
+const TABS_ORG = [['overview', 'Overview'], ['classes', 'Classes'], ['team', 'Team'], ['account', 'Account'], ['activity', 'Activity']];
+
+const V = {
+  overview() {
+    const d = S.d, t = d.totals;
+    const next = [];
+    if (!t.classes) next.push('Add your classes on the Classes tab. One circle per class (or grade).');
+    if (t.withoutHost) next.push(`${plural(t.withoutHost, 'class has', 'classes have')} no room parent yet. Families can ask to join, but nobody can let them in.`);
+    if (t.classes && !d.org.pendingApproval) next.push('Share each class’s code: print the flyers on the Classes tab for folders, newsletters and pickup.');
+    return `<div class="panel"><h2>${esc(d.org.name)}</h2><p class="sub">${esc(KIND[d.org.kind])} · ${esc(d.org.school)} · ${esc(d.org.city)}</p>
+      <div class="stats four">
+        <div class="stat"><b>${t.families}</b><span>families joined</span></div>
+        <div class="stat"><b>${t.classes}</b><span>classes</span></div>
+        <div class="stat"><b>${t.pending}</b><span>waiting to be let in</span></div>
+        <div class="stat"><b>${t.withoutHost}</b><span>classes with no room parent</span></div>
+      </div>
+      <p class="sub" style="margin-top:12px">Totals only. Your team never sees which families joined, their kids or their Pings. Room parents see their own class.</p></div>
+      ${next.length ? `<div class="panel"><h3>Next steps</h3><ul style="margin:8px 0 0;padding-left:1.2em">${next.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}`;
+  },
+  classes() {
+    const d = S.d;
+    const list = d.classes.map((c) => `<div class="cls"><h3>${esc(c.name)} <span class="tag">${CKIND[c.kind]}</span>${c.pending ? `<span class="tag y">${c.pending} waiting</span>` : ''}${c.hosts.length ? '' : '<span class="tag r">No room parent</span>'}</h3>
+      <div class="meta"><span>Code <b class="code" style="font-size:20px;letter-spacing:3px">${esc(c.code)}</b></span><span><b>${c.families}</b> ${c.families === 1 ? 'family' : 'families'}</span></div>
+      <div><small style="color:var(--soft);font-weight:800">ROOM PARENTS</small><div class="hosts">${c.hosts.map((h) => `<span class="chip">${esc(h.name || h.email)}<button title="Remove ${esc(h.email)}" aria-label="Remove ${esc(h.email)} as room parent" data-act="rmHost" data-id="${h._id}">×</button></span>`).join('')}${c.hostInvites.map((i) => `<span class="chip" style="border-style:dashed">${esc(i.email)} · invited<button title="Resend" aria-label="Resend invite to ${esc(i.email)}" data-act="resend" data-id="${i._id}">↻</button><button title="Cancel" aria-label="Cancel invite to ${esc(i.email)}" data-act="cancelInv" data-id="${i._id}">×</button></span>`).join('')}${c.hosts.length + c.hostInvites.length ? '' : '<span class="sub" style="margin:0">None yet.</span>'}</div></div>
+      <form class="row" data-form="host" data-id="${c._id}"><input type="email" required placeholder="Room parent’s email" aria-label="Invite a room parent for ${esc(c.name)}"><button class="btn sm" style="flex:none">Invite room parent</button></form>
+      <div class="acts" style="margin-top:0"><button class="btn sm ghost" data-act="flyer" data-id="${c._id}">Print flyer</button><button class="btn sm ghost" data-act="rename" data-id="${c._id}">Rename</button><button class="btn sm ghost" data-act="newCode" data-id="${c._id}">New code</button><button class="btn sm ghost warn" style="color:#fff" data-act="removeClass" data-id="${c._id}">Remove</button></div></div>`).join('');
+    return `${d.org.pendingApproval ? '<div class="panel pend"><h3>Class codes start working once you’re verified</h3><p class="sub" style="margin-bottom:0">Set up classes and invite room parents now. We’ll email you when it’s done.</p></div>' : ''}
+      <div class="panel"><h2>Classes</h2><p class="sub">Each class is a circle in the app. Families type its code to ask to join, and the class’s room parents let them in. Class names only, never student names.</p>
+      <form id="fc"><label for="cn">Add classes, one per line</label><textarea id="cn" maxlength="2400" placeholder="Ms. Lee’s 2nd grade&#10;Mr. Kim’s Kindergarten"></textarea>
+      <div class="row"><div><label for="ck">Each one is a</label><select id="ck"><option value="class">Class</option><option value="grade">Grade</option><option value="school">Whole school</option></select></div><button class="btn" style="flex:none">Add</button></div></form></div>
+      <div class="panel"><div class="row" style="align-items:center"><h3>${plural(d.classes.length, 'class', 'classes')}</h3>${d.classes.length ? '<button class="btn sm ghost" style="flex:none" data-act="flyerAll">Print all flyers</button>' : ''}</div>
+      <div class="list" style="margin-top:12px">${list || '<p class="sub">No classes yet.</p>'}</div></div>`;
+  },
+  team() {
+    const d = S.d, own = isOwner();
+    const rows = d.team.map((x) => `<tr><td>${esc(x.name || '')}<br><small style="color:var(--soft)">${esc(x.email)}</small></td><td>${own ? `<select data-act="role" data-id="${x._id}" aria-label="Role for ${esc(x.email)}"><option value="owner" ${x.role === 'owner' ? 'selected' : ''}>Owner</option><option value="admin" ${x.role === 'admin' ? 'selected' : ''}>Admin</option></select>` : ROLE[x.role]}</td><td>${own || x.email === d.me.email ? `<button class="btn sm ghost" data-act="rmMember" data-id="${x._id}" data-self="${x.email === d.me.email ? 1 : 0}">${x.email === d.me.email ? 'Leave' : 'Remove'}</button>` : ''}</td></tr>`).join('');
+    return `<div class="panel"><h2>Team</h2><p class="sub">Owners and admins add classes and room parents and see totals. Owners also manage the team and account details. Room parents are on the Classes tab.</p>
+      <table><thead><tr><th>Person</th><th>Role</th><th></th></tr></thead><tbody>${rows}</tbody></table>
+      ${d.invites.length ? `<h3 style="margin-top:16px">Invited</h3><div class="list" style="margin-top:8px">${d.invites.map((i) => `<div class="item"><div><b>${esc(i.email)}</b><small>${ROLE[i.role]} · invited by ${esc(i.invitedBy)} · expires ${day(i.expiresAt)}</small></div>${own ? `<div class="acts" style="margin:0"><button class="btn sm ghost" data-act="resend" data-id="${i._id}">Resend</button><button class="btn sm ghost" data-act="cancelInv" data-id="${i._id}">Cancel</button></div>` : ''}</div>`).join('')}</div>` : ''}
+      ${own ? `<form id="fi"><label for="ie">Invite someone</label><div class="row"><input id="ie" type="email" required placeholder="Email"><select id="ir" style="flex:0 1 140px" aria-label="Role"><option value="admin">Admin</option><option value="owner">Owner</option></select><button class="btn" style="flex:none">Invite</button></div></form>` : ''}</div>`;
+  },
+  account() {
+    const o = S.d.org, own = isOwner();
+    return `<div class="panel"><h2>Account</h2><p class="sub">How your group shows to families on class circles.</p>
+      <form id="fo"><fieldset ${own ? '' : 'disabled'}><label for="on">Group name</label><input id="on" maxlength="60" value="${esc(o.name)}">
+      <div class="row"><div><label for="osch">School</label><input id="osch" maxlength="60" value="${esc(o.school)}"></div><div><label for="oc">City</label><input id="oc" maxlength="60" value="${esc(o.city)}"></div></div>
+      <label for="ow">Website</label><input id="ow" maxlength="120" value="${esc(o.website)}">
+      ${own ? '<div class="acts"><button class="btn">Save</button></div>' : '<p class="sub">Only an owner can change these.</p>'}</fieldset></form></div>
+      ${!S.me.name && S.d.me.role !== 'whosout' ? nameForm() : ''}`;
+  },
+  activity() {
+    return `<div class="panel"><h2>Activity</h2><p class="sub">Who changed what. It never names a family.</p><ul class="log">${S.d.log.map((l) => `<li><time>${when(l.at)}</time><b>${esc(l.actor)}</b> ${esc(l.action)}</li>`).join('') || '<li>Nothing yet.</li>'}</ul></div>`;
+  },
+};
+
+const nameForm = () => `<div class="panel"><form id="fy"><label for="yn">Your name, so your team knows who did what</label><div class="row"><input id="yn" maxlength="40" required placeholder="First and last name"><button class="btn" style="flex:none">Save</button></div></form></div>`;
+
+function hostPage() {
+  const h = S.host;
+  const reqs = h.requests.map((r) => `<div class="req"><div><b>${esc(r.family)}</b><small style="display:block">Asked by ${esc(r.askedBy)} · ${when(r.at)}${r.grownUps.length > 1 ? ` · Grown-ups: ${esc(r.grownUps.join(', '))}` : ''}${r.kids.length ? ` · Kids: ${esc(r.kids.join(', '))}` : ''}</small></div><div class="acts" style="margin:0"><button class="btn sm" data-act="approve" data-id="${r._id}">Let in</button><button class="btn sm ghost" data-act="decline" data-id="${r._id}">Decline</button></div></div>`).join('');
+  const fams = h.families.map((f) => `<div class="item"><div><b>${esc(f.name)}</b><small>${esc(f.grownUps.join(', '))}${f.grownUps.length ? ' · ' : ''}joined ${day(f.joinedAt)}</small></div><button class="btn sm ghost" data-act="rmFamily" data-id="${f.familyId}" data-name="${esc(f.name)}">Remove</button></div>`).join('');
+  const me = h.hosts.find((x) => x.isMe);
+  return `${h.org && !h.org.open ? '<div class="panel pend"><h3>Not open yet</h3><p class="sub" style="margin-bottom:0">The class code starts working once Whosout has checked the school’s account.</p></div>' : ''}
+    <div class="panel"><h2>${esc(h.circle.name)}</h2><p class="sub">${h.org ? `${esc(h.org.school)} · ${esc(h.org.name)}` : ''}</p>
+    <div class="meta"><span>Class code <b class="code">${esc(h.circle.code)}</b></span></div>
+    <div class="acts"><button class="btn sm ghost" data-act="hostFlyer">Print flyer</button><button class="btn sm ghost" data-act="hostNewCode">New code</button></div>
+    <p class="sub" style="margin-top:10px">Families type this code in the Whosout app to ask to join. Let in families you know are from the class. Made a new code? The old one stops working, and families already in stay.</p></div>
+    <div class="panel"><h3>Waiting to join (${h.requests.length})</h3><div class="list" style="margin-top:10px">${reqs || '<p class="sub">Nobody waiting.</p>'}</div>
+    <p class="sub" style="margin-top:10px">Not sure? Ask in the class group chat or at pickup before letting a family in. Declining doesn’t tell them who declined.</p></div>
+    <div class="panel"><h3>In the class (${h.families.length})</h3><div class="list" style="margin-top:10px">${fams || '<p class="sub">No families yet.</p>'}</div></div>
+    <div class="panel"><h3>Room parents</h3><p class="sub">${esc(h.hosts.map((x) => (x.name || x.email) + (x.isMe ? ' (you)' : '')).join(', '))}</p>${me ? `<button class="btn sm ghost" data-act="stepDown" data-id="${me._id}">Step down as room parent</button>` : ''}</div>
+    ${!S.me.name ? nameForm() : ''}`;
+}
+
+function adminPage() {
+  const rows = S.admin.map((o) => `<div class="item"><div><b>${esc(o.name)}</b> ${o.pendingApproval ? '<span class="tag y">Waiting</span>' : o.paused ? '<span class="tag r">Paused</span>' : '<span class="tag g">Verified</span>'}
+    <small>${esc(KIND[o.kind])} · ${esc(o.school)}, ${esc(o.city)}${o.website ? ` · ${esc(o.website)}` : ''} · ${plural(o.classes, 'class', 'classes')} · signed up ${day(o.at)}</small>
+    <small>Owners: ${esc(o.owners.map((x) => `${x.name || ''} <${x.email}>`).join(', ') || 'none')}</small></div>
+    <div class="acts" style="margin:0">${o.pendingApproval ? `<button class="btn sm" data-act="verify" data-id="${o._id}" data-name="${esc(o.name)}">Verify</button>` : `<button class="btn sm ghost" data-act="pause" data-id="${o._id}" data-paused="${o.paused ? 0 : 1}">${o.paused ? 'Resume' : 'Pause'}</button>`}<button class="btn sm ghost" data-act="open" data-id="${o._id}">Open</button></div></div>`).join('');
+  return `<div class="panel"><h2>Schools</h2><p class="sub">Check each new school is really them (school email domain, the PTO’s page, or a call) before verifying. Their class codes don’t work until you do.</p><div class="list">${rows || '<p class="sub">No schools yet.</p>'}</div></div>`;
+}
+
+function render() {
+  const signed = !!S.me;
+  $('signin').classList.toggle('hide', signed);
+  $('who').classList.toggle('hide', !signed);
+  const needsTerms = signed && !S.me.termsAccepted;
+  $('terms').classList.toggle('hide', !needsTerms);
+  const vs = signed ? views() : [];
+  const nothing = signed && !needsTerms && !vs.length && !sessionStorage.getItem('whosout-school-invite');
+  $('none').classList.toggle('hide', !nothing);
+  $('app').classList.toggle('hide', !signed || nothing || needsTerms);
+  if (!signed) {
+    const inv = sessionStorage.getItem('whosout-school-invite');
+    $('signinSub').textContent = inv ? 'You’ve been invited. Sign in with the email address the invite was sent to.' : 'For PTO and PTA teams, school staff and room parents. We email you a 6-digit code. No password to remember.';
+    $('signup').classList.toggle('hide', !!inv);
+    if (S.flash) { $('smsg').innerHTML = S.flash; S.flash = ''; }
+    return;
+  }
+  $('whoami').textContent = S.me.email;
+  $('pick').classList.add('hide');
+  if (needsTerms || nothing) return;
+  $('pick').innerHTML = vs.map((v, i) => `<option value="${i}" ${same(v, S.view) ? 'selected' : ''}>${esc(v.label)}</option>`).join('');
+  $('pick').classList.toggle('hide', vs.length < 2);
+  const v = S.view;
+  let tabs = [], body = '';
+  if (v?.t === 'org') {
+    tabs = TABS_ORG;
+    if (!tabs.some((t) => t[0] === S.tab)) S.tab = 'overview';
+    if (S.d) {
+      const pend = S.d.org.pendingApproval && S.tab !== 'classes' ? `<div class="panel pend"><h3>Waiting for verification</h3><p class="sub" style="margin-bottom:0">${S.d.me.role === 'whosout' ? 'Signed up on whosout.co/schools. Check it’s really them, then verify it under Whosout: all schools.' : `Thanks for signing up! We’ll check ${esc(S.d.org.name)} is really you, usually with a quick call. Set up classes and invite room parents meanwhile; class codes start working once you’re verified.`}</p></div>` : '';
+      const paused = S.d.org.paused ? '<div class="panel pend"><h3>Paused</h3><p class="sub" style="margin-bottom:0">Whosout paused this account. Class codes don’t take new families; families already in stay. Email support@whosout.co.</p></div>' : '';
+      body = pend + paused + (S.tab === 'overview' && !S.me.name && S.d.me.role !== 'whosout' ? nameForm() : '') + V[S.tab]();
+    }
+  } else if (v?.t === 'host') {
+    tabs = [['host', 'My class']];
+    S.tab = 'host';
+    if (S.host) body = hostPage();
+  } else if (v?.t === 'admin') {
+    tabs = [['admin', 'All schools']];
+    S.tab = 'admin';
+    if (S.admin) body = adminPage();
+  }
+  const waiting = v?.t === 'org' && S.d ? S.d.totals.pending : v?.t === 'host' && S.host ? S.host.requests.length : 0;
+  $('tabs').innerHTML = tabs.map(([k, l]) => `<button class="${S.tab === k ? 'on' : ''}" data-tab="${k}">${l}${(k === 'classes' || k === 'host') && waiting ? `<span class="badge">${waiting}</span>` : ''}</button>`).join('');
+  $('main').innerHTML = S.flash + (body || '<div class="panel"><p class="sub">Loading…</p></div>');
+  S.flash = '';
+}
+
+function flash(text, ok) {
+  S.flash = `<div class="note ${ok ? 'ok' : 'err'}" role="status">${esc(text)}</div>`;
+  if (S.me) render();
+  else { $('smsg').innerHTML = S.flash; S.flash = ''; }
+}
+
+async function act(fn, okText) {
+  try {
+    await fn();
+    await refresh();
+    if (okText) flash(okText, true);
+  } catch (e) { flash(e.message); }
+}
+
+// ---------- Events ----------
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.tab) { S.tab = b.dataset.tab; render(); return; }
+  if (b.id === 'out') { call('mutation', 'partnerPortal:signOut', { token: S.token }).catch(() => {}); signedOut(); return; }
+  if (b.id === 'again') { $('f2').classList.add('hide'); $('f1').classList.remove('hide'); $('em').focus(); return; }
+  const id = b.dataset.id;
+  const cls = () => S.d.classes.find((c) => c._id === id);
+  const A = {
+    rmHost: () => confirm('Remove this room parent? They can’t let families in anymore.') && act(() => m('removeHost', { hostId: id })),
+    resend: () => act(() => m('resendInvite', { inviteId: id }), 'Sent a new link. The old one no longer works.'),
+    cancelInv: () => act(() => m('cancelInvite', { inviteId: id })),
+    rename: () => { const n = prompt('New name for this class', cls().name); if (n && n.trim()) act(() => m('renameClass', { circleId: id, name: n })); },
+    newCode: () => confirm('Make a new code? The old one stops working right away (flyers too). Families already in stay.') && act(() => m('newClassCode', { circleId: id }), 'New code made.'),
+    removeClass: () => confirm(`Remove ${cls().name}? Its circle goes away for every family in it. This can’t be undone.`) && act(() => m('removeClass', { circleId: id }), 'Removed.'),
+    flyer: () => printFlyers([cls()], S.d.org.school),
+    flyerAll: () => printFlyers(S.d.classes, S.d.org.school),
+    rmMember: () => confirm(b.dataset.self === '1' ? 'Leave this team? You’ll lose access right away.' : 'Remove this person? Their access ends right away.') && act(() => m('removeMember', { memberId: id })).then(() => b.dataset.self === '1' && load()),
+    approve: () => act(() => m('approve', { requestId: id }), 'Let in. They’ll get a notification.'),
+    decline: () => confirm('Decline this family? They can ask again with the code.') && act(() => m('decline', { requestId: id }), 'Declined.'),
+    rmFamily: () => confirm(`Take ${b.dataset.name} out of the class? They could ask again with the code, so make a new code if needed.`) && act(() => m('removeFamily', { circleId: S.host.circle._id, familyId: id }), 'Removed.'),
+    hostFlyer: () => printFlyers([{ name: S.host.circle.name, code: S.host.circle.code }], S.host.org ? S.host.org.school : ''),
+    hostNewCode: () => confirm('Make a new code? The old one stops working right away (flyers too). Families already in stay.') && act(() => m('newClassCode', { circleId: S.host.circle._id }), 'New code made.'),
+    stepDown: () => confirm('Step down as room parent? You won’t see this class here anymore.') && act(async () => { await m('removeHost', { hostId: id }); S.view = null; await load(); }),
+    verify: () => confirm(`Verify ${b.dataset.name}? Its class codes start working and the owners are emailed.`) && act(() => m('verifyOrg', { orgId: id }), 'Verified.'),
+    pause: () => act(() => m('setOrgPaused', { orgId: id, paused: b.dataset.paused === '1' })),
+    open: () => { S.view = { t: 'org', id }; S.tab = null; S.d = null; render(); refresh().catch((x) => flash(x.message)); },
+  };
+  if (A[b.dataset.act]) A[b.dataset.act]();
+});
+
+document.addEventListener('change', (e) => {
+  const t = e.target;
+  if (t.id === 'pick') { S.view = views()[Number(t.value)]; S.tab = null; S.d = S.host = null; render(); refresh().catch((x) => flash(x.message)); return; }
+  if (t.dataset.act === 'role') act(() => m('setRole', { memberId: t.dataset.id, role: t.value }));
+});
+
+document.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const btn = f.querySelector('button:not([type=button])');
+  if (f.id === 'f1') {
+    S.email = $('em').value.trim();
+    btn.disabled = true;
+    try {
+      await call('mutation', 'sendCode', { email: S.email });
+      f.classList.add('hide'); $('f2').classList.remove('hide');
+      $('sentTo').textContent = `If ${S.email} has access, a code is on its way. It works for 15 minutes.`;
+      $('smsg').innerHTML = '';
+      $('code').focus();
+    } catch (x) { flash(x.message); } finally { btn.disabled = false; }
+    return;
+  }
+  if (f.id === 'fs') {
+    btn.disabled = true;
+    try {
+      S.email = $('s_email').value.trim();
+      await call('mutation', 'signUp', { org: $('s_org').value, kind: $('s_kind').value, school: $('s_school').value, city: $('s_city').value, website: $('s_web').value, name: $('s_name').value, role: $('s_role').value, email: S.email, phone: $('s_phone').value, company: $('s_company').value });
+      $('f1').classList.add('hide'); $('f2').classList.remove('hide'); $('signup').classList.add('hide');
+      $('sentTo').textContent = `We emailed a code to ${S.email}. It works for 15 minutes.`;
+      $('signin').scrollIntoView({ block: 'start' });
+      $('code').focus();
+    } catch (x) { flash(x.message); } finally { btn.disabled = false; }
+    return;
+  }
+  if (f.id === 'f2') {
+    btn.disabled = true;
+    try {
+      const r = await call('mutation', 'signIn', { email: S.email, code: $('code').value });
+      if (!r.ok) { flash(r.error); return; }
+      S.token = r.token; localStorage.setItem(KEY, r.token);
+      $('code').value = ''; $('smsg').innerHTML = '';
+      await load();
+    } catch (x) { flash(x.message); } finally { btn.disabled = false; }
+    return;
+  }
+  if (f.id === 'ft') {
+    btn.disabled = true;
+    try { await m('acceptTerms', { version: S.me.termsVersion }); await load(); }
+    catch (x) { flash(x.message); render(); } finally { btn.disabled = false; }
+    return;
+  }
+  if (f.id === 'fc') {
+    const names = $('cn').value.split('\n').map((x) => x.trim()).filter(Boolean);
+    act(() => m('addClasses', { orgId: S.d.org._id, names, kind: $('ck').value }), `Added ${plural(names.length, 'class', 'classes')}. Invite a room parent for each.`);
+    return;
+  }
+  if (f.dataset.form === 'host') {
+    const email = f.querySelector('input').value;
+    act(() => m('inviteHost', { circleId: f.dataset.id, email }), 'Invite sent. It works once and expires in 7 days.');
+    return;
+  }
+  if (f.id === 'fi') { act(() => m('inviteMember', { orgId: S.d.org._id, email: $('ie').value, role: $('ir').value }), 'Invite sent. It works once and expires in 7 days.'); return; }
+  if (f.id === 'fo') { act(() => m('updateOrg', { orgId: S.d.org._id, name: $('on').value, school: $('osch').value, city: $('oc').value, website: $('ow').value }), 'Saved.'); return; }
+  if (f.id === 'fy') { act(async () => { await m('setMyName', { name: $('yn').value }); S.me = await q('me'); }); return; }
+});
+
+// An invite link: keep the token for after sign-in, and take it out of the address bar.
+const params = new URLSearchParams(location.search);
+if (params.get('invite')) {
+  sessionStorage.setItem('whosout-school-invite', params.get('invite'));
+  history.replaceState(null, '', location.pathname);
+}
+if (location.hash === '#signup') setTimeout(() => $('signup').scrollIntoView({ block: 'start' }), 0);
+load();
+})();
