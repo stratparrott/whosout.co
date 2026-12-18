@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Whosout for schools and PTAs: class circles for every family</title>
+<meta name="description" content="Give every class at your school its own verified Whosout circle, so families see when classmates are heading to the park or library. Room parents approve who joins, and Plus is free for every family. For PTAs, PTOs and booster clubs.">
+<meta property="og:type" content="website"><meta property="og:url" content="https://whosout.co/pta/">
+<meta property="og:title" content="Whosout for schools and PTAs: class circles for every family">
+<meta property="og:description" content="Verified class circles, room parents who approve who joins, a pickup-line QR kit, and Whosout Plus free for every family.">
+<meta property="og:image" content="https://whosout.co/assets/og.png">
+<meta name="theme-color" content="#2F6E55">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="canonical" href="https://whosout.co/pta/">
+<link rel="icon" href="/assets/favicon.png"><link rel="apple-touch-icon" href="/assets/icon.png">
+<link rel="preload" href="/assets/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/patua-one-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=9">
+<script src="/assets/track.js?v=2" defer></script>
+<style>
+/* VOICE warm, plain, parent to parent; talks to a PTA president or room parent, not a district buyer
+   IDEA every class gets its own small, verified circle, so families find each other outside school
+   PICTURE a class circle card with the school badge and a classmate's Ping
+   COLOUR site cream + Whosout green, sun accents, ember for the live dot */
+.sch h2{font-size:34px;color:var(--ink);margin:0 0 8px;line-height:1.15}
+.sch section{padding:44px 0 8px}
+.sch .lede{font-size:20px;color:var(--soft);margin:10px 0 22px}
+.sch .center{text-align:center;max-width:680px;margin:0 auto}
+.hero-s{display:grid;grid-template-columns:1.15fr 1fr;gap:36px;align-items:center;padding:20px 0 10px}
+.hero-s h1{font-size:50px;line-height:1.08}
+.hero-s .btn.alt{margin-left:10px}
+.hero-s .art{justify-self:center;width:330px;max-width:100%;text-align:left}
+
+/* Hero picture: a class circle and a Ping in it, drawn like the app */
+.screen{background:#EEF2EA;border-radius:24px;padding:16px;color:#1F2A24;font-family:Outfit,system-ui,sans-serif;font-weight:500;display:flex;flex-direction:column;gap:12px;box-shadow:0 14px 34px rgba(31,42,36,.12)}
+.cc{background:#2F6E55;color:#fff;border-radius:16px;padding:14px 16px;display:flex;gap:12px;align-items:center}
+.cc .crest{flex:none;width:46px;height:46px;border-radius:12px;background:#FFC640;color:#3A2E28;display:grid;place-items:center;font:800 22px/1 Outfit,sans-serif;border:2px solid #24563F}
+.cc b{display:block;font:700 18px/22px Outfit,sans-serif}
+.cc small{display:flex;align-items:center;gap:5px;color:#DDEBE3;font-size:13px;line-height:17px}
+.cc small i{font-style:normal;display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;background:#FFC640;color:#24563F;font:900 10px/1 Outfit,sans-serif}
+.pc{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 6px 12px rgba(31,42,36,.08)}
+.pc .sc{height:64px;background:#FFF1C9;border-bottom:2px solid #C7D3C2;position:relative;overflow:hidden}
+.pc .sc svg{position:absolute;inset:0;width:100%;height:100%}
+.pc .pb{padding:12px 16px 16px;display:flex;flex-direction:column;gap:10px}
+.pc .who{display:flex;gap:10px;align-items:center;font:700 15px/19px Outfit,sans-serif}
+.pc .who i{width:34px;height:34px;border-radius:50%;background:#EB684A;color:#fff;display:inline-grid;place-items:center;font:800 15px Outfit,sans-serif;font-style:normal;flex:none}
+.pc .who small{display:block;font-weight:500;font-size:13px;color:#4A5A50}
+.pc strong{font:700 20px/24px Outfit,sans-serif;letter-spacing:-.2px}
+.pc .when{font-size:14px;color:#4A5A50;margin-top:-6px}
+.pc .kids{display:flex;gap:6px;flex-wrap:wrap}.pc .kids span{font-size:12px;line-height:16px;border-radius:999px;padding:4px 10px;background:#E3ECDA}
+.pc .nods{display:flex;gap:8px;flex-wrap:wrap}.pc .nods span{font:700 14px/18px Outfit,sans-serif;border-radius:8px;padding:8px 12px}
+.pc .nods .on{background:#2F6E55;color:#fff}.pc .nods .may{background:#FFF1C9;border:2px solid #C7D3C2;padding:6px 10px}
+.pend{background:#fff;border-radius:14px;padding:10px 14px;display:flex;align-items:center;gap:10px;font-size:13.5px;line-height:18px;box-shadow:0 6px 12px rgba(31,42,36,.06)}
+.pend b{font-weight:700}.pend span{flex:1}
+.pend em{font-style:normal;font:700 13px/1 Outfit,sans-serif;background:#2F6E55;color:#fff;border-radius:999px;padding:7px 12px}
+.example{font-size:13px;color:var(--soft);text-align:center;margin:10px 0 0}
+
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:22px;text-align:left}
+.stats div{background:var(--card);border-radius:14px;padding:14px 16px;box-shadow:0 8px 24px rgba(31,42,36,.06)}
+.stats b{display:block;font-family:"Patua One",Georgia,serif;font-weight:400;font-size:20px;color:var(--accent)}
+.stats span{font-size:15px;color:var(--soft)}
+
+.gets{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:22px}
+.gets .card{border:0;box-shadow:0 8px 24px rgba(31,42,36,.06)}
+.gets .card h3{display:flex;gap:10px;align-items:center}
+.gets .card h3 span{font-size:22px}
+
+.plus{display:grid;grid-template-columns:1fr 1.1fr;gap:28px;align-items:start;background:#2F6E55;color:#fff;border-radius:24px;padding:28px 30px;margin-top:8px}
+.plus h2{color:#fff!important}
+.plus p{color:#E4EFE8;margin:0 0 10px}
+.plus ul{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.plus li{background:rgba(255,255,255,.1);border-radius:14px;padding:12px 14px;display:flex;gap:12px;align-items:flex-start;font-size:15.5px;color:#E4EFE8}
+.plus li b{display:block;color:#fff;font-size:16.5px}
+.plus li span.i{font-size:22px;line-height:1.2}
+.plus .tag{display:inline-block;background:#FFC640;color:#3A2E28;font-weight:900;font-size:13px;border-radius:999px;padding:3px 12px;margin-bottom:10px}
+
+.steps{counter-reset:s;list-style:none;padding:0;margin:22px 0 0;display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.steps li{background:var(--card);border-radius:14px;padding:16px;box-shadow:0 8px 24px rgba(31,42,36,.06);font-size:15.5px;color:var(--soft)}
+.steps li::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#FFC640;color:#3A2E28;font-weight:900;margin-bottom:8px}
+.steps b{display:block;color:var(--ink);font-size:16.5px}
+
+.promise ul{margin:10px 0 0;padding-left:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:10px 24px}
+.promise li{display:flex;gap:10px;align-items:flex-start;color:var(--soft);font-size:16px}
+.promise li::before{content:"✓";flex:none;display:grid;place-items:center;width:22px;height:22px;margin-top:2px;border-radius:50%;background:var(--accent);color:#fff;font-weight:900;font-size:13px}
+.promise li b{color:var(--ink)}
+
+.prices{display:grid;grid-template-columns:repeat(2,minmax(0,310px));justify-content:center;gap:18px;margin-top:24px}
+.price{background:var(--card);border-radius:18px;padding:22px;box-shadow:0 8px 24px rgba(31,42,36,.07);display:flex;flex-direction:column;gap:6px;position:relative}
+.price.best{outline:3px solid #2F6E55}
+.price .flag{position:absolute;top:-12px;right:16px;background:#2F6E55;color:#fff;font-size:12px;font-weight:900;border-radius:999px;padding:2px 10px}
+.price h3{margin:0;font-size:18px}
+.price .amt{font-family:"Patua One",Georgia,serif;font-size:44px;line-height:1.1}
+.price .amt small{font:800 16px Nunito,sans-serif;color:var(--soft)}
+.price ul{margin:8px 0 14px;padding-left:20px;font-size:15px;color:var(--soft)}
+.price .btn{text-align:center;margin-top:auto}
+.price .then{margin:0;color:var(--soft);font-size:15px;font-weight:800}
+.pay{max-width:660px;margin:20px auto 0;background:var(--card);border:2px dashed #2F6E55;border-radius:14px;padding:14px 18px;text-align:center;font-size:16px}
+
+.two-ctas{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:22px}
+.two-ctas .card{border:0;box-shadow:0 8px 24px rgba(31,42,36,.07);display:flex;flex-direction:column;gap:10px;padding:24px}
+.two-ctas .card h3{font-size:21px;margin:0}
+.two-ctas .card .btn{align-self:flex-start;margin:6px 0 0;border:0;cursor:pointer;font:800 16px Nunito,sans-serif}
+.two-ctas .small{font-size:14px;color:var(--soft);margin:0}
+#copied{font-size:14px;color:var(--accent);font-weight:800;min-height:1.4em;margin:0}
+
+.faq{max-width:720px;margin:18px auto 0}
+.faq details{background:var(--card);border-radius:14px;padding:14px 18px;margin:10px 0;box-shadow:0 6px 18px rgba(31,42,36,.05)}
+.faq summary{font-weight:800;cursor:pointer}
+.faq p{margin:8px 0 0;color:var(--soft)}
+
+.brand .for-biz{font:800 15px/1 Nunito,ui-rounded,system-ui,sans-serif;letter-spacing:0;color:var(--soft);padding-left:10px;border-left:2px solid currentColor;margin-left:2px;white-space:nowrap}
+header.bar nav a{white-space:nowrap}
+:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
+
+@media (max-width:860px){.hero-s{grid-template-columns:1fr;text-align:center}.hero-s h1{font-size:40px}.steps{grid-template-columns:1fr 1fr}.gets{grid-template-columns:1fr 1fr}.plus{grid-template-columns:1fr}}
+@media (max-width:720px){.gets{grid-template-columns:1fr}.stats{grid-template-columns:1fr}.prices{grid-template-columns:minmax(0,1fr)}.hero-s .btn.alt{display:table;margin:14px auto 0}.sch h2{font-size:28px}.promise ul{grid-template-columns:1fr}.two-ctas{grid-template-columns:1fr}.plus{padding:22px 18px}}
+@media (max-width:460px){.steps{grid-template-columns:1fr}header.bar{padding:14px 14px}.brand{font-size:20px;gap:7px}.brand img{width:28px;height:31px}.brand .for-biz{font-size:12.5px;padding-left:7px;border-left-width:1.5px}header.bar nav a{margin-left:9px;font-size:14px}header.bar .nav-cta{padding:7px 12px}}
+@media (max-width:350px){.brand .for-biz{display:none}}
+</style>
+</head><body>
+<header class="bar"><a class="brand" href="/" aria-label="Whosout for Schools"><img src="/assets/hoo.svg" alt="">Whosout<span class="for-biz" aria-hidden="true">for Schools</span></a>
+<nav><a class="hide-sm" href="#what">What you get</a><a class="hide-xs" href="#pricing">Pricing</a><a href="/schools/portal/">Sign in</a><a class="nav-cta" href="#start">Get started</a></nav></header>
+<main class="wide sch">
+
+<section class="hero-s">
+<div>
+<p class="eyebrow"><span class="live"></span>For PTAs, PTOs &amp; booster clubs</p>
+<h1>Help your school’s families find each other.</h1>
+<p class="lede">Give every class its own verified Whosout circle. Parents see when classmates are heading to the park, the library or the splash pad, and come along if they’re free. No group chat, no RSVPs.</p>
+<a class="btn" href="#start">Bring Whosout to your school</a><a class="btn alt" href="#pricing">See pricing</a>
+<p class="fine">Plus is free for every family while your school sponsors it.</p>
+</div>
+<div class="art" aria-hidden="true">
+<div class="screen">
+<div class="cc"><span class="crest">2L</span><div><b>Ms. Lee’s 2nd grade</b><small><i>✓</i>Lincoln Elementary PTO · 18 families</small></div></div>
+<div class="pc">
+<div class="sc"><svg viewBox="0 0 300 64" preserveAspectRatio="xMidYMid slice"><rect width="300" height="64" fill="#E3ECDA"/><path d="M0 48C60 34 110 58 170 46S260 30 300 40V64H0Z" fill="#C9DEB8"/><g stroke="#3A2E28" stroke-width="2"><rect x="228" y="22" width="5" height="16" rx="2" fill="#7A5A44"/><circle cx="230" cy="16" r="13" fill="#5E9C6F"/><rect x="260" y="28" width="4" height="12" rx="2" fill="#7A5A44"/><circle cx="262" cy="23" r="10" fill="#4E8A60"/></g><circle cx="40" cy="18" r="10" fill="#FFC640"/></svg></div>
+<div class="pb">
+<div class="who"><i>J</i><div>Jess is heading out<small>Maya’s mom</small></div></div>
+<strong>Overton Park playground</strong>
+<div class="when">Today, 3:30 to 5 PM, after pickup</div>
+<div class="kids"><span>Maya, 7</span><span>Leo, 4</span></div>
+<div class="nods"><span class="on">On our way</span><span class="may">Might come</span></div>
+</div>
+</div>
+<div class="pend"><span><b>New family wants to join.</b> Approve as room parent?</span><em>Approve</em></div>
+</div>
+<p class="example">Example class. Cards are drawn to match the Whosout app.</p>
+</div>
+</section>
+
+<section class="center">
+<h2>The friendships start after the bell</h2>
+<p class="lede">Every parent knows the feeling: you’d love a playdate, but you don’t have the other parents’ numbers, and the class group chat has 200 people in it. Whosout gives each class a small, trusted place to say “we’re going here, come along.”</p>
+<div class="stats">
+<div><b>A circle per class</b><span>Small enough that families actually show up, verified so they know it’s really their kids’ class.</span></div>
+<div><b>Room parents decide</b><span>Every family who asks to join a class circle is approved by its room parent first.</span></div>
+<div><b>Totals, never names</b><span>Your PTA sees how many families joined and Pings a week. Never who, never where, never kids.</span></div>
+</div>
+</section>
+
+<section id="what">
+<div class="center"><h2>What your school gets</h2></div>
+<div class="gets">
+<div class="card"><h3><span>🏫</span>Verified school &amp; class circles</h3><p>A circle for the whole school and one for each class, grade or team, all with your school’s verified badge so families know it’s official.</p></div>
+<div class="card"><h3><span>🙋</span>Room parents as hosts</h3><p>Invite room parents by email. They look after their class circle right in the app: approve who joins, remove a family, make a new code.</p></div>
+<div class="card"><h3><span>📄</span>A QR invite kit</h3><p>Printable QR codes for the pickup line, take-home folders and the newsletter, for the whole school and each class. Families scan and ask to join.</p></div>
+<div class="card"><h3><span>⭐</span>Plus for every family</h3><p>Every family in your school’s circles gets Whosout Plus while you sponsor it. No codes to hand out, nothing for parents to pay.</p></div>
+<div class="card"><h3><span>📊</span>See it working</h3><p>Families joined per class and Pings a week, so you can show your board it’s worth it. Totals only, always.</p></div>
+<div class="card"><h3><span>🍎</span>Ready for each new year</h3><p>In summer, last year’s classes are put away and you set up the new ones. Families get a nudge to join their new class.</p></div>
+</div>
+</section>
+
+<section>
+<div class="plus">
+<div>
+<span class="tag">$5.99 a month per family, free through your school</span>
+<h2>Whosout Plus, on the PTA</h2>
+<p>Whosout is free for every family, and everything you need to meet up stays free. Plus adds the extras busy parents love. When your school sponsors it, every family in your circles has Plus, and the app thanks your PTA by name.</p>
+<p style="margin:0;font-size:15px">Safety tools are never part of Plus. Every family has them, paid or not.</p>
+</div>
+<ul>
+<li><span class="i">♾️</span><div><b>Unlimited circles</b>Free families have up to 3 circles. Your school and class circles never count toward that, and with Plus there’s no cap at all.</div></li>
+<li><span class="i">🔁</span><div><b>Recurring Pings</b>“Every Saturday 9 to 11 at the park” posts itself each week.</div></li>
+<li><span class="i">📍</span><div><b>Favorite-place alerts</b>A heads-up when a circle family heads to a place you’ve starred.</div></li>
+<li><span class="i">📱</span><div><b>Widgets</b>Who’s out, right on the Home and Lock Screen.</div></li>
+</ul>
+</div>
+</section>
+
+<section id="how">
+<div class="center"><h2>How it works</h2></div>
+<ol class="steps">
+<li><b>Sign up your PTA</b>Tell us your school and confirm your email with a 6-digit code. No password needed.</li>
+<li><b>We verify you</b>We check you really run the PTA or PTO, with your school email or a quick call. Nothing is charged before this.</li>
+<li><b>Set up your classes</b>Type in your class names (never a student list) and invite your room parents by email.</li>
+<li><b>Hand out the kit</b>Print the QR codes for pickup, folders and the newsletter. Families scan, room parents approve, and you’re live.</li>
+</ol>
+</section>
+
+<section>
+<div class="promise">
+<h2>Built for kids’ privacy, from day one</h2>
+<ul>
+<li><span><b>No student rosters.</b> You never give us a class list or any student records. Families join by choice.</span></li>
+<li><span><b>Totals only.</b> Your PTA never sees which families joined, their kids, their Pings or where they go.</span></li>
+<li><span><b>Room parents approve every join</b>, so a class circle is only families from that class.</span></li>
+<li><span><b>No ads, ever.</b> We don’t sell ads or families’ data, and the price you pay is the whole deal.</span></li>
+<li><span><b>Pings go only to circles.</b> Nothing is public, and parents choose which circles see each Ping.</span></li>
+<li><span><b>Safety tools for everyone.</b> Blocking and reporting are never behind Plus.</span></li>
+</ul>
+</div>
+</section>
+
+<section id="pricing">
+<div class="center"><h2>One price for the whole school year</h2>
+<p class="lede" style="margin-bottom:4px">Everything included: school and class circles, room parents, the QR kit, totals, and Plus for every family in your circles.</p></div>
+<div class="prices">
+<div class="price"><h3>Under 300 families</h3><div class="amt">$299<small> / school year</small></div><p class="then">for smaller schools and parent groups</p><ul><li>Unlimited class and grade circles</li><li>Plus for every family in them</li><li>Room parents, QR kit and totals</li></ul><a class="btn" href="/schools/portal/#signup" data-plan="small">Get started</a></div>
+<div class="price best"><span class="flag">Bigger schools</span><h3>300 families or more</h3><div class="amt">$750<small> / school year</small></div><p class="then">about $1.20 a family at 630 families</p><ul><li>Everything for a bigger school</li><li>Plus for every family in your circles</li><li>Room parents, QR kit and totals</li></ul><a class="btn" href="/schools/portal/#signup" data-plan="large">Get started</a></div>
+</div>
+<div class="pay"><b>Pay the way your treasurer likes.</b> By card, or ask for an invoice and pay by bank transfer (ACH) or check. Payments go securely through Stripe, once a school year. Compare: Plus bought by each family is $5.99 a month.</div>
+<p class="example">Prices in USD, plus any tax that applies. Families means families at your school, not just the ones who join. A sponsorship covers one school year and doesn’t renew unless you renew it. A district or more than one school? <a href="mailto:support@whosout.co?subject=Whosout%20for%20schools">Email us</a>.</p>
+</section>
+
+<section id="start">
+<div class="center"><h2>Bring Whosout to your school</h2></div>
+<div class="two-ctas">
+<div class="card">
+<h3>I’m on the PTA or PTO board</h3>
+<p class="small">Sign up in about two minutes. Set up your classes right after, and pay only once we’ve verified you.</p>
+<a class="btn" href="/schools/portal/#signup">Set up your school</a>
+<p class="small">Questions first? <a href="mailto:support@whosout.co?subject=Whosout%20for%20our%20school">Email us</a> and we’ll walk your board through it. Already set up? <a href="/schools/portal/">Sign in</a>.</p>
+</div>
+<div class="card">
+<h3>I’m a parent who wants this</h3>
+<p class="small">Send this page to your PTA president or room parent. Most schools hear about Whosout from a parent like you.</p>
+<button type="button" class="btn sun" id="tell">Tell my PTA</button>
+<p id="copied" role="status" aria-live="polite"></p>
+</div>
+</div>
+</section>
+
+<section id="faq">
+<div class="center"><h2>Questions</h2></div>
+<div class="faq">
+<details><summary>Do you get any student information?</summary><p>No. You never send us a roster or school records. Parents download Whosout and join their kids’ class circles by choice, the same way they’d join any circle.</p></details>
+<details><summary>Can the PTA see who’s in each class circle?</summary><p>No. The PTA’s dashboard shows totals only: families joined per class and Pings a week. Room parents see who’s in their own class circle because they’re members like everyone else, and they approve each family who asks to join.</p></details>
+<details><summary>Do families have to pay anything?</summary><p>No. Whosout is free for families. While your school sponsors it, every family in your school’s circles also has Whosout Plus, which is otherwise $5.99 a month. Nobody types in a code or buys anything.</p></details>
+<details><summary>How do you count families?</summary><p>By the number of families at your school, not how many join. Under 300 is $299 a school year, and 300 or more is $750. If you’re not sure which you are, tell us your enrollment and we’ll say.</p></details>
+<details><summary>Can we pay by invoice or check?</summary><p>Yes. Pay by card at checkout, or ask for an invoice your treasurer can pay by bank transfer (ACH) or check. Everything goes through Stripe, and you get a receipt for your books.</p></details>
+<details><summary>What happens at the end of the school year?</summary><p>Your sponsorship ends with the school year and only renews if you renew it. In summer you put away last year’s classes and set up the new ones, and families get a nudge to join their new class.</p></details>
+<details><summary>We’re a booster club or a single grade. Can we sign up?</summary><p>Yes. Any parent group that supports a school can sign up: PTAs, PTOs, booster clubs, a grade, a team. Set up circles for whatever groups you have.</p></details>
+<details><summary>Is all of this ready today?</summary><p>We’re setting up our first schools now. School and class circles, room parents and the QR kit come first, and the Plus extras roll out over the coming months: your families get each one as soon as it ships. Your school year of sponsorship starts when your circles are ready, not when you sign up.</p></details>
+<details><summary>Do teachers or the school office need to do anything?</summary><p>No. It’s run by parents for parents. Many PTAs let their principal know and share the QR kit in the school newsletter.</p></details>
+</div>
+</section>
+
+</main>
+<footer><a href="/">Whosout for families</a><a href="/business/">Whosout for businesses</a><a href="/schools/terms/">School terms</a><a href="/privacy/">Privacy Policy</a><a href="mailto:support@whosout.co">support@whosout.co</a><br>
+© 2026 Whosout LLC, a Tennessee limited liability company</footer>
+
+<script>
+(function(){
+var btn=document.getElementById('tell'),out=document.getElementById('copied');
+var url='https://whosout.co/pta/?ref=parent-share';
+var text='Our family uses Whosout to see when classmates are heading to the park or library, with no group chat or RSVPs. '+
+'Our PTA could give every class its own verified circle, with room parents approving who joins, and Plus free for every family. '+
+'The PTA only ever sees totals, never names, kids or places. Take a look: ';
+btn.addEventListener('click',function(){
+if(navigator.share){navigator.share({title:'Whosout for our school',text:text,url:url}).catch(function(){});return}
+var done=function(){out.textContent='Copied. Paste it into a text or email to your PTA.'};
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text+url).then(done,function(){location.href='mailto:?subject='+encodeURIComponent('Whosout for our school')+'&body='+encodeURIComponent(text+url)})}
+else location.href='mailto:?subject='+encodeURIComponent('Whosout for our school')+'&body='+encodeURIComponent(text+url);
+});
+})();
+</script>
+</body></html>
