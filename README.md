@@ -30,3 +30,10 @@ Plain static files, no build step: edit the HTML and push to `main`.
   `business/portal/portal.js` and `business/business.js`. `/business/terms/` is the listing terms; if you
   change them, bump `TERMS_VERSION` in `mobile/convex/lib/partnerAccess.ts` so everyone accepts again.
   Bundled logos for the preview live in `business/logos/`.
+- `/schools/portal/` is Whosout for schools: PTO/PTA teams and school staff sign up, add class circles,
+  invite room parents and print class flyers (QR via the vendored `schools/portal/qrcode.js`, MIT,
+  qrcode-generator 1.4.4); the team only sees totals. Room parents sign in there to let families into
+  their class. Whosout admins verify or pause schools. It calls `mobile/convex/schools.ts` in whosout_app
+  over Convex's HTTP API and shares the business portal's emailed-code sign-in. `/schools/terms/` is its
+  terms; if you change them, bump `SCHOOL_TERMS_VERSION` in `mobile/convex/schools.ts`. The schools
+  marketing page is `/pta/`.
