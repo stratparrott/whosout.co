@@ -23,6 +23,11 @@ Plain static files, no build step: edit the HTML and push to `main`.
   standard vs claimed Ping comparison, pricing, and the self-serve signup form (`business/business.js`;
   old `#claim` and `?invite=` links are forwarded). Prices on it are placeholders until set, and must match
   `PLANS` in `mobile/convex/partnerBilling.ts` and the Stripe Prices.
+- `/holiday/` is the Dec 19 to 25, 2026 holiday offer for businesses (six months free): a landing page with the
+  promo video, a countdown to the end of Christmas Day (Central), and the same signup form as `/business/`
+  (it loads `business/business.js`, which sends `offer: 'holiday-2026'` when the required terms box is ticked).
+  After the deadline it says the offer has ended and points to `/business/`. Offer terms: `/holiday/terms/`. The
+  six free months start when Whosout verifies the business, need no card and don't renew (`mobile/convex/lib/holidayOffer.ts`).
 - `/plans/` compares Free and Whosout Plus (Plus shows as coming soon, $5.99 a month per family). The homepage
   links to it from the header ("Plans"), a short card above the download section, and the footer. Keep it in step
   with the Plus screen in the app and with `/pta/`.
