@@ -23,6 +23,9 @@ Plain static files, no build step: edit the HTML and push to `main`.
   standard vs claimed Ping comparison, pricing, and the self-serve signup form (`business/business.js`;
   old `#claim` and `?invite=` links are forwarded). Prices on it are placeholders until set, and must match
   `PLANS` in `mobile/convex/partnerBilling.ts` and the Stripe Prices.
+- `/plans/` compares Free and Whosout Plus (Plus shows as coming soon, $5.99 a month per family). The homepage
+  links to it from the header ("Plans"), a short card above the download section, and the footer. Keep it in step
+  with the Plus screen in the app and with `/pta/`.
 - `/pta/` is the sales page for schools, PTAs, PTOs and booster clubs ("Whosout for Schools"): class circles,
   room parents, the QR kit, sponsored Plus, privacy promises and pricing ($299 a school year under 300 families,
   $750 at 300 or more). Its sign-up buttons go to the schools portal at `/schools/portal/#signup`. `/PTA` is sent
