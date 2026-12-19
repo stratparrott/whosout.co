@@ -23,6 +23,9 @@ Plain static files, no build step: edit the HTML and push to `main`.
   standard vs claimed Ping comparison, pricing, and the self-serve signup form (`business/business.js`;
   old `#claim` and `?invite=` links are forwarded). Prices on it are placeholders until set, and must match
   `PLANS` in `mobile/convex/partnerBilling.ts` and the Stripe Prices.
+- `/holiday/` is the Dec 19 to 25, 2026 holiday offer for businesses (six months free): a landing page with the
+  promo video, a countdown to the end of Christmas Day (Central), and the same signup form as `/business/`
+  (it loads `business/business.js`). After the deadline it says the offer has ended and points to `/business/`.
 - `/pta/` is the sales page for schools, PTAs, PTOs and booster clubs ("Whosout for Schools"): class circles,
   room parents, the QR kit, sponsored Plus, privacy promises and pricing ($299 a school year under 300 families,
   $750 at 300 or more). Its sign-up buttons go to the schools portal at `/schools/portal/#signup`. `/PTA` is sent

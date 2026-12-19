@@ -10,9 +10,9 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 
 // Old links: invites and #claim went to /business/ before the portal moved.
 const params = new URLSearchParams(location.search);
-if (params.get('invite') || params.get('billing')) { location.replace(`portal/${location.search}`); return; }
+if (params.get('invite') || params.get('billing')) { location.replace(`/business/portal/${location.search}`); return; }
 if (location.hash === '#claim') history.replaceState(null, '', '#signup');
-if (localStorage.getItem(KEY)) { const a = $('signinLink'); a.textContent = 'Your dashboard'; }
+if (localStorage.getItem(KEY) && $('signinLink')) $('signinLink').textContent = 'Your dashboard';
 
 // ---------- Example cards (drawn like the app) ----------
 // Feed card: mobile/src/components/ping-card.tsx. Place page: mobile/src/app/ping/[id].tsx.
@@ -121,7 +121,7 @@ $('fv').addEventListener('submit', async (e) => {
     if (!r.ok) { say(r.error); return; }
     localStorage.setItem(KEY, r.token);
     say('You’re in! Taking you to set up your listing…', true);
-    location.href = 'portal/';
+    location.href = '/business/portal/';
   } catch (x) { say(x.message); } finally { btn.disabled = false; }
 });
 $('snp').addEventListener('change', () => { const np = $('snp').checked; $('swreq').textContent = np ? '(optional)' : '*'; $('domhint').classList.toggle('hide', np); });
