@@ -26,6 +26,9 @@ Plain static files, no build step: edit the HTML and push to `main`.
 - `/holiday/` is the Dec 19 to 25, 2026 holiday offer for businesses (six months free): a landing page with the
   promo video, a countdown to the end of Christmas Day (Central), and the same signup form as `/business/`
   (it loads `business/business.js`). After the deadline it says the offer has ended and points to `/business/`.
+- `/plans/` compares Free and Whosout Plus (Plus shows as coming soon, $5.99 a month per family). The homepage
+  links to it from the header ("Plans"), a short card above the download section, and the footer. Keep it in step
+  with the Plus screen in the app and with `/pta/`.
 - `/pta/` is the sales page for schools, PTAs, PTOs and booster clubs ("Whosout for Schools"): class circles,
   room parents, the QR kit, sponsored Plus, privacy promises and pricing ($299 a school year under 300 families,
   $750 at 300 or more). Its sign-up buttons go to the schools portal at `/schools/portal/#signup`. `/PTA` is sent

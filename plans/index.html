@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Whosout plans: Free and Whosout Plus</title>
+<meta name="description" content="Everything you need to meet up on Whosout is free for every family. Whosout Plus, coming soon for $5.99 a month, adds unlimited circles, Recurring Pings, favorite-place alerts and widgets.">
+<meta property="og:type" content="website"><meta property="og:url" content="https://whosout.co/plans/">
+<meta property="og:title" content="Whosout plans: Free and Whosout Plus">
+<meta property="og:description" content="Everything you need to meet up is free. Whosout Plus adds handy extras for busy families, and it's coming soon.">
+<meta property="og:image" content="https://whosout.co/assets/og.png">
+<meta name="theme-color" content="#2F6E55">
+<meta name="apple-itunes-app" content="app-id=6840172191">
+<link rel="canonical" href="https://whosout.co/plans/">
+<link rel="icon" href="/assets/favicon.png"><link rel="apple-touch-icon" href="/assets/icon.png">
+<link rel="preload" href="/assets/fonts/patua-one-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=10">
+<script src="/assets/track.js?v=2" defer></script>
+<style>
+/* Free vs Whosout Plus. Plus is not on sale yet: it shows as coming soon at $5.99 a month.
+   Keep this in step with the Plus screen in the app (mobile/src/app/plus.tsx) and with /pta/. */
+.pl h1,.pl h2,.pl p,.pl li,.pl td,.pl th{text-wrap:pretty}
+.pl h1,.pl h2{text-wrap:balance}
+.pl-top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center;padding:24px 0 26px}
+.pl-top h1{font-size:48px;line-height:1.08}
+.pl-top .lede{font-size:20px;color:var(--soft);margin:12px 0 0;max-width:34em}
+.pl-top img{width:120px;height:auto}
+.pl h2{font-size:30px;color:var(--ink);margin:0 0 6px;line-height:1.15}
+.pl section{margin-top:44px}
+.pl .sub{color:var(--soft);margin:0 0 16px}
+.plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.plan{border:2px solid var(--line);background:var(--card);border-radius:24px;padding:24px;display:flex;flex-direction:column}
+.plan.plus{background:#2F6E55;border-color:#24563F;color:#fff;box-shadow:0 6px 0 #24563F}
+.tags{display:flex;flex-wrap:wrap;gap:8px}
+.tag{display:inline-block;border-radius:999px;padding:4px 12px;font-size:14px;font-weight:800;background:#FFF1C9;color:#3A2E28}
+.plus .tag{background:#FFC640}
+.tag.soon{background:transparent;color:#fff;border:2px solid #FFC640;padding:2px 10px}
+.price{font-family:"Patua One",Georgia,serif;font-size:44px;line-height:1;margin:16px 0 4px}
+.price small{font:800 16px Nunito,sans-serif;opacity:.85;color:inherit}
+.plan .who{margin:6px 0 0;color:var(--soft)}.plus .who{color:#DCEBDF}
+.plan ul{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:8px}
+.plan li{display:flex;gap:10px;align-items:flex-start}
+.ck{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--bg);font-size:14px;font-weight:900;margin-top:2px}
+.plus .ck{background:#FFC640;color:#3A2E28}
+.plan .foot{margin-top:auto;padding-top:20px}
+.plan .foot .btn{margin:0}
+.plan .foot p{margin:0;font-size:15px;color:#DCEBDF}
+.tablewrap{overflow-x:auto}
+.cmp{width:100%;border-collapse:separate;border-spacing:0;background:var(--card);border:2px solid var(--line);border-radius:20px;overflow:hidden}
+.cmp th,.cmp td{padding:13px 16px;text-align:left;border-bottom:2px solid var(--line);vertical-align:top}
+.cmp tr:last-child td{border-bottom:0}
+.cmp thead th{font-family:"Patua One",Georgia,serif;font-weight:400;font-size:20px}
+.cmp thead th small{display:block;white-space:nowrap;font:800 13px Nunito,sans-serif;color:var(--soft)}
+.cmp th:nth-child(n+2),.cmp td:nth-child(n+2){text-align:center;width:22%}
+.cmp th:nth-child(3),.cmp td:nth-child(3){background:rgba(47,110,85,.1)}
+.cmp td.grp{background:#FFF1C9!important;color:#3A2E28;font-weight:900;text-align:left!important;font-size:15px;padding:8px 16px}
+.cmp td small{display:block;color:var(--soft);font-weight:600;font-size:14px}
+.yes{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--bg);font-weight:900}
+.no{color:var(--soft);font-size:22px;line-height:1}
+.val{font-weight:900}
+.band{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.box{border-radius:22px;padding:22px 24px;border:2px solid var(--line);background:var(--card)}
+.box h2{font-size:24px}
+.box.sun{background:#FFC640;border-color:#C9962A;color:#3A2E28}
+.box.sun h2{color:#3A2E28}.box.sun a{color:#24563F;font-weight:800}
+.box ul{margin:10px 0 0;padding-left:20px}
+.box p{margin:8px 0 0}
+.pl .fine{margin-top:28px;border-top:2px solid var(--line);padding-top:14px}
+@media (prefers-color-scheme:dark){.cmp td.grp{background:#3a321c!important;color:var(--ink)}.cmp th:nth-child(3),.cmp td:nth-child(3){background:rgba(127,195,166,.1)}.plan:not(.plus) .tag{background:#3a321c;color:var(--ink)}}
+@media (max-width:720px){.pl-top{grid-template-columns:minmax(0,1fr) 80px;padding-top:12px}.pl-top h1{font-size:36px}.pl-top .lede{font-size:18px}.pl-top img{width:80px}.plans,.band{grid-template-columns:minmax(0,1fr)}.pl h2{font-size:26px}.cmp th,.cmp td{padding:11px 10px;font-size:15px}.cmp thead th{font-size:17px}.cmp th:nth-child(n+2),.cmp td:nth-child(n+2){width:24%}}
+@media (max-width:400px){.pl-top h1{font-size:31px}.pl-top{grid-template-columns:minmax(0,1fr) 64px;gap:14px}.pl-top img{width:64px}.cmp th,.cmp td{padding:10px 8px;font-size:14px}.cmp td small{font-size:13px}}
+</style>
+</head><body>
+<header class="bar"><a class="brand" href="/"><img src="/assets/hoo.svg" alt="">Whosout</a>
+<nav><a class="hide-xs" href="/">Home</a><a href="/plans/" aria-current="page" class="on">Plans</a><a class="nav-cta" href="/#join">Get the app</a></nav></header>
+<main class="wide pl">
+
+<div class="pl-top">
+<div>
+<h1>Everything you need to meet up is free</h1>
+<p class="lede">Whosout Plus will add handy extras for busy families. It's coming soon. Safety and privacy tools are never behind Plus.</p>
+</div>
+<img src="/assets/hoo-wave.svg" alt="" width="120" height="130">
+</div>
+
+<div class="plans">
+<div class="plan">
+<div class="tags"><span class="tag">Free</span></div>
+<div class="price">$0 <small>forever</small></div>
+<p class="who">For every family on Whosout.</p>
+<ul>
+<li><span class="ck">✓</span><span>Post and reply to Pings</span></li>
+<li><span class="ck">✓</span><span>See who's out in your circles</span></li>
+<li><span class="ck">✓</span><span>Up to 3 circles</span></li>
+<li><span class="ck">✓</span><span>Your whole family, grandparents too</span></li>
+<li><span class="ck">✓</span><span>Every safety and privacy tool</span></li>
+</ul>
+<div class="foot"><a class="btn appstore" data-spot="plans" href="https://apps.apple.com/us/app/whosout-co/id6840172191" rel="noopener">Get the app</a></div>
+</div>
+<div class="plan plus">
+<div class="tags"><span class="tag">Whosout Plus</span><span class="tag soon">Coming soon</span></div>
+<div class="price">$5.99 <small>a month per family</small></div>
+<p class="who">Everything in Free, plus:</p>
+<ul>
+<li><span class="ck">✓</span><span>Unlimited circles</span></li>
+<li><span class="ck">✓</span><span>Recurring Pings</span></li>
+<li><span class="ck">✓</span><span>Favorite-place alerts</span></li>
+<li><span class="ck">✓</span><span>Home and Lock Screen widgets</span></li>
+</ul>
+<div class="foot"><p>Plus isn't on sale yet. Start free today, and we'll tell you in the app when Plus is ready.</p></div>
+</div>
+</div>
+
+<section>
+<h2>Side by side</h2>
+<p class="sub">What each plan includes.</p>
+<div class="tablewrap">
+<table class="cmp">
+<thead><tr><th>Feature</th><th>Free</th><th>Plus<small>Coming soon</small></th></tr></thead>
+<tbody>
+<tr><td class="grp" colspan="3">Meet up</td></tr>
+<tr><td>Post a Ping<small>Say where you're heading and when</small></td><td><span class="yes" aria-label="Included">✓</span></td><td><span class="yes" aria-label="Included">✓</span></td></tr>
+<tr><td>See who's out today<small>Pings from families in your circles</small></td><td><span class="yes" aria-label="Included">✓</span></td><td><span class="yes" aria-label="Included">✓</span></td></tr>
+<tr><td>Replies<small>On our way, Might come, We're here</small></td><td><span class="yes" aria-label="Included">✓</span></td><td><span class="yes" aria-label="Included">✓</span></td></tr>
+<tr><td>Directions and sharing<small>Share where you're going</small></td><td><span class="yes" aria-label="Included">✓</span></td><td><span class="yes" aria-label="Included">✓</span></td></tr>
+<tr><td class="grp" colspan="3">Circles and family</td></tr>
+<tr><td>Circles<small>Groups of families you trust</small></td><td><span class="val">Up to 3</span></td><td><span class="val">Unlimited</span></td></tr>
+<tr><td>Your family<small>Co-parents, grandparents and sitters</small></td><td><span class="yes" aria-label="Included">✓</span></td><td><span class="yes" aria-label="Included">✓</span></td></tr>
+<tr><td>Invite by code or QR</td><td><span class="yes" aria-label="Included">✓</span></td><td><span class="yes" aria-label="Included">✓</span></td></tr>
+<tr><td class="grp" colspan="3">Safety and privacy</td></tr>
+<tr><td>Block and report</td><td><span class="yes" aria-label="Included">✓</span></td><td><span class="yes" aria-label="Included">✓</span></td></tr>
+<tr><td>Grown-ups-only Pings</td><td><span class="yes" aria-label="Included">✓</span></td><td><span class="yes" aria-label="Included">✓</span></td></tr>
+<tr><td class="grp" colspan="3">Plus extras</td></tr>
+<tr><td>Recurring Pings<small>Saturday soccer, posted for you each week</small></td><td><span class="no" aria-label="Not included">–</span></td><td><span class="yes" aria-label="Included">✓</span></td></tr>
+<tr><td>Favorite-place alerts<small>A heads-up when a circle family heads to a place you love</small></td><td><span class="no" aria-label="Not included">–</span></td><td><span class="yes" aria-label="Included">✓</span></td></tr>
+<tr><td>Widgets<small>See who's out from your Home and Lock Screen</small></td><td><span class="no" aria-label="Not included">–</span></td><td><span class="yes" aria-label="Included">✓</span></td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section class="band">
+<div class="box sun">
+<h2>Free through your school or PTA</h2>
+<p>A school, PTA or booster club can sponsor Plus for its whole community. Sponsors get:</p>
+<ul>
+<li>Plus for every family in the school's circles</li>
+<li>A verified school badge</li>
+<li>Ready-made class circles</li>
+<li>A pickup-line QR invite kit</li>
+</ul>
+<p><a href="/pta/">See Whosout for schools</a></p>
+</div>
+<div class="box">
+<h2>Our promise</h2>
+<p>Sponsors only ever see totals, like how many families joined. Never names, kids or places.</p>
+<p>Blocking, reporting, grown-ups-only Pings and deleting your account stay free for everyone, always.</p>
+</div>
+</section>
+
+<p class="fine">Whosout Plus is coming soon and isn't on sale yet. Its features and price may change before it launches.</p>
+
+<script>
+(function(){
+var ref=new URLSearchParams(location.search).get('ref');
+if(ref)document.querySelectorAll('a.appstore').forEach(function(a){a.href+='?ct='+encodeURIComponent(ref.slice(0,40))+'&mt=8'});
+})();
+</script>
+</main>
+<footer><a href="/">Home</a><a href="/share/">Share Whosout</a><a href="/pta/">For schools &amp; PTAs</a><a href="/support/">Support</a><a href="/privacy/">Privacy Policy</a><a href="/terms/">Terms of Use</a><br>
+© 2026 Whosout LLC, a Tennessee limited liability company · <a href="mailto:support@whosout.co">support@whosout.co</a></footer>
+</body></html>
