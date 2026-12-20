@@ -451,14 +451,16 @@ function famRow(f) {
   const who = f.people.map((p) => esc(p.name) + (p.email ? ` <small style="color:var(--soft)">${esc(p.email)}</small>` : '')).join(', ');
   const tags = (f.advocate ? `<span class="tag g">🦉 Hoo Crew since ${day(f.advocateSince)}</span>` : '') + (f.plusSince ? `<span class="tag y">Plus free since ${day(f.plusSince)}</span>` : '');
   const note = f.advocateNote || f.plusNote;
-  return `<div class="item"><div style="display:flex;gap:10px;align-items:flex-start">${famFace(f)}<div><b>${esc(f.name)}${tags}</b><small>${who || 'No grown-ups'}${f.homeCity ? ' · ' + esc(f.homeCity) : ''} · joined ${day(f.created)}${note ? ` · “${esc(note)}”` : ''}</small></div></div>
+  const r = f.reach;
+  const reach = r ? `<small>${r.openedAt ? `Opened the welcome email’s link ${day(r.openedAt)}` : 'Hasn’t opened the welcome email’s link yet'} · from their links: <b>${r.visits}</b> ${r.visits === 1 ? 'visit' : 'visits'}, <b>${r.taps}</b> App Store ${r.taps === 1 ? 'tap' : 'taps'} <span style="color:var(--soft)">(tag ${esc(r.ref)})</span></small>` : '';
+  return `<div class="item"><div style="display:flex;gap:10px;align-items:flex-start">${famFace(f)}<div><b>${esc(f.name)}${tags}</b><small>${who || 'No grown-ups'}${f.homeCity ? ' · ' + esc(f.homeCity) : ''} · joined ${day(f.created)}${note ? ` · “${esc(note)}”` : ''}</small>${reach}</div></div>
   <div class="acts" style="margin:0">${f.advocate ? `<button class="btn sm ghost" data-act="famAdv" data-id="${f._id}" data-on="0" data-name="${esc(f.name)}">Remove from Hoo Crew</button>` : `<button class="btn sm" data-act="famAdv" data-id="${f._id}" data-on="1" data-name="${esc(f.name)}">Add to Hoo Crew</button>`}${f.advocate ? '' : f.plusSince ? `<button class="btn sm ghost" data-act="famPlus" data-id="${f._id}" data-on="0" data-name="${esc(f.name)}">Turn off Plus</button>` : `<button class="btn sm ghost" data-act="famPlus" data-id="${f._id}" data-on="1" data-name="${esc(f.name)}">Turn on Plus free</button>`}</div></div>`;
 }
 V.families = () => {
   const d = S.fam.data;
   if (!d) return '<div class="panel"><p class="sub">Loading…</p></div>';
   const find = `<div class="panel"><h2>Find a family</h2><p class="sub">Search by family name, a grown-up’s name, or the exact email on their account. Then add them to the Hoo Crew (advocates: Plus free, new features early, and the badge) or turn on Plus free.</p><form id="ffs"><div class="row"><input id="fsq" minlength="2" required placeholder="The Parrotts, or someone@example.com" value="${esc(S.fam.search)}"><button class="btn" style="flex:none">Search</button></div></form>${d.results ? `<div class="list" style="margin-top:10px">${d.results.length ? d.results.map(famRow).join('') : '<p class="sub">No families match.</p>'}</div>` : ''}</div>`;
-  const adv = `<div class="panel"><h2>🦉 Hoo Crew (${d.advocates.length})</h2><p class="sub">Advocates get every Plus feature free, new features before anyone else, and the Hoo Crew badge.</p><div class="list">${d.advocates.length ? d.advocates.map(famRow).join('') : '<p class="sub">Nobody yet. Find a family above to add them.</p>'}</div></div>`;
+  const adv = `<div class="panel"><h2>🦉 Hoo Crew (${d.advocates.length})</h2><p class="sub">Advocates get every Plus feature free, new features before anyone else, and the Hoo Crew badge. Each has a random link tag: visits and App Store taps from the links they share are counted against it (no names, just counts).</p><div class="list">${d.advocates.length ? d.advocates.map(famRow).join('') : '<p class="sub">Nobody yet. Find a family above to add them.</p>'}</div></div>`;
   const plus = `<div class="panel"><h2>Plus, free (${d.plus.length})</h2><p class="sub">Families you turned Plus on for who aren’t in the Hoo Crew.</p><div class="list">${d.plus.length ? d.plus.map(famRow).join('') : '<p class="sub">None.</p>'}</div></div>`;
   return find + adv + plus;
 };
@@ -588,12 +590,12 @@ document.addEventListener('click', (e) => {
     linkPlace: () => act(() => m('setPlaces', { partnerId: S.pid, placeIds: [id] }), 'Linked. Pings there now get the Claimed card.'),
     unlinkPlace: () => confirm('Unlink this place? Pings there go back to the normal card.') && act(() => m('setPlaces', { partnerId: S.pid, placeIds: [id], release: true })),
     famAdv: () => {
-      if (b.dataset.on === '1') { const note = prompt(`Add ${b.dataset.name} to the Hoo Crew? A note for yourself, like how they help (optional):`); if (note !== null) act(() => call('mutation', 'familyAdmin:setAdvocate', { token: S.token, familyId: id, on: true, note }), `${b.dataset.name} is in the Hoo Crew. Plus is on for them.`); }
+      if (b.dataset.on === '1') { const note = prompt(`Add ${b.dataset.name} to the Hoo Crew? Their grown-ups with an email get the welcome email. A note for yourself, like how they help (optional):`); if (note !== null) act(() => call('mutation', 'familyAdmin:setAdvocate', { token: S.token, familyId: id, on: true, note }), `${b.dataset.name} is in the Hoo Crew. Plus is on for them.`); }
       else if (confirm(`Remove ${b.dataset.name} from the Hoo Crew? Their badge and free Plus end right away.`)) act(() => call('mutation', 'familyAdmin:setAdvocate', { token: S.token, familyId: id, on: false }), 'Removed.');
     },
     famPlus: () => {
       if (b.dataset.on === '1') { const note = prompt(`Turn on Plus free for ${b.dataset.name}? A note for yourself (optional):`); if (note !== null) act(() => call('mutation', 'familyAdmin:setPlus', { token: S.token, familyId: id, on: true, note }), 'Plus is on.'); }
-      else if (confirm(`Turn off Plus for ${b.dataset.name}? Their family picture goes back to their letter.`)) act(() => call('mutation', 'familyAdmin:setPlus', { token: S.token, familyId: id, on: false }), 'Plus is off.');
+      else if (confirm(`Turn off Plus for ${b.dataset.name}? Their family emoji goes back to their letter.`)) act(() => call('mutation', 'familyAdmin:setPlus', { token: S.token, familyId: id, on: false }), 'Plus is off.');
     },
     logPrev: () => { if (S.log.i > 0) { S.log.i--; S.log.rows = null; render(); fetchLog(); } },
     logNext: () => { if (!S.log.done) { S.log.cursors[S.log.i + 1] = S.log.next; S.log.i++; S.log.rows = null; render(); fetchLog(); } },
