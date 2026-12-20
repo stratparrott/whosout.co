@@ -580,7 +580,7 @@ document.addEventListener('click', (e) => {
     linkPlace: () => act(() => m('setPlaces', { partnerId: S.pid, placeIds: [id] }), 'Linked. Pings there now get the Claimed card.'),
     unlinkPlace: () => confirm('Unlink this place? Pings there go back to the normal card.') && act(() => m('setPlaces', { partnerId: S.pid, placeIds: [id], release: true })),
     famAdv: () => {
-      if (b.dataset.on === '1') { const note = prompt(`Add ${b.dataset.name} to the Hoo Crew? A note for yourself, like how they help (optional):`); if (note !== null) act(() => call('mutation', 'familyAdmin:setAdvocate', { token: S.token, familyId: id, on: true, note }), `${b.dataset.name} is in the Hoo Crew. Plus is on for them.`); }
+      if (b.dataset.on === '1') { const note = prompt(`Add ${b.dataset.name} to the Hoo Crew? Their grown-ups with an email get the welcome email. A note for yourself, like how they help (optional):`); if (note !== null) act(() => call('mutation', 'familyAdmin:setAdvocate', { token: S.token, familyId: id, on: true, note }), `${b.dataset.name} is in the Hoo Crew. Plus is on for them.`); }
       else if (confirm(`Remove ${b.dataset.name} from the Hoo Crew? Their badge and free Plus end right away.`)) act(() => call('mutation', 'familyAdmin:setAdvocate', { token: S.token, familyId: id, on: false }), 'Removed.');
     },
     famPlus: () => {
