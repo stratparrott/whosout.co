@@ -587,7 +587,7 @@ document.addEventListener('click', (e) => {
     },
     famPlus: () => {
       if (b.dataset.on === '1') { const note = prompt(`Turn on Plus free for ${b.dataset.name}? A note for yourself (optional):`); if (note !== null) act(() => call('mutation', 'familyAdmin:setPlus', { token: S.token, familyId: id, on: true, note }), 'Plus is on.'); }
-      else if (confirm(`Turn off Plus for ${b.dataset.name}? Their family picture goes back to their letter.`)) act(() => call('mutation', 'familyAdmin:setPlus', { token: S.token, familyId: id, on: false }), 'Plus is off.');
+      else if (confirm(`Turn off Plus for ${b.dataset.name}? Their family emoji goes back to their letter.`)) act(() => call('mutation', 'familyAdmin:setPlus', { token: S.token, familyId: id, on: false }), 'Plus is off.');
     },
     logPrev: () => { if (S.log.i > 0) { S.log.i--; S.log.rows = null; render(); fetchLog(); } },
     logNext: () => { if (!S.log.done) { S.log.cursors[S.log.i + 1] = S.log.next; S.log.i++; S.log.rows = null; render(); fetchLog(); } },
