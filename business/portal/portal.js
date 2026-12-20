@@ -188,7 +188,7 @@ const V = {
     <label>Tags (up to 3, shown as pills)</label><div class="row">${[0, 1, 2].map((i) => `<input id="tg${i}" maxlength="18" value="${esc(p.tags[i] || '')}" aria-label="Tag ${i + 1}">`).join('')}</div>
     <label>Hours</label><div style="overflow-x:auto"><table class="hours"><tbody>${week.map((h, i) => `<tr><td style="width:3.5em"><b>${DAYS[i]}</b></td><td><input type="time" id="o${i}" value="${h ? h.open : '09:00'}" ${h ? '' : 'disabled'} aria-label="${DAYS[i]} open"></td><td><input type="time" id="x${i}" value="${h ? h.close : '17:00'}" ${h ? '' : 'disabled'} aria-label="${DAYS[i]} close"></td><td style="white-space:nowrap"><label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:700"><input type="checkbox" id="cl${i}" ${h ? '' : 'checked'}>Closed</label></td></tr>`).join('')}</tbody></table></div>
     <div class="acts"><button class="btn">Save listing</button></div></form></div>
-    ${S.d.me.role === 'admin' ? `<div class="panel"><h3>Linked places</h3><p class="sub">Only Whosout sees these controls. Pings at linked places get the Claimed card.</p><div class="list">${S.d.places.length ? S.d.places.map((x) => `<div class="item"><div>${esc(x.name)} <small style="color:var(--soft)">${esc(x.area)}</small></div><button class="btn sm ghost" data-act="unlinkPlace" data-id="${x._id}">Unlink</button></div>`).join('') : '<p class="sub">None yet.</p>'}</div>
+    ${S.d.me.role === 'admin' ? `<div class="panel adm"><h3>Linked places</h3><p class="sub">Only Whosout sees these controls. Pings at linked places get the Claimed card.</p><div class="list">${S.d.places.length ? S.d.places.map((x) => `<div class="item"><div>${esc(x.name)} <small style="color:var(--soft)">${esc(x.area)}</small></div><button class="btn sm ghost" data-act="unlinkPlace" data-id="${x._id}">Unlink</button></div>`).join('') : '<p class="sub">None yet.</p>'}</div>
     <form id="fbp"><label>Add a place families can pick</label><p class="sub" style="margin:0 0 6px">Creates a public place named ${esc(S.d.partner.name)} that everyone finds in search, already linked here.</p><div class="row"><div>${catSelect('bpc')}</div><div><input id="bpa" maxlength="60" aria-label="City" value="${esc(cityOf(S.d.partner.address))}"></div><button class="btn ghost" style="flex:none">Add place</button></div></form>
     <label for="ps">Link more saved places</label><div class="row"><input id="ps" placeholder="Search by name" value="${esc(S.d.partner.name)}"><button type="button" class="btn ghost" style="flex:none" data-act="searchPlaces" data-mode="link">Search</button></div><div id="pres" class="list" style="margin-top:8px"></div></div>`
     : S.d.places.length ? `<div class="panel"><h3>Linked places</h3><p class="sub">Pings at these saved places get your card.</p><ul style="margin:0;padding-left:1.2em">${S.d.places.map((x) => `<li>${esc(x.name)} <small style="color:var(--soft)">${esc(x.area)}</small></li>`).join('')}</ul></div>` : ''}`;
@@ -495,6 +495,9 @@ async function fetchLog() {
 
 function render() {
   const signed = !!S.me;
+  // Whosout admins (PARTNER_ADMIN_EMAILS) see "Admin" in the header, not "for Business".
+  $('hsub').textContent = S.me?.isAdmin ? 'Admin' : 'for Business';
+  document.title = S.me?.isAdmin ? 'Whosout Admin' : 'Whosout for businesses: sign in';
   $('signin').classList.toggle('hide', signed);
   $('who').classList.toggle('hide', !signed);
   const needsTerms = signed && !S.me.termsAccepted;
@@ -511,18 +514,23 @@ function render() {
   if (nothing) return;
   $('whoami').textContent = S.me.email;
   const opts = S.me.partners.filter((p) => p.role !== 'admin' || S.me.isAdmin);
-  $('pick').innerHTML = (S.me.isAdmin ? '<option value="">Whosout admin</option>' : '') + opts.map((p) => `<option value="${p._id}" ${p._id === S.pid ? 'selected' : ''}>${esc(p.name)}${p.role !== 'admin' ? '' : ' (as Whosout)'}</option>`).join('');
+  $('pick').innerHTML = (S.me.isAdmin ? '<option value="">Super admin: all businesses</option>' : '') + opts.map((p) => `<option value="${p._id}" ${p._id === S.pid ? 'selected' : ''}>${esc(p.name)}${p.role !== 'admin' ? '' : ' (as Whosout)'}</option>`).join('');
   $('pick').classList.toggle('hide', opts.length < 2 && !S.me.isAdmin);
   const tabs = S.pid ? TABS_MEMBER.filter(([k]) => k !== 'billing' || isOwner()) : TABS_ADMIN;
   if (!tabs.some((t) => t[0] === S.tab)) S.tab = tabs[0][0];
   const queueN = S.admin?.queue.length || 0;
-  $('tabs').innerHTML = tabs.map(([k, l]) => `<button class="${S.tab === k ? 'on' : ''}" data-tab="${k}">${l}${k === 'queue' && queueN ? `<span class="badge">${queueN}</span>` : ''}${k === 'claims' && S.admin?.claims.length ? `<span class="badge">${S.admin.claims.length}</span>` : ''}${k === 'brand' && S.d?.pending.length ? '<span class="badge">Waiting</span>' : ''}${k === 'billing' && S.bill && S.bill.enabled && S.bill.verified && !S.bill.free && !S.bill.account?.live ? '<span class="badge">Set up</span>' : ''}</button>`).join('');
+  $('tabs').classList.toggle('am', !S.pid);
+  $('main').classList.toggle('am', !S.pid);
+  $('tabs').innerHTML = (S.pid ? '' : '<div class="lab">Super admin</div>') + tabs.map(([k, l]) => `<button class="${S.tab === k ? 'on' : ''}" data-tab="${k}">${l}${k === 'queue' && queueN ? `<span class="badge">${queueN}</span>` : ''}${k === 'claims' && S.admin?.claims.length ? `<span class="badge">${S.admin.claims.length}</span>` : ''}${k === 'brand' && S.d?.pending.length ? '<span class="badge">Waiting</span>' : ''}${k === 'billing' && S.bill && S.bill.enabled && S.bill.verified && !S.bill.free && !S.bill.account?.live ? '<span class="badge">Set up</span>' : ''}</button>`).join('');
   const nameAsk = S.pid && S.d?.me.role !== 'admin' && !S.me.name ? `<div class="panel"><form id="fy"><label for="yn">Your name, so your team knows who changed what</label><div class="row"><input id="yn" maxlength="40" required placeholder="First and last name"><button class="btn" style="flex:none">Save</button></div></form></div>` : '';
   if ((S.pid && !S.d) || (!S.pid && !S.admin)) { $('main').innerHTML = '<div class="panel"><p class="sub">Loading…</p></div>'; return; }
   const p0 = S.pid && S.d?.partner;
-  const pend = p0 && p0.pendingApproval ? `<div class="panel pend"><h3>Waiting for verification</h3><p class="sub" style="margin-bottom:0">${S.d.me.role === 'admin' ? 'Signed up on whosout.co/business. Check it’s really them, link its places, then verify it on the Businesses tab. They can’t pay until you do.' : `Thanks for signing up! We’ll check ${esc(p0.name)} is really yours, usually with a quick call, then turn on your card. Families don’t see your listing until then, so set it up now. Nothing is charged until you’re verified${isOwner() ? ', then you pick your plan under Billing' : ''}.`}</p></div>` : '';
-  const off = p0 && p0.listing === 'unpaid' ? `<div class="panel pend"><h3>Your Claimed card is off</h3><p class="sub" style="margin-bottom:0">${S.d.me.role === 'admin' ? 'Not paying and not on free, so its places show the standard Ping card. Use Turn on free on the Businesses tab to skip payment.' : `Families see the standard Ping card at ${esc(p0.name)} until a plan is active${isOwner() ? '. Pick one under Billing to turn your card on' : '. An owner can pick one under Billing'}. You can keep setting up your listing in the meantime.`}</p></div>` : '';
-  $('main').innerHTML = (S.flash || '') + pend + off + nameAsk + V[S.tab]();
+  const asAdmin = S.pid && S.d?.me.role === 'admin';
+  const pend = p0 && p0.pendingApproval ? `<div class="panel ${asAdmin ? 'adm' : 'pend'}"><h3>Waiting for verification</h3><p class="sub" style="margin-bottom:0">${S.d.me.role === 'admin' ? 'Signed up on whosout.co/business. Check it’s really them, link its places, then verify it on the Businesses tab. They can’t pay until you do.' : `Thanks for signing up! We’ll check ${esc(p0.name)} is really yours, usually with a quick call, then turn on your card. Families don’t see your listing until then, so set it up now. Nothing is charged until you’re verified${isOwner() ? ', then you pick your plan under Billing' : ''}.`}</p></div>` : '';
+  const off = p0 && p0.listing === 'unpaid' ? `<div class="panel ${asAdmin ? 'adm' : 'pend'}"><h3>Your Claimed card is off</h3><p class="sub" style="margin-bottom:0">${S.d.me.role === 'admin' ? 'Not paying and not on free, so its places show the standard Ping card. Use Turn on free on the Businesses tab to skip payment.' : `Families see the standard Ping card at ${esc(p0.name)} until a plan is active${isOwner() ? '. Pick one under Billing to turn your card on' : '. An owner can pick one under Billing'}. You can keep setting up your listing in the meantime.`}</p></div>` : '';
+  // A Whosout admin looking at one business: say so, since most of the page is what the business sees.
+  const viewing = asAdmin ? `<div class="note" style="margin:0 0 16px;background:light-dark(#EEEFFB,#25253a)"><span class="tag a" style="margin:0 6px 0 0">Super admin</span>You’re viewing ${esc(p0.name)} as Whosout. Panels marked <b>Super admin only</b> are just for you; the rest is what the business sees.</div>` : '';
+  $('main').innerHTML = (S.flash || '') + viewing + pend + off + nameAsk + V[S.tab]();
   S.flash = '';
   $('aside').classList.toggle('hide', !S.pid);
   if (S.pid) {
