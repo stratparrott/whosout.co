@@ -10,7 +10,14 @@
 <link rel="icon" href="/assets/favicon.png"><link rel="apple-touch-icon" href="/assets/icon.png">
 <link rel="stylesheet" href="/assets/site.css?v=10">
 <script src="/assets/track.js?v=2" defer></script>
-<script src="/assets/share-cards.js?v=1" defer></script>
+<script>
+/* Hoo Crew: a link from the welcome email carries the family's random tag (ref=hc-xxxxxx-e).
+   Remember it on this phone and put hc-xxxxxx into the texts and pictures they share,
+   so visits and App Store taps from their shares count for them. Nothing else is stored. */
+(function(){try{var r=(new URLSearchParams(location.search).get('ref')||'').toLowerCase(),m=/^(hc-[a-z2-9]{6})(-e)?$/.exec(r);
+if(m)localStorage.setItem('whosout-hc',m[1]);var k=localStorage.getItem('whosout-hc');if(k&&/^hc-[a-z2-9]{6}$/.test(k))window.WHOSOUT_REF=k}catch(e){}})();
+</script>
+<script src="/assets/share-cards.js?v=2" defer></script>
 </head><body>
 <header class="bar"><a class="brand" href="/"><img src="/assets/hoo.svg" alt="">Whosout</a>
 <nav><a class="hide-xs" href="/support/">Support</a><a class="nav-cta" href="/#join">Get the app</a></nav></header>
@@ -71,6 +78,8 @@ Android: whosout.co/?ref=share#notify</p>
 © 2026 Whosout LLC, a Tennessee limited liability company · <a href="mailto:support@whosout.co">support@whosout.co</a></footer>
 <script>
 (function(){
+// Hoo Crew families share links with their own tag (set in the head).
+if(window.WHOSOUT_REF)document.querySelectorAll('.msg').forEach(function(p){p.textContent=p.textContent.replace(/ref=share\b/g,'ref='+window.WHOSOUT_REF)});
 // Copy and Share for each text. Falls back to selecting the text if the clipboard is blocked.
 function txt(b){return b.dataset.text||document.getElementById(b.dataset.for).textContent}
 function flash(b,s){var o=b.textContent;b.textContent=s;b.classList.add('ok');setTimeout(function(){b.textContent=o;b.classList.remove('ok')},1800)}
