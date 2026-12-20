@@ -129,9 +129,15 @@ aside p{font-size:13px;color:var(--soft);text-align:center;margin:8px 0 0}
 .stats.three{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:700px){.stats,.stats.four,.stats.three{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .pend{background:light-dark(#fff3cf,#3a3015);border:2px solid #FFC640}
+/* Super admin only (Whosout admins): a cool lilac panel with a label, so it never looks like something the business sees */
+.adm,main.am .panel{background:light-dark(#EEEFFB,#25253a);border-color:light-dark(#C9CCEF,#44466e)}
+.adm::before,main.am .panel::before{content:"Super admin only";display:inline-block;font:900 11.5px/1 Nunito,sans-serif;letter-spacing:.4px;text-transform:uppercase;background:#4D55A6;color:#fff;border-radius:20px;padding:5px 10px;margin:0 0 10px}
+.tag.a{background:#4D55A6;color:#fff}
+nav.tabs.am button{background:light-dark(#EEEFFB,#25253a)}nav.tabs.am button.on{border-color:#4D55A6}
+nav.tabs .lab{font:900 11.5px/1 Nunito,sans-serif;letter-spacing:.4px;text-transform:uppercase;color:light-dark(#4D55A6,#aab0ee);padding:4px 12px 2px}
 a{color:var(--g)}
 </style></head><body>
-<header><h1><a href="../" style="color:inherit;text-decoration:none" aria-label="Whosout for Business"><img src="/assets/hoo.svg" alt="">Whosout<small aria-hidden="true">for Business</small></a></h1>
+<header><h1><a href="../" style="color:inherit;text-decoration:none" aria-label="Whosout for Business"><img src="/assets/hoo.svg" alt="">Whosout<small aria-hidden="true" id="hsub">for Business</small></a></h1>
 <div class="who hide" id="who"><select id="pick" aria-label="Place"></select><span id="whoami"></span><button class="btn sm ghost" id="out">Sign out</button></div></header>
 
 <div class="signin hide" id="signin"><div class="panel"><h2>Business sign-in</h2><p class="sub" id="signinSub">We email you a 6-digit code. No password to remember.</p>
@@ -150,5 +156,5 @@ a{color:var(--g)}
 <div class="wrap hide" id="app"><nav class="tabs" id="tabs"></nav><main id="main"></main>
 <aside id="aside"><div class="phone"><div class="screen"><div class="bar"><span>9:41</span><span>Whosout</span></div><div class="vt" id="vt"></div><div id="card"></div></div></div><p id="asideNote">How a family’s Ping at your place looks in the app. Brand changes show here once approved.</p></aside></div>
 <p style="text-align:center;font-size:13px;color:var(--soft);margin:0 0 30px"><a href="../terms/" style="color:inherit">Listing terms</a> · <a href="/privacy/" style="color:inherit">Privacy</a></p>
-<script src="portal.js?v=21"></script>
+<script src="portal.js?v=23"></script>
 </body></html>
