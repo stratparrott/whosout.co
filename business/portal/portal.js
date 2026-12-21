@@ -220,8 +220,10 @@ const V = {
     const ev = [...S.d.events].sort((a, b) => a.startsAt - b.startsAt);
     const today = ymd(new Date());
     const ed = S.editEv && ev.find((e) => e._id === S.editEv); // the event being edited, if any
-    return `<div class="panel"><h2>Events</h2><p class="sub">Published events go live right away. In the app, the feed card shows how many are coming up, and the place details list them.</p>
-    <div class="list">${ev.length ? ev.map((e) => `<div class="item"><div><b>${esc(e.title)}${e.published ? '<span class="tag g">Published</span>' : '<span class="tag">Draft</span>'}${ymd(new Date(e.startsAt)) === today ? '<span class="tag y">Today</span>' : ''}</b><small>${esc(dayLabel(e.startsAt))}, ${t12(hm(new Date(e.startsAt)))} to ${t12(hm(new Date(e.endsAt)))}${e.note ? ' · ' + esc(e.note) : ''}</small>${e.link ? `<small style="display:block;min-width:0"><a class="ell" href="${esc(e.link)}" target="_blank" rel="noopener noreferrer" title="${esc(e.link)}">${esc(e.link.replace(/^https:\/\//, ''))} ↗</a></small>` : ''}</div><div class="acts" style="margin:0"><button class="btn sm ghost" data-act="editEvent" data-id="${e._id}">Edit</button><button class="btn sm ghost" data-act="togglePub" data-id="${e._id}" data-pub="${e.published ? 0 : 1}">${e.published ? 'Unpublish' : 'Publish'}</button><button class="btn sm ghost" data-act="delEvent" data-id="${e._id}">Delete</button></div></div>`).join('') : '<p class="sub">No upcoming events.</p>'}</div></div>
+    const drafts = ev.filter((e) => !e.published).length;
+    return importPanel() + `<div class="panel"><h2>Events</h2><p class="sub">Published events go live right away. In the app, the feed card shows how many are coming up, and the place details list them.</p>
+    ${drafts > 1 ? `<div class="acts" style="margin:0 0 10px"><button class="btn sm" data-act="pubDrafts">Publish all ${drafts} drafts</button></div>` : ''}
+    <div class="list">${ev.length ? ev.map((e) => `<div class="item"><div><b>${esc(e.title)}${e.published ? '<span class="tag g">Published</span>' : '<span class="tag">Draft</span>'}${ymd(new Date(e.startsAt)) === today ? '<span class="tag y">Today</span>' : ''}${e.imported ? `<span class="tag" title="${e.edited ? 'You edited it here, so daily checks leave it alone' : 'From your website. Daily checks keep it up to date'}">${e.edited ? 'Imported, edited' : 'Imported'}</span>` : ''}</b><small>${esc(dayLabel(e.startsAt))}, ${t12(hm(new Date(e.startsAt)))} to ${t12(hm(new Date(e.endsAt)))}${e.note ? ' · ' + esc(e.note) : ''}</small>${e.link ? `<small style="display:block;min-width:0"><a class="ell" href="${esc(e.link)}" target="_blank" rel="noopener noreferrer" title="${esc(e.link)}">${esc(e.link.replace(/^https:\/\//, ''))} ↗</a></small>` : ''}</div><div class="acts" style="margin:0"><button class="btn sm ghost" data-act="editEvent" data-id="${e._id}">Edit</button><button class="btn sm ghost" data-act="togglePub" data-id="${e._id}" data-pub="${e.published ? 0 : 1}">${e.published ? 'Unpublish' : 'Publish'}</button><button class="btn sm ghost" data-act="delEvent" data-id="${e._id}">Delete</button></div></div>`).join('') : '<p class="sub">No upcoming events.</p>'}</div></div>
     <div class="panel" id="evForm"><h3>${ed ? `Edit “${esc(ed.title)}”` : 'Add an event'}</h3><form id="fe"><label for="et">Title</label><input id="et" required maxlength="50" placeholder="Pajama movie morning" value="${esc(ed ? ed.title : '')}"><div class="row"><div><label for="ed">Date</label><input type="date" id="ed" value="${ed ? ymd(ed.startsAt) : today}" min="${ed && ymd(ed.startsAt) < today ? ymd(ed.startsAt) : today}" required></div><div><label for="es">Starts</label><input type="time" id="es" value="${ed ? hm(ed.startsAt) : '10:00'}" required></div><div><label for="ee">Ends</label><input type="time" id="ee" value="${ed ? hm(ed.endsAt) : '11:00'}" required></div></div><p class="sub" style="margin:4px 0 0">Times are ${esc(tzName())} time. Change it under Listing.</p><label for="en">One line for families (optional)</label><input id="en" maxlength="80" value="${esc(ed && ed.note ? ed.note : '')}"><label for="el">Link (optional)</label><input id="el" type="url" inputmode="url" maxlength="300" placeholder="https://yourplace.com/events/story-time" value="${esc(ed && ed.link ? ed.link : '')}"><p class="sub" style="margin:4px 0 0">Tickets, sign-up or details. In the app, the whole event card opens it.</p><div class="acts">${ed ? `<button class="btn">Save changes</button><button type="button" class="btn ghost" data-act="cancelEdit">Cancel</button>` : '<button class="btn" name="pub" value="1">Publish</button><button class="btn ghost" name="pub" value="0">Save as draft</button>'}</div>${ed && ed.published ? '<p class="sub" style="margin:6px 0 0">This event is published, so changes show in the app as soon as you save.</p>' : ''}</form></div>`;
   },
   team() {
@@ -251,7 +253,9 @@ const V = {
   },
   claims() {
     const cs = S.admin.claims;
-    return `<div class="panel"><h2>Claim requests</h2><p class="sub">Older claim requests, and signups that haven’t entered their emailed code yet (they become a business the moment they do). Check each one is really them (a call, or mail from the business’s own domain) before you set it up. Nothing is created until you do.</p><div class="list">${cs.length ? cs.map((c) => `<div class="item"><div><b>${esc(c.business)}${c.signup ? '<span class="tag y">Signup, email not confirmed yet</span>' : ''}</b><small>${esc(c.address)}${c.website ? ' · ' + esc(c.website) : ''}</small><small>${esc(c.name)}, ${esc(c.role)} · <a href="mailto:${esc(c.email)}">${esc(c.email)}</a>${c.phone ? ' · ' + esc(c.phone) : ''} · ${esc(when(c.at))}</small>${c.note ? `<small>“${esc(c.note)}”</small>` : ''}</div><div class="acts" style="margin:0"><button class="btn sm" data-act="setupClaim" data-id="${c._id}">Set up this business</button><button class="btn sm warn" data-act="declineClaim" data-id="${c._id}">Decline</button></div></div>`).join('') : '<div class="note ok">No open requests.</div>'}</div></div>`;
+    const ir = S.admin.integrationRequests || [];
+    const reqs = ir.length ? `<div class="panel"><h2>Integration requests</h2><p class="sub">Businesses whose events page we couldn’t read. Add rules for the site in the app’s event import (convex/lib/eventImport.ts), tell them, then mark it done.</p><div class="list">${ir.map((r) => `<div class="item"><div style="min-width:0"><b>${esc(r.partner || 'A business')}</b><small class="ell" style="display:block"><a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(shortUrl(r.url))} ↗</a></small><small style="display:block">${esc(r.by)} · ${esc(when(r.at))}</small>${r.note ? `<small style="display:block">“${esc(r.note)}”</small>` : ''}</div><div class="acts" style="margin:0"><button class="btn sm" data-act="closeReq" data-id="${r._id}">Done</button></div></div>`).join('')}</div></div>` : '';
+    return reqs + `<div class="panel"><h2>Claim requests</h2><p class="sub">Older claim requests, and signups that haven’t entered their emailed code yet (they become a business the moment they do). Check each one is really them (a call, or mail from the business’s own domain) before you set it up. Nothing is created until you do.</p><div class="list">${cs.length ? cs.map((c) => `<div class="item"><div><b>${esc(c.business)}${c.signup ? '<span class="tag y">Signup, email not confirmed yet</span>' : ''}</b><small>${esc(c.address)}${c.website ? ' · ' + esc(c.website) : ''}</small><small>${esc(c.name)}, ${esc(c.role)} · <a href="mailto:${esc(c.email)}">${esc(c.email)}</a>${c.phone ? ' · ' + esc(c.phone) : ''} · ${esc(when(c.at))}</small>${c.note ? `<small>“${esc(c.note)}”</small>` : ''}</div><div class="acts" style="margin:0"><button class="btn sm" data-act="setupClaim" data-id="${c._id}">Set up this business</button><button class="btn sm warn" data-act="declineClaim" data-id="${c._id}">Decline</button></div></div>`).join('') : '<div class="note ok">No open requests.</div>'}</div></div>`;
   },
   partners() {
     const c = S.add.claim;
@@ -465,6 +469,24 @@ V.families = () => {
   return find + adv + plus;
 };
 
+// ---------- Importing events from a link (convex/eventLinks.ts) ----------
+const ago = (ms) => { const m = Math.round((Date.now() - ms) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} hr ago` : when(ms); };
+const shortUrl = (u) => u.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '');
+function importPanel() {
+  const links = S.d.eventLinks || [];
+  const fail = S.impFail;
+  const rows = links.map((l) => `<div class="item"><div style="min-width:0"><b class="ell" style="display:block">${esc(shortUrl(l.url))}</b><small>${l.kind ? esc(l.kind) + ' · ' : ''}${l.lastCheckedAt ? `Checked ${esc(ago(l.lastCheckedAt))}` : 'Not checked yet'}${l.lastFound != null ? ` · ${l.lastFound} upcoming ${l.lastFound === 1 ? 'event' : 'events'}` : ''} · New events ${l.autoPublish ? 'go live at once' : 'arrive as drafts'}</small>${l.lastError ? `<small style="display:block;color:#B3261E">${esc(l.lastError)}</small>` : ''}</div><div class="acts" style="margin:0"><button class="btn sm" data-act="checkLink" data-id="${l._id}">Check now</button><button class="btn sm ghost" data-act="autoPub" data-id="${l._id}" data-on="${l.autoPublish ? 0 : 1}">${l.autoPublish ? 'Use drafts' : 'Publish automatically'}</button><button class="btn sm ghost" data-act="removeLink" data-id="${l._id}">Remove</button></div></div>`).join('');
+  const form = links.length >= 5 ? '' : `<form id="fimp"><label for="lu">${links.length ? 'Add another link' : 'Your events page or calendar link'}</label><div class="row"><input id="lu" type="url" inputmode="url" maxlength="500" required placeholder="https://yourplace.com/events" value="${esc(fail ? fail.url : '')}"><button class="btn" style="flex:none" id="impBtn">Import events</button></div>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" id="lap" style="width:auto">Publish new events right away</label><p class="sub" style="margin:4px 0 0">Leave this off to get new events as drafts you check and publish.</p></form>`;
+  const req = fail ? `<div class="note err" style="margin-top:12px"><b>${esc(fail.message)}</b><br>We can read calendar feeds (iCal or Google Calendar links) and pages with built-in event data, which most Squarespace, Wix and Eventbrite pages have. If your site isn’t one of those, ask us and we’ll add it.</div>
+    <form id="fir"><label for="irn">Anything we should know? (optional)</label><input id="irn" maxlength="500" placeholder="Our booking system is…"><div class="acts"><button class="btn">Request an integration</button><button type="button" class="btn ghost" data-act="impClear">Never mind</button></div></form>` : '';
+  return `<div class="panel"><h2>Import from your website</h2><p class="sub">Paste the page where your events are listed, or a calendar link. We bring your upcoming events in now and check for new ones every morning, or press Check now any time. If you edit an imported event here, your changes stick.</p>${rows ? `<div class="list">${rows}</div>` : ''}${form}${req}</div>`;
+}
+const importDone = (r, verb) => {
+  const parts = [r.added && `${r.added} new`, r.updated && `${r.updated} changed`, r.removed && `${r.removed} removed`].filter(Boolean);
+  return parts.length ? `${verb}: ${parts.join(', ')}.` : `${verb}: everything is up to date (${r.found} upcoming).`;
+};
+
 const TABS_MEMBER = [['listing', 'Listing'], ['brand', 'Brand'], ['events', 'Events'], ['team', 'Team'], ['billing', 'Billing'], ['analytics', 'Analytics'], ['activity', 'Activity']];
 const TABS_ADMIN = [['queue', 'Approvals'], ['claims', 'Claim requests'], ['partners', 'Businesses'], ['families', 'Families'], ['analytics', 'Analytics'], ['activity', 'All activity']];
 
@@ -577,6 +599,12 @@ document.addEventListener('click', (e) => {
     editEvent: () => { S.editEv = id; render(); $('evForm').scrollIntoView({ block: 'start' }); $('et').focus(); },
     cancelEdit: () => { S.editEv = null; render(); },
     delEvent: async () => (await woConfirm({ title: 'Delete this event?', body: 'Families won’t see it anymore.', ok: 'Delete', cancel: 'Keep it' })) && act(() => m('deleteEvent', { eventId: id })),
+    pubDrafts: async () => (await woConfirm({ title: 'Publish every draft?', body: 'They show in the app right away.', ok: 'Publish', cancel: 'Not yet' })) && act(async () => { const n = await m('eventLinks:publishDrafts', { partnerId: S.pid }); flash(`Published ${n} ${n === 1 ? 'event' : 'events'}.`, true); }),
+    checkLink: async () => { b.disabled = true; b.textContent = 'Checking…'; try { const r = await ac('eventLinks:checkNow', { linkId: id }); await refresh(); flash(importDone(r, 'Checked'), true); } catch (x) { await refresh().catch(() => {}); flash(x.message); } },
+    autoPub: () => act(() => m('eventLinks:setAutoPublish', { linkId: id, autoPublish: b.dataset.on === '1' }), b.dataset.on === '1' ? 'New events from this link will go live at once.' : 'New events from this link will arrive as drafts.'),
+    removeLink: async () => (await woConfirm({ title: 'Stop importing from this link?', body: 'Its drafts are deleted. Published events stay.', ok: 'Stop importing', cancel: 'Keep it' })) && act(() => m('eventLinks:removeLink', { linkId: id }), 'Removed.'),
+    impClear: () => { S.impFail = null; render(); },
+    closeReq: () => act(() => m('eventLinks:closeIntegrationRequest', { requestId: id }), 'Marked done.'),
     remove: async () => (await woConfirm(b.dataset.self === '1' ? { title: 'Leave this team?', body: 'You’ll lose access right away.', ok: 'Leave', cancel: 'Stay' } : { title: 'Remove this person?', body: 'Their access ends right away.', ok: 'Remove', cancel: 'Keep them' })) && act(() => m('removeMember', { memberId: id })).then(() => b.dataset.self === '1' && load()),
     resend: () => act(() => m('resendInvite', { inviteId: id }), 'Sent a new link. The old one no longer works.'),
     cancelInv: () => act(() => m('cancelInvite', { inviteId: id })),
@@ -711,6 +739,22 @@ document.addEventListener('submit', async (e) => {
     }
     const published = e.submitter?.value === '1';
     act(() => m('addEvent', { partnerId: S.pid, title: $('et').value, note: $('en').value, link: $('el').value, startsAt, endsAt, published }), published ? 'Published. It’s in the app now.' : 'Saved as a draft.');
+    return;
+  }
+  if (f.id === 'fimp') {
+    const url = $('lu').value, autoPublish = $('lap').checked, btn = $('impBtn');
+    btn.disabled = true; btn.textContent = 'Reading…';
+    try {
+      const r = await ac('eventLinks:addLink', { partnerId: S.pid, url, autoPublish });
+      S.impFail = r.ok ? null : { url, message: r.message };
+      await refresh();
+      if (r.ok) flash(r.added ? `Imported ${r.added} upcoming ${r.added === 1 ? 'event' : 'events'}${autoPublish ? '. They’re in the app now.' : ' as drafts. Check them below, then publish.'}` : `Saved. No upcoming events on that page right now; we’ll check every morning.`, true);
+    } catch (x) { btn.disabled = false; btn.textContent = 'Import events'; flash(x.message); }
+    return;
+  }
+  if (f.id === 'fir') {
+    const url = S.impFail.url;
+    act(async () => { await m('eventLinks:requestIntegration', { partnerId: S.pid, url, note: $('irn').value }); S.impFail = null; }, 'Sent. We’ll email you when we can read your events, and you can add the link then.');
     return;
   }
   if (f.id === 'fi') { act(() => m('invite', { partnerId: S.pid, email: $('ie').value, role: $('ir').value }), 'Invite sent. It works once and expires in 7 days.'); return; }
