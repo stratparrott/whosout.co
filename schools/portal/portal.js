@@ -262,6 +262,11 @@ async function act(fn, okText) {
   } catch (e) { flash(e.message); }
 }
 
+// "The Wunderlichs" reads as "the Wunderlichs" inside a sentence.
+const the = (n) => n.replace(/^The /, 'the ');
+
+const NEW_CODE = { title: 'Make a new class code?', body: 'The old one stops working right away, flyers too. Families already in stay.', ok: 'Make new code', cancel: 'Keep this code', tone: 'primary' };
+
 // ---------- Events ----------
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button');
@@ -272,22 +277,22 @@ document.addEventListener('click', (e) => {
   const id = b.dataset.id;
   const cls = () => S.d.classes.find((c) => c._id === id);
   const A = {
-    rmHost: () => confirm('Remove this room parent? They can’t let families in anymore.') && act(() => m('removeHost', { hostId: id })),
+    rmHost: async () => (await woConfirm({ title: 'Remove this room parent?', body: 'They can’t let families in anymore.', ok: 'Remove', cancel: 'Keep them' })) && act(() => m('removeHost', { hostId: id })),
     resend: () => act(() => m('resendInvite', { inviteId: id }), 'Sent a new link. The old one no longer works.'),
     cancelInv: () => act(() => m('cancelInvite', { inviteId: id })),
-    rename: () => { const n = prompt('New name for this class', cls().name); if (n && n.trim()) act(() => m('renameClass', { circleId: id, name: n })); },
-    newCode: () => confirm('Make a new code? The old one stops working right away (flyers too). Families already in stay.') && act(() => m('newClassCode', { circleId: id }), 'New code made.'),
-    removeClass: () => confirm(`Remove ${cls().name}? Its circle goes away for every family in it. This can’t be undone.`) && act(() => m('removeClass', { circleId: id }), 'Removed.'),
+    rename: async () => { const n = await woAsk({ title: 'Rename this class', body: 'Every family in it sees the new name.', value: cls().name, ok: 'Rename' }); if (n && n.trim()) act(() => m('renameClass', { circleId: id, name: n })); },
+    newCode: async () => (await woConfirm(NEW_CODE)) && act(() => m('newClassCode', { circleId: id }), 'New code made.'),
+    removeClass: async () => (await woConfirm({ title: `Remove ${cls().name}?`, body: 'Its circle goes away for every family in it. This can’t be undone.', ok: 'Remove class', cancel: 'Keep it' })) && act(() => m('removeClass', { circleId: id }), 'Removed.'),
     flyer: () => printFlyers([cls()], S.d.org.school),
     flyerAll: () => printFlyers(S.d.classes, S.d.org.school),
-    rmMember: () => confirm(b.dataset.self === '1' ? 'Leave this team? You’ll lose access right away.' : 'Remove this person? Their access ends right away.') && act(() => m('removeMember', { memberId: id })).then(() => b.dataset.self === '1' && load()),
+    rmMember: async () => (await woConfirm(b.dataset.self === '1' ? { title: 'Leave this team?', body: 'You’ll lose access right away.', ok: 'Leave', cancel: 'Stay' } : { title: 'Remove this person?', body: 'Their access ends right away.', ok: 'Remove', cancel: 'Keep them' })) && act(() => m('removeMember', { memberId: id })).then(() => b.dataset.self === '1' && load()),
     approve: () => act(() => m('approve', { requestId: id }), 'Let in. They’ll get a notification.'),
-    decline: () => confirm('Decline this family? They can ask again with the code.') && act(() => m('decline', { requestId: id }), 'Declined.'),
-    rmFamily: () => confirm(`Take ${b.dataset.name} out of the class? They could ask again with the code, so make a new code if needed.`) && act(() => m('removeFamily', { circleId: S.host.circle._id, familyId: id }), 'Removed.'),
+    decline: async () => (await woConfirm({ title: 'Decline this family?', body: 'They can ask again with the code.', ok: 'Decline', cancel: 'Not now' })) && act(() => m('decline', { requestId: id }), 'Declined.'),
+    rmFamily: async () => (await woConfirm({ title: `Take ${the(b.dataset.name)} out of the class?`, body: 'They could ask again with the code, so make a new one if you need to.', ok: 'Take out', cancel: 'Keep them' })) && act(() => m('removeFamily', { circleId: S.host.circle._id, familyId: id }), 'Removed.'),
     hostFlyer: () => printFlyers([{ name: S.host.circle.name, code: S.host.circle.code }], S.host.org ? S.host.org.school : ''),
-    hostNewCode: () => confirm('Make a new code? The old one stops working right away (flyers too). Families already in stay.') && act(() => m('newClassCode', { circleId: S.host.circle._id }), 'New code made.'),
-    stepDown: () => confirm('Step down as room parent? You won’t see this class here anymore.') && act(async () => { await m('removeHost', { hostId: id }); S.view = null; await load(); }),
-    verify: () => confirm(`Verify ${b.dataset.name}? Its class codes start working and the owners are emailed.`) && act(() => m('verifyOrg', { orgId: id }), 'Verified.'),
+    hostNewCode: async () => (await woConfirm(NEW_CODE)) && act(() => m('newClassCode', { circleId: S.host.circle._id }), 'New code made.'),
+    stepDown: async () => (await woConfirm({ title: 'Step down as room parent?', body: 'You won’t see this class here anymore.', ok: 'Step down', cancel: 'Stay on' })) && act(async () => { await m('removeHost', { hostId: id }); S.view = null; await load(); }),
+    verify: async () => (await woConfirm({ title: `Verify ${b.dataset.name}?`, body: 'Its class codes start working and we email the owners.', ok: 'Verify', cancel: 'Not yet', tone: 'primary' })) && act(() => m('verifyOrg', { orgId: id }), 'Verified.'),
     pause: () => act(() => m('setOrgPaused', { orgId: id, paused: b.dataset.paused === '1' })),
     open: () => { S.view = { t: 'org', id }; S.tab = null; S.d = null; render(); refresh().catch((x) => flash(x.message)); },
   };

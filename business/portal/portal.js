@@ -579,6 +579,9 @@ async function act(fn, okText) {
   } catch (e) { flash(e.message); }
 }
 
+// "The Wunderlichs" reads as "the Wunderlichs" inside a sentence.
+const the = (n) => n.replace(/^The /, 'the ');
+
 // ---------- Events ----------
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button');
@@ -595,46 +598,46 @@ document.addEventListener('click', (e) => {
     togglePub: () => act(() => m('setEventPublished', { eventId: id, published: b.dataset.pub === '1' })),
     editEvent: () => { S.editEv = id; render(); $('evForm').scrollIntoView({ block: 'start' }); $('et').focus(); },
     cancelEdit: () => { S.editEv = null; render(); },
-    delEvent: () => confirm('Delete this event?') && act(() => m('deleteEvent', { eventId: id })),
-    pubDrafts: () => confirm('Publish every draft event? They show in the app right away.') && act(async () => { const n = await m('eventLinks:publishDrafts', { partnerId: S.pid }); flash(`Published ${n} ${n === 1 ? 'event' : 'events'}.`, true); }),
+    delEvent: async () => (await woConfirm({ title: 'Delete this event?', body: 'Families won’t see it anymore.', ok: 'Delete', cancel: 'Keep it' })) && act(() => m('deleteEvent', { eventId: id })),
+    pubDrafts: async () => (await woConfirm({ title: 'Publish every draft?', body: 'They show in the app right away.', ok: 'Publish', cancel: 'Not yet' })) && act(async () => { const n = await m('eventLinks:publishDrafts', { partnerId: S.pid }); flash(`Published ${n} ${n === 1 ? 'event' : 'events'}.`, true); }),
     checkLink: async () => { b.disabled = true; b.textContent = 'Checking…'; try { const r = await ac('eventLinks:checkNow', { linkId: id }); await refresh(); flash(importDone(r, 'Checked'), true); } catch (x) { await refresh().catch(() => {}); flash(x.message); } },
     autoPub: () => act(() => m('eventLinks:setAutoPublish', { linkId: id, autoPublish: b.dataset.on === '1' }), b.dataset.on === '1' ? 'New events from this link will go live at once.' : 'New events from this link will arrive as drafts.'),
-    removeLink: () => confirm('Stop importing from this link? Its drafts are deleted. Published events stay.') && act(() => m('eventLinks:removeLink', { linkId: id }), 'Removed.'),
+    removeLink: async () => (await woConfirm({ title: 'Stop importing from this link?', body: 'Its drafts are deleted. Published events stay.', ok: 'Stop importing', cancel: 'Keep it' })) && act(() => m('eventLinks:removeLink', { linkId: id }), 'Removed.'),
     impClear: () => { S.impFail = null; render(); },
     closeReq: () => act(() => m('eventLinks:closeIntegrationRequest', { requestId: id }), 'Marked done.'),
-    remove: () => confirm(b.dataset.self === '1' ? 'Leave this team? You’ll lose access right away.' : 'Remove this person? Their access ends right away.') && act(() => m('removeMember', { memberId: id })).then(() => b.dataset.self === '1' && load()),
+    remove: async () => (await woConfirm(b.dataset.self === '1' ? { title: 'Leave this team?', body: 'You’ll lose access right away.', ok: 'Leave', cancel: 'Stay' } : { title: 'Remove this person?', body: 'Their access ends right away.', ok: 'Remove', cancel: 'Keep them' })) && act(() => m('removeMember', { memberId: id })).then(() => b.dataset.self === '1' && load()),
     resend: () => act(() => m('resendInvite', { inviteId: id }), 'Sent a new link. The old one no longer works.'),
     cancelInv: () => act(() => m('cancelInvite', { inviteId: id })),
     approve: () => act(() => m('approveChange', { changeId: id }), 'Approved. It’s live in the app now.'),
-    decline: () => { const reason = prompt('Why? The business gets this by email. (Optional)'); if (reason !== null) act(() => m('declineChange', { changeId: id, reason }), 'Declined.'); },
+    decline: async () => { const reason = await woAsk({ title: 'Decline this change?', body: 'Tell them why if you like. They get it by email.', placeholder: 'Reason (optional)', ok: 'Decline', tone: 'danger' }); if (reason !== null) act(() => m('declineChange', { changeId: id, reason }), 'Declined.'); },
     setupClaim: () => { S.add = { claim: S.admin.claims.find((c) => c._id === id), picked: new Set(), results: [], searched: false }; S.tab = 'partners'; render(); $('addPanel').scrollIntoView(); document.querySelector('[data-act=searchPlaces]')?.click(); },
     clearClaim: () => { S.add = { claim: null, picked: new Set(), results: [] }; render(); },
-    declineClaim: () => confirm('Decline this claim? It’s removed and nothing is set up. They aren’t emailed, so follow up yourself if needed.') && act(() => m('declineClaim', { claimId: id }), 'Declined.'),
+    declineClaim: async () => (await woConfirm({ title: 'Decline this claim?', body: 'It’s removed and nothing is set up. We don’t email them, so follow up yourself if you need to.', ok: 'Decline', cancel: 'Keep it' })) && act(() => m('declineClaim', { claimId: id }), 'Declined.'),
     searchPlaces: async () => {
       const mode = b.dataset.mode || 'add';
       try { S.add.results = await q('searchPlaces', { name: $('ps').value }); S.add.searched = true; placeResults(mode); }
       catch (x) { flash(x.message); }
     },
     linkPlace: () => act(() => m('setPlaces', { partnerId: S.pid, placeIds: [id] }), 'Linked. Pings there now get the Claimed card.'),
-    unlinkPlace: () => confirm('Unlink this place? Pings there go back to the normal card.') && act(() => m('setPlaces', { partnerId: S.pid, placeIds: [id], release: true })),
-    famAdv: () => {
-      if (b.dataset.on === '1') { const note = prompt(`Add ${b.dataset.name} to the Hoo Crew? Their grown-ups with an email get the welcome email. A note for yourself, like how they help (optional):`); if (note !== null) act(() => call('mutation', 'familyAdmin:setAdvocate', { token: S.token, familyId: id, on: true, note }), `${b.dataset.name} is in the Hoo Crew. Plus is on for them.`); }
-      else if (confirm(`Remove ${b.dataset.name} from the Hoo Crew? Their badge and free Plus end right away.`)) act(() => call('mutation', 'familyAdmin:setAdvocate', { token: S.token, familyId: id, on: false }), 'Removed.');
+    unlinkPlace: async () => (await woConfirm({ title: 'Unlink this place?', body: 'Pings there go back to the standard card.', ok: 'Unlink', cancel: 'Keep it' })) && act(() => m('setPlaces', { partnerId: S.pid, placeIds: [id], release: true })),
+    famAdv: async () => {
+      if (b.dataset.on === '1') { const note = await woAsk({ title: `Add ${the(b.dataset.name)} to the Hoo Crew?`, body: 'They get the badge and free Plus. Grown-ups with an email get the welcome email.', placeholder: 'Note for you, like how they help (optional)', ok: 'Add to Hoo Crew', hoo: true }); if (note !== null) act(() => call('mutation', 'familyAdmin:setAdvocate', { token: S.token, familyId: id, on: true, note }), `${b.dataset.name} is in the Hoo Crew. Plus is on for them.`); }
+      else if (await woConfirm({ title: `Remove ${the(b.dataset.name)} from the Hoo Crew?`, body: 'Their badge and free Plus end right away.', ok: 'Remove', cancel: 'Keep them' })) act(() => call('mutation', 'familyAdmin:setAdvocate', { token: S.token, familyId: id, on: false }), 'Removed.');
     },
-    famPlus: () => {
-      if (b.dataset.on === '1') { const note = prompt(`Turn on Plus free for ${b.dataset.name}? A note for yourself (optional):`); if (note !== null) act(() => call('mutation', 'familyAdmin:setPlus', { token: S.token, familyId: id, on: true, note }), 'Plus is on.'); }
-      else if (confirm(`Turn off Plus for ${b.dataset.name}? Their family emoji goes back to their letter.`)) act(() => call('mutation', 'familyAdmin:setPlus', { token: S.token, familyId: id, on: false }), 'Plus is off.');
+    famPlus: async () => {
+      if (b.dataset.on === '1') { const note = await woAsk({ title: `Turn on Plus free for ${the(b.dataset.name)}?`, body: 'They get Plus right away, with no payment.', placeholder: 'Note for you (optional)', ok: 'Turn on Plus' }); if (note !== null) act(() => call('mutation', 'familyAdmin:setPlus', { token: S.token, familyId: id, on: true, note }), 'Plus is on.'); }
+      else if (await woConfirm({ title: `Turn off Plus for ${the(b.dataset.name)}?`, body: 'Their family emoji goes back to their letter.', ok: 'Turn off', cancel: 'Keep Plus' })) act(() => call('mutation', 'familyAdmin:setPlus', { token: S.token, familyId: id, on: false }), 'Plus is off.');
     },
     logPrev: () => { if (S.log.i > 0) { S.log.i--; S.log.rows = null; render(); fetchLog(); } },
     logNext: () => { if (!S.log.done) { S.log.cursors[S.log.i + 1] = S.log.next; S.log.i++; S.log.rows = null; render(); fetchLog(); } },
-    comp: () => (b.dataset.on === '1' ? confirm(`Turn on ${b.dataset.name} free? Its Claimed card shows on Pings at its linked places with no payment${b.dataset.pending === '1' ? ', and this verifies the business' : ''}.`) : confirm(`End the free listing for ${b.dataset.name}? Its places go back to the standard card unless it has a paid plan.`)) && act(() => m('setComped', { partnerId: id, comped: b.dataset.on === '1' }), b.dataset.on === '1' ? 'On free. The Claimed card is live.' : 'Free listing ended.'),
+    comp: async () => (await (b.dataset.on === '1' ? woConfirm({ title: `List ${b.dataset.name} free?`, body: `Their Claimed card shows on Pings at their places, with no payment${b.dataset.pending === '1' ? '. This also verifies the business' : ''}.`, ok: 'Turn on free', tone: 'primary' }) : woConfirm({ title: `End the free listing for ${b.dataset.name}?`, body: 'Their places go back to the standard card unless they have a paid plan.', ok: 'End it', cancel: 'Keep free' }))) && act(() => m('setComped', { partnerId: id, comped: b.dataset.on === '1' }), b.dataset.on === '1' ? 'On free. The Claimed card is live.' : 'Free listing ended.'),
     pause: () => act(() => m('setPaused', { partnerId: id, paused: b.dataset.paused === '1' })),
     npo: () => act(() => m('setNonprofit', { partnerId: id, approved: b.dataset.on === '1' }), b.dataset.on === '1' ? 'Nonprofit rate approved. The owner is emailed.' : 'Done.'),
     statDays: () => { S.stats.days = Number(b.dataset.n); S.stats.key = ''; render(); },
     statMetric: () => { S.stats.metric = b.dataset.k; render(); },
     appDays: () => { S.app.days = Number(b.dataset.n); S.app.key = ''; render(); },
     appMetric: () => { S.app.metric = b.dataset.k; render(); },
-    approveBiz: () => confirm(`Verify ${b.dataset.name}? The owner is emailed to pick a plan; its Claimed card shows once they pay (or you Turn on free).`) && act(() => m('approveBusiness', { partnerId: id }), 'Verified.'),
+    approveBiz: async () => (await woConfirm({ title: `Verify ${b.dataset.name}?`, body: 'We’ll email the owner to pick a plan. Their Claimed card goes live once they pay, or when you turn it on free.', ok: 'Verify', cancel: 'Not yet', tone: 'primary' })) && act(() => m('approveBusiness', { partnerId: id }), 'Verified.'),
     checkout: async () => { b.disabled = true; try { const r = await ac('partnerBilling:startCheckout', { partnerId: S.pid, plan: b.dataset.plan }); location.href = r.url; } catch (x) { b.disabled = false; flash(x.message); } },
     manageBilling: async () => { b.disabled = true; try { const r = await ac('partnerBilling:manageBilling', { partnerId: S.pid }); location.href = r.url; } catch (x) { b.disabled = false; flash(x.message); } },
   };
