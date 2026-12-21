@@ -1,0 +1,27 @@
+/* Winter holiday look: snow ground, berry red, porch lights. Only applies while
+   assets/winter.js has put .winter on <html>. Pages opt in with the two tags in their head. */
+.wx{display:none}
+.winter .wx{display:inline}.winter .nx{display:none}
+html.winter{--bg:#E6EEF4;--line:#C2D2DF;--ember:#C43A3A;--soft:#465661;overflow-x:clip}
+@media (prefers-color-scheme:dark){html.winter{--bg:#121C2C;--card:#1C2A3F;--line:#32445E;--ink:#EDF3F8;--soft:#B3C2D1}.winter header.bar{--ink:#EDF3F8;--soft:#B3C2D1}}
+/* A string of lights along the top of the page */
+.winter body::before{content:"";display:block;height:34px;background:url(/assets/winter-lights.svg) 50% 0/240px 34px repeat-x}
+.winter header.bar{padding-top:8px}
+/* Hoo puts a hat on, everywhere Hoo is an image */
+.winter img[src="/assets/hoo.svg"]{content:url(/assets/hoo-winter.svg)}
+.winter img[src="/assets/hoo-wave.svg"]{content:url(/assets/hoo-wave-winter.svg)}
+.winter img[src="/assets/hoo-sleepy.svg"]{content:url(/assets/hoo-sleepy-winter.svg)}
+/* The homepage map: the same streets at dusk, under snow */
+.winter .h-ground{fill:#2B3D6B}
+.winter .h-road{stroke:#DDE8F2}
+.winter .h-park{fill:#EDF4F9}
+.winter .h-pond{fill:#BFE0EC}
+.winter .h-door{fill:#FFC640}
+.winter .hero-art .trail{stroke:#F2917A}
+.winter .hero-art .scarf{fill:#C43A3A}
+.winter .h-snowfall{animation:snowfall 14s linear infinite}
+@keyframes snowfall{to{transform:translateY(500px)}}
+/* A snowy street above the footer */
+.winter footer{border-top:0;padding-top:0}
+.winter footer::before{content:"";display:block;height:130px;margin:0 calc(50% - 50vw) 24px;border-bottom:3px solid #3A2E28;background:url(/assets/winter-street.svg) 50% 100%/720px 130px repeat-x}
+@media (max-width:720px){.winter footer::before{height:101px;background-size:560px 101px}}
