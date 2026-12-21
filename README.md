@@ -49,3 +49,7 @@ Plain static files, no build step: edit the HTML and push to `main`.
   over Convex's HTTP API and shares the business portal's emailed-code sign-in. `/schools/terms/` is its
   terms; if you change them, bump `SCHOOL_TERMS_VERSION` in `mobile/convex/schools.ts`. The schools
   marketing page is `/pta/`.
+- **Winter holiday look** (`assets/winter.js`, `assets/winter.css`, `assets/*-winter.svg`): snow colors, lights along
+  the top, Hoo in a hat and a snowy homepage map, on from Dec 20, 2026 through Jan 3, 2027 on the visitor's clock,
+  then off by itself. The dates are in `assets/winter.js` and must match `mobile/src/lib/season.ts` in the app repo.
+  Portals, privacy and terms pages don't load it. On the homepage, `.wx` marks winter-only art and `.nx` the usual art.
