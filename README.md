@@ -14,7 +14,8 @@ Plain static files, no build step: edit the HTML and push to `main`.
   don't recolor it. Places are round (no map pins), and we use the icons in `assets/icons/` instead of emoji.
   `assets/pictures/` holds the 50 family pictures; the portal's `PICTURES` map turns the emoji the app stores into
   one. Sources and the full rules live in the Whosout design system.
-- `assets/email/*` is loaded by emails already sent. Don't rename or delete those files.
+- `assets/email/` holds the pictures in the emails the app's backend sends (`mobile/convex/lib/email.ts`). Emails
+  already in people's inboxes load them from here, so never replace, rename or delete one: add a new file name instead.
 - The iOS app is live: https://apps.apple.com/us/app/whosout-co/id6840172191. The landing page
   uses a self-hosted "Download on the App Store" badge, `assets/app-store-badge.svg` (Apple's
   hotlinked badge didn't load). To swap in Apple's exact artwork, download the black badge SVG
