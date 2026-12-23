@@ -101,18 +101,19 @@ function printFlyers(list, school) {
   const page = (c) => `<section><img src="/assets/hoo.svg" alt="" class="hoo"><h1>${esc(c.name)}</h1><p class="sch">${esc(school)} on Whosout</p>
     <p class="lead">See when classmates are headed to the park or library. No group-chat RSVPs.</p>
     <div class="grid"><div class="qr">${qrSvg(GET_URL)}</div><ol><li><b>Scan to get Whosout</b> (free on iPhone).</li><li>Open <b>Circles</b>, tap <b>Join a circle</b> and type:<div class="code">${esc(c.code)}</div></li><li>A room parent lets your family in. That keeps it just for classmates.</li></ol></div>
-    <p class="fine">Only families in the class see your Pings. Your school never sees who joined. whosout.co</p></section>`;
+    <p class="fine">Only families in the class see your Pings. Your school never sees who joined. whosout.co</p><img class="wm" src="/assets/brand/wordmark.svg" alt="Whosout"></section>`;
   const w = window.open('', '_blank');
   if (!w) { flash('Your browser blocked the flyer window. Allow pop-ups for whosout.co and try again.'); return; }
   w.document.write(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Whosout flyers: ${esc(school)}</title><style>
-  @font-face{font-family:Nunito;font-weight:200 1000;src:url(/assets/fonts/nunito-latin.woff2) format("woff2")}
-  @font-face{font-family:"Patua One";src:url(/assets/fonts/patua-one-latin.woff2) format("woff2")}
-  body{margin:0;font:600 18px/1.45 Nunito,system-ui,sans-serif;color:#3A2E28}
+  @font-face{font-family:Onest;font-weight:100 900;src:url(/assets/fonts/onest-latin.woff2) format("woff2")}
+  @font-face{font-family:"Winky Sans";font-weight:300 900;src:url(/assets/fonts/winky-sans-latin.woff2) format("woff2")}
+  :root{--display:"Winky Sans",system-ui,sans-serif;--text:Onest,system-ui,sans-serif}
+  body{margin:0;font:500 18px/1.45 var(--text);color:#1F2A24}
   section{page-break-after:always;padding:48px 56px;max-width:720px;margin:0 auto;text-align:center}
-  .hoo{width:90px}h1{font:400 44px/1.1 "Patua One",Georgia,serif;margin:10px 0 4px}.sch{color:#2F6E55;font-weight:800;margin:0 0 18px}
+  .hoo{width:150px;margin-bottom:-6px}.wm{display:block;width:150px;margin:26px auto 0}h1{font:800 44px/1.1 var(--display);margin:10px 0 4px}.sch{color:#2F6E55;font-weight:700;margin:0 0 18px}
   .lead{font-size:20px;margin:0 0 24px}.grid{display:flex;gap:28px;align-items:center;text-align:left}.qr{width:220px;flex:none}.qr svg{width:100%;height:auto}
-  ol{margin:0;padding-left:1.2em}li{margin:0 0 12px}.code{font:400 46px "Patua One",Georgia,serif;letter-spacing:8px;border:3px solid #FFC640;background:#FFF1C9;border-radius:16px;display:inline-block;padding:4px 18px;margin-top:6px}
-  .fine{font-size:14px;color:#6b5d55;margin-top:28px}@media print{section{padding:24px}}</style></head><body>${list.map(page).join('')}
+  ol{margin:0;padding-left:1.2em}li{margin:0 0 12px}.code{font:800 46px var(--display);letter-spacing:8px;border:3px solid #FFC640;background:#FFF1C9;border-radius:16px;display:inline-block;padding:4px 18px;margin-top:6px}
+  .fine{font-size:14px;color:#4A5A50;margin-top:28px}@media print{section{padding:24px}}</style></head><body>${list.map(page).join('')}
   <script>document.fonts.ready.then(()=>setTimeout(()=>print(),200))<\/script></body></html>`);
   w.document.close();
 }
@@ -142,7 +143,7 @@ const V = {
     const d = S.d;
     const list = d.classes.map((c) => `<div class="cls"><h3>${esc(c.name)} <span class="tag">${CKIND[c.kind]}</span>${c.pending ? `<span class="tag y">${c.pending} waiting</span>` : ''}${c.hosts.length ? '' : '<span class="tag r">No room parent</span>'}</h3>
       <div class="meta"><span>Code <b class="code" style="font-size:20px;letter-spacing:3px">${esc(c.code)}</b></span><span><b>${c.families}</b> ${c.families === 1 ? 'family' : 'families'}</span></div>
-      <div><small style="color:var(--soft);font-weight:800">ROOM PARENTS</small><div class="hosts">${c.hosts.map((h) => `<span class="chip">${esc(h.name || h.email)}<button title="Remove ${esc(h.email)}" aria-label="Remove ${esc(h.email)} as room parent" data-act="rmHost" data-id="${h._id}">×</button></span>`).join('')}${c.hostInvites.map((i) => `<span class="chip" style="border-style:dashed">${esc(i.email)} · invited<button title="Resend" aria-label="Resend invite to ${esc(i.email)}" data-act="resend" data-id="${i._id}">↻</button><button title="Cancel" aria-label="Cancel invite to ${esc(i.email)}" data-act="cancelInv" data-id="${i._id}">×</button></span>`).join('')}${c.hosts.length + c.hostInvites.length ? '' : '<span class="sub" style="margin:0">None yet.</span>'}</div></div>
+      <div><small style="color:var(--soft);font-weight:700">ROOM PARENTS</small><div class="hosts">${c.hosts.map((h) => `<span class="chip">${esc(h.name || h.email)}<button title="Remove ${esc(h.email)}" aria-label="Remove ${esc(h.email)} as room parent" data-act="rmHost" data-id="${h._id}">×</button></span>`).join('')}${c.hostInvites.map((i) => `<span class="chip" style="border-style:dashed">${esc(i.email)} · invited<button title="Resend" aria-label="Resend invite to ${esc(i.email)}" data-act="resend" data-id="${i._id}"><img src="/assets/icons/repeat.svg" alt="" width="18" height="18" style="vertical-align:middle"></button><button title="Cancel" aria-label="Cancel invite to ${esc(i.email)}" data-act="cancelInv" data-id="${i._id}">×</button></span>`).join('')}${c.hosts.length + c.hostInvites.length ? '' : '<span class="sub" style="margin:0">None yet.</span>'}</div></div>
       <form class="row" data-form="host" data-id="${c._id}"><input type="email" required placeholder="Room parent’s email" aria-label="Invite a room parent for ${esc(c.name)}"><button class="btn sm" style="flex:none">Invite room parent</button></form>
       <div class="acts" style="margin-top:0"><button class="btn sm ghost" data-act="flyer" data-id="${c._id}">Print flyer</button><button class="btn sm ghost" data-act="rename" data-id="${c._id}">Rename</button><button class="btn sm ghost" data-act="newCode" data-id="${c._id}">New code</button><button class="btn sm ghost warn" style="color:#fff" data-act="removeClass" data-id="${c._id}">Remove</button></div></div>`).join('');
     return `${d.org.pendingApproval ? '<div class="panel pend"><h3>Class codes start working once you’re verified</h3><p class="sub" style="margin-bottom:0">Set up classes and invite room parents now. We’ll email you when it’s done.</p></div>' : ''}
