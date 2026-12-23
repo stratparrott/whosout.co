@@ -9,6 +9,8 @@ Plain static files, no build step: edit the HTML and push to `main`.
   which reads the code from the address and opens `parallel://join/CODE` in the app.
 - `CNAME` holds the custom domain. Don't delete it.
 - `assets/hoo*.svg` are drawn from `mobile/src/brand/hoo.ts` in the app repo.
+- `assets/email/` holds the pictures in the emails the app's backend sends (`mobile/convex/lib/email.ts`). Emails
+  already in people's inboxes load them from here, so never replace or delete one: add a new file name instead.
 - The iOS app is live: https://apps.apple.com/us/app/whosout-co/id6840172191. The landing page
   uses a self-hosted "Download on the App Store" badge, `assets/app-store-badge.svg` (Apple's
   hotlinked badge didn't load). To swap in Apple's exact artwork, download the black badge SVG
