@@ -5,11 +5,13 @@
 <meta name="description" content="Ready-to-send texts for your class, team, neighborhood or church group. Copy one, share it with family, friends or your groups, and bring your people to Whosout.">
 <meta property="og:type" content="website"><meta property="og:url" content="https://whosout.co/share/">
 <meta property="og:title" content="Share Whosout with your group"><meta property="og:description" content="Ready-to-send texts for your class, team, neighborhood or church group.">
-<meta property="og:image" content="https://whosout.co/assets/og.png">
+<meta property="og:image" content="https://whosout.co/assets/og.png?v=2">
 <meta name="theme-color" content="#2F6E55"><meta name="apple-itunes-app" content="app-id=6840172191">
-<link rel="icon" href="/assets/favicon.png"><link rel="apple-touch-icon" href="/assets/icon.png">
-<link rel="stylesheet" href="/assets/site.css?v=10">
-<link rel="stylesheet" href="/assets/winter.css?v=1"><script src="/assets/winter.js?v=1"></script>
+<link rel="icon" href="/assets/favicon.png?v=2"><link rel="apple-touch-icon" href="/assets/icon.png?v=2">
+<link rel="preload" href="/assets/fonts/winky-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/onest-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=11">
+<link rel="stylesheet" href="/assets/winter.css?v=2"><script src="/assets/winter.js?v=1"></script>
 <script src="/assets/track.js?v=2" defer></script>
 <script>
 /* Hoo Crew: a link from the welcome email carries the family's random tag (ref=hc-xxxxxx-e).
@@ -18,9 +20,9 @@
 (function(){try{var r=(new URLSearchParams(location.search).get('ref')||'').toLowerCase(),m=/^(hc-[a-z2-9]{6})(-e)?$/.exec(r);
 if(m)localStorage.setItem('whosout-hc',m[1]);var k=localStorage.getItem('whosout-hc');if(k&&/^hc-[a-z2-9]{6}$/.test(k))window.WHOSOUT_REF=k}catch(e){}})();
 </script>
-<script src="/assets/share-cards.js?v=2" defer></script>
+<script src="/assets/share-cards.js?v=3" defer></script>
 </head><body>
-<header class="bar"><a class="brand" href="/"><img src="/assets/hoo.svg" alt="">Whosout</a>
+<header class="bar"><a class="brand" href="/"><picture><source srcset="/assets/brand/wordmark-on-dark.svg" media="(prefers-color-scheme:dark)"><img src="/assets/brand/wordmark.svg" alt="Whosout" width="150" height="30"></picture></a>
 <nav><a class="hide-xs" href="/support/">Support</a><a class="nav-cta" href="/#join">Get the app</a></nav></header>
 <main class="share-page">
 <h1>Bring your people to Whosout</h1>
@@ -43,14 +45,14 @@ if(m)localStorage.setItem('whosout-hc',m[1]);var k=localStorage.getItem('whosout
 <p class="lede">Want to reach a whole class, team or neighborhood? Tap <b>Copy text</b> and share it with family, friends or your groups. On your phone, <b>Share</b> sends it straight to Messages.</p>
 <div class="texts">
 <article class="text"><h2>School class group</h2>
-<p class="msg" id="t0">Hi class parents! 👋 Found a little free app called Whosout. You post “we’re at the park til noon” and anyone who’s free can come along, no RSVP needed. If a few of us join, we can make a circle for our class. iPhone: https://whosout.co/get/?ref=share
+<p class="msg" id="t0">Hi class parents! Found a little free app called Whosout. You post “we’re at the park til noon” and anyone who’s free can come along, no RSVP needed. If a few of us join, we can make a circle for our class. iPhone: https://whosout.co/get/?ref=share
 Android folks can sign up to get notified at whosout.co/?ref=share#notify</p>
 <div class="acts"><button class="btn cp" type="button" data-for="t0">Copy text</button><button class="btn share" type="button" data-for="t0" hidden>Share</button></div></article>
 <article class="text"><h2>Sports team group</h2>
 <p class="msg" id="t1">Team parents: there’s a new app called Whosout that would be great for us. Ping “at the field early, kids are kicking around” and whoever’s free shows up. Way less group-chat back and forth. Free on iPhone: https://whosout.co/get/?ref=share (Android list: whosout.co/?ref=share#notify)</p>
 <div class="acts"><button class="btn cp" type="button" data-for="t1">Copy text</button><button class="btn share" type="button" data-for="t1" hidden>Share</button></div></article>
 <article class="text"><h2>Neighborhood group</h2>
-<p class="msg" id="t2">Neighbors with kids! 🛝 Whosout is a free app for letting nearby families know where you’re taking the kids, like the park or the pool, so others can join if they’re free. It never tracks your location, you just pick the place. Make a circle for our street: https://whosout.co/get/?ref=share
+<p class="msg" id="t2">Neighbors with kids! Whosout is a free app for letting nearby families know where you’re taking the kids, like the park or the pool, so others can join if they’re free. It never tracks your location, you just pick the place. Make a circle for our street: https://whosout.co/get/?ref=share
 On Android? whosout.co/?ref=share#notify</p>
 <div class="acts"><button class="btn cp" type="button" data-for="t2">Copy text</button><button class="btn share" type="button" data-for="t2" hidden>Share</button></div></article>
 <article class="text"><h2>Church or small group</h2>
@@ -58,7 +60,7 @@ On Android? whosout.co/?ref=share#notify</p>
 Android: whosout.co/?ref=share#notify</p>
 <div class="acts"><button class="btn cp" type="button" data-for="t3">Copy text</button><button class="btn share" type="button" data-for="t3" hidden>Share</button></div></article>
 <article class="text"><h2>Moms or playgroup</h2>
-<p class="msg" id="t4">Ok this is so us 😂 Whosout: you ping where you’re taking the kids and whoever’s free comes along. No polls, no planning, no one has to reply. It’s free on iPhone: https://whosout.co/get/?ref=share
+<p class="msg" id="t4">Ok this is so us. Whosout: you ping where you’re taking the kids and whoever’s free comes along. No polls, no planning, no one has to reply. It’s free on iPhone: https://whosout.co/get/?ref=share
 Android, get on the list: whosout.co/?ref=share#notify</p>
 <div class="acts"><button class="btn cp" type="button" data-for="t4">Copy text</button><button class="btn share" type="button" data-for="t4" hidden>Share</button></div></article>
 <article class="text"><h2>Quick one-liner</h2>
@@ -69,11 +71,11 @@ Android, get on the list: whosout.co/?ref=share#notify</p>
 Android: whosout.co/?ref=share#notify</p>
 <div class="acts"><button class="btn cp" type="button" data-for="t6">Copy text</button><button class="btn share" type="button" data-for="t6" hidden>Share</button></div></article>
 <article class="text"><h2>Invite to your circle<span class="tag">For beta families</span></h2>
-<p class="msg" id="t7">Hey! I’m on Whosout, the app where you post where you’re taking the kids and friends can come along. Download it and I’ll send you our circle code 🦉 https://whosout.co/get/?ref=share
+<p class="msg" id="t7">Hey! I’m on Whosout, the app where you post where you’re taking the kids and friends can come along. Download it and I’ll send you our circle code: https://whosout.co/get/?ref=share
 (On Android? Get notified: whosout.co/?ref=share#notify)</p>
 <div class="acts"><button class="btn cp" type="button" data-for="t7">Copy text</button><button class="btn share" type="button" data-for="t7" hidden>Share</button></div></article>
 </div>
-<p class="fine">Each text’s iPhone link goes through whosout.co/get, which opens the App Store. The texts marked <b>For beta families</b> say you’ve already been using Whosout, so send those only if you have. Thank you for sharing! 🦉</p>
+<p class="fine">Each text’s iPhone link goes through whosout.co/get, which opens the App Store. The texts marked <b>For beta families</b> say you’ve already been using Whosout, so send those only if you have. Thank you for sharing!</p>
 </main>
 <footer><a href="/share/">Share Whosout</a><a href="/support/">Support</a><a href="/privacy/">Privacy Policy</a><a href="/terms/">Terms of Use</a><span class="social"><a href="https://www.instagram.com/whosout.co/" rel="me noopener" target="_blank"><svg width="17" height="17" style="width:17px;height:17px;vertical-align:-3px;margin-right:6px" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>Instagram</a><a href="https://www.reddit.com/user/whosout/" rel="me noopener" target="_blank"><svg width="17" height="17" style="width:17px;height:17px;vertical-align:-3px;margin-right:6px" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><ellipse cx="12" cy="14.5" rx="8" ry="5.5"/><circle cx="18.5" cy="9.5" r="1.6"/><circle cx="5.5" cy="9.5" r="1.6"/><path d="M12 9l1.2-5 4 1"/><circle cx="18" cy="5" r="1.2"/><circle cx="9" cy="14" r=".6" fill="currentColor"/><circle cx="15" cy="14" r=".6" fill="currentColor"/><path d="M9.5 17c1.5 1 3.5 1 5 0"/></svg>Reddit</a></span><br>
 © 2026 Whosout LLC, a Tennessee limited liability company · <a href="mailto:support@whosout.co">support@whosout.co</a></footer>

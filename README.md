@@ -8,9 +8,14 @@ Plain static files, no build step: edit the HTML and push to `main`.
 - `/join/CODE` circle join links: there is no file at that path, so Pages serves `404.html`,
   which reads the code from the address and opens `parallel://join/CODE` in the app.
 - `CNAME` holds the custom domain. Don't delete it.
-- `assets/hoo*.svg` are drawn from `mobile/src/brand/hoo.ts` in the app repo.
+- **Brand** (December 2026 look): Winky Sans 800 for headlines, buttons and names, Onest for reading text, both
+  self-hosted in `assets/fonts/`. The wordmark is always the drawn artwork in `assets/brand/` (`wordmark.svg` on
+  light, `wordmark-on-dark.svg` on dark), at least 120px wide, never typed. `assets/hoo*.svg` is the hybrid Hoo;
+  don't recolor it. Places are round (no map pins), and we use the icons in `assets/icons/` instead of emoji.
+  `assets/pictures/` holds the 50 family pictures; the portal's `PICTURES` map turns the emoji the app stores into
+  one. Sources and the full rules live in the Whosout design system.
 - `assets/email/` holds the pictures in the emails the app's backend sends (`mobile/convex/lib/email.ts`). Emails
-  already in people's inboxes load them from here, so never replace or delete one: add a new file name instead.
+  already in people's inboxes load them from here, so never replace, rename or delete one: add a new file name instead.
 - The iOS app is live: https://apps.apple.com/us/app/whosout-co/id6840172191. The landing page
   uses a self-hosted "Download on the App Store" badge, `assets/app-store-badge.svg` (Apple's
   hotlinked badge didn't load). To swap in Apple's exact artwork, download the black badge SVG
@@ -52,6 +57,6 @@ Plain static files, no build step: edit the HTML and push to `main`.
   terms; if you change them, bump `SCHOOL_TERMS_VERSION` in `mobile/convex/schools.ts`. The schools
   marketing page is `/pta/`.
 - **Winter holiday look** (`assets/winter.js`, `assets/winter.css`, `assets/*-winter.svg`): snow colors, lights along
-  the top, Hoo in a hat and a snowy homepage map, on from Dec 20, 2026 through Jan 3, 2027 on the visitor's clock,
+  the top, Hoo in a hat, a snowy homepage map and a snowy street above the footer, on from Dec 20, 2026 through Jan 3, 2027 on the visitor's clock,
   then off by itself. The dates are in `assets/winter.js` and must match `mobile/src/lib/season.ts` in the app repo.
   Portals, privacy and terms pages don't load it. On the homepage, `.wx` marks winter-only art and `.nx` the usual art.
