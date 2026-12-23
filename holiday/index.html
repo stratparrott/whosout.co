@@ -6,14 +6,14 @@
 <meta property="og:type" content="website"><meta property="og:url" content="https://whosout.co/holiday/">
 <meta property="og:title" content="A holiday gift for the places families love: six months free">
 <meta property="og:description" content="Sign up your place on Whosout by Christmas Day and get six months free.">
-<meta property="og:image" content="https://whosout.co/holiday/og.jpg">
+<meta property="og:image" content="https://whosout.co/holiday/og.jpg?v=2">
 <meta name="theme-color" content="#FFC640">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<link rel="icon" href="/assets/favicon.png"><link rel="apple-touch-icon" href="/assets/icon.png">
-<link rel="preload" href="/assets/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/assets/fonts/patua-one-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=9">
-<link rel="stylesheet" href="/assets/winter.css?v=1"><script src="/assets/winter.js?v=1"></script>
+<link rel="icon" href="/assets/favicon.png?v=2"><link rel="apple-touch-icon" href="/assets/icon.png?v=2">
+<link rel="preload" href="/assets/fonts/winky-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/onest-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=11">
+<link rel="stylesheet" href="/assets/winter.css?v=2"><script src="/assets/winter.js?v=1"></script>
 <script src="/assets/track.js?v=2" defer></script>
 <style>
 /* VOICE warm and quick: owners are slammed this week
@@ -30,18 +30,18 @@
 .hero-b .phoneart{justify-self:center}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:22px}
 .stats div{background:var(--card);border-radius:14px;padding:14px 16px;box-shadow:0 8px 24px rgba(31,42,36,.06)}
-.stats b{display:block;font-family:"Patua One",Georgia,serif;font-weight:400;font-size:20px;color:var(--accent)}
+.stats b{display:block;font-family:var(--display);font-weight:800;font-size:20px;color:var(--accent)}
 .stats span{font-size:15px;color:var(--soft)}
 
 /* The Ping cards, drawn like the app: feed card (mobile/src/components/ping-card.tsx)
    and place page (mobile/src/app/ping/[id].tsx). Sizes are the app's, in px. */
 .vtog{display:flex;justify-content:center;gap:6px;margin:18px auto 0;background:var(--card);border-radius:12px;padding:5px;width:max-content;max-width:100%;box-shadow:0 6px 18px rgba(31,42,36,.06)}
-.vtog button{font:700 15px Outfit,sans-serif;color:var(--soft);background:none;border:0;border-radius:8px;padding:8px 16px;cursor:pointer;min-height:40px}
+.vtog button{font:800 15px var(--display);color:var(--soft);background:none;border:0;border-radius:8px;padding:8px 16px;cursor:pointer;min-height:40px}
 .vtog button[aria-pressed="true"]{background:#2F6E55;color:#fff}
 .vtog button:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
 .vs{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:20px;align-items:start}
 .vs figure{margin:0}
-.vs figcaption{font-weight:800;font-size:16px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.vs figcaption{font-weight:700;font-size:16px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
 .vs figcaption .pill{font-size:12px;letter-spacing:1px;text-transform:uppercase;border-radius:6px;padding:3px 8px;background:var(--line);color:var(--ink)}
 .vs figcaption .pill.on{background:#2F6E55;color:#fff}
 .vs ul,.vs ol{margin:14px 0 0;padding-left:22px;font-size:15.5px;color:var(--soft)}
@@ -49,69 +49,67 @@
 .vs ol{list-style:none;padding-left:0}
 .vs ol li{display:flex;gap:10px;align-items:flex-start}
 .vs ol li .mk{position:static;flex:none;margin-top:2px}
-.screen{background:#EEF2EA;border-radius:22px;padding:16px;color:#1F2A24;font-family:Outfit,system-ui,sans-serif;font-weight:500}
+.screen{background:#EEF2EA;border-radius:22px;padding:16px;color:#1F2A24;font-family:var(--text);font-weight:500}
 .pc{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 6px 12px rgba(31,42,36,.08)}
 .scene{position:relative;height:78px;overflow:hidden;border-bottom:2px solid #C7D3C2;background:#F7DCC8}
-.scene.std{background:#FFF1C9}.scene.tall{height:120px}
+.scene.std{background:url(/assets/scenery-here.svg) 50% 100%/cover}.scene.tall{height:120px}
 .scene svg{position:absolute;inset:0;width:100%;height:100%}
-.rib{position:absolute;left:12px;top:12px;background:#E35B3C;color:#fff;font:700 14px/18px Outfit,sans-serif;padding:4px 12px;border-radius:8px;border:2px solid #C7D3C2;transform:rotate(-3deg)}
+.rib{position:absolute;left:12px;top:12px;background:#E35B3C;color:#fff;font:700 14px/18px var(--text);padding:4px 12px;border-radius:8px;border:2px solid #C7D3C2;transform:rotate(-3deg)}
 .pb{padding:0 16px 16px;display:flex;flex-direction:column;gap:12px}
 .tr{position:relative;display:flex;gap:12px;align-items:flex-start}
 .bw{position:relative;flex:none;width:72px;height:72px;margin-top:-30px}
 .bw .badge{width:100%;height:100%;display:block}
 .tr>div{padding-top:8px;min-width:0}
-.cl{display:block;font:700 11px/15px Outfit,sans-serif;letter-spacing:.3px;color:#2F6E55}
-.tr strong{font:700 19px/23px Outfit,sans-serif;letter-spacing:-.2px;display:block}.tr small{display:block;font-size:13px;line-height:17px;color:#4A5A50}
+.cl{display:flex;align-items:center;gap:4px;font:700 11px/15px var(--text);letter-spacing:.3px;color:#2F6E55}
+.tr strong{font:800 19px/23px var(--display);display:block}.tr small{display:block;font-size:13px;line-height:17px;color:#4A5A50}
 .pills{display:flex;flex-wrap:wrap;gap:6px}.pills span{font-size:12px;line-height:16px;border-radius:999px;padding:4px 10px;color:#1F2A24}
-.cnt{align-self:flex-start;background:#FFF1C9;border:2px solid #C7D3C2;border-radius:999px;padding:3px 10px;font:700 12px/16px Outfit,sans-serif}
-.fam{display:flex;gap:12px;align-items:center;font:700 14px/18px Outfit,sans-serif}.fam i{width:34px;height:34px;border-radius:50%;background:#2E6FA3;color:#fff;display:inline-grid;place-items:center;font:800 15px Outfit,sans-serif;font-style:normal;flex:none}
+.cnt{align-self:flex-start;display:inline-flex;align-items:center;gap:5px;background:#FFF1C9;border:2px solid #C7D3C2;border-radius:999px;padding:3px 10px;font:700 12px/16px var(--text)}
+.fam{display:flex;gap:12px;align-items:center;font:700 14px/18px var(--text)}.fam i{width:34px;height:34px;border-radius:50%;background:#2E6FA3;color:#fff;display:inline-grid;place-items:center;font:800 15px var(--display);flex:none}
 .fam small{font-weight:500;font-size:13px;color:#4A5A50;margin-left:6px}
-.nods{display:flex;flex-wrap:wrap;gap:8px}.nods span{font:700 14px/18px Outfit,sans-serif;border-radius:8px;padding:8px 12px;color:#1F2A24}
+.nods{display:flex;flex-wrap:wrap;gap:8px}.nods span{display:inline-flex;align-items:center;gap:6px;font:700 14px/18px var(--text);border-radius:8px;padding:8px 12px;color:#1F2A24}
 .mrow{display:flex;gap:6px;align-items:flex-start}.mrow.c{justify-content:center}
-.mk{position:absolute;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#FFC640;color:#3A2E28;border:2px solid #3A2E28;font:800 12px/1 Outfit,sans-serif;font-style:normal;letter-spacing:0;box-shadow:0 2px 4px rgba(31,42,36,.2);z-index:1}
+.mk{position:absolute;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#FFC640;color:#1F2A24;font:700 12px/1 var(--text);font-style:normal;letter-spacing:0;box-shadow:0 2px 4px rgba(31,42,36,.2);z-index:1}
 .scene .mk{right:10px;bottom:8px}.bw .mk{right:-4px;top:-2px}
 .cl .mk,.mrow .mk{position:static;margin-left:6px;vertical-align:middle;flex:none}
 .pg .pgb{padding:0 20px 20px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
 .bw.big{width:112px;height:112px;margin-top:-64px}
-.pgb strong{font:800 26px/30px Outfit,sans-serif;letter-spacing:-.6px}
-.pgb .area{font:700 14px/18px Outfit,sans-serif;color:#4A5A50}
+.pgb strong{font:800 26px/30px var(--display)}
+.pgb .area{font:700 14px/18px var(--text);color:#4A5A50}
 .pgb .pills{justify-content:center}
 .evl{display:flex;flex-direction:column;gap:8px;text-align:left;align-self:stretch;flex:1}
 .mrow:has(.evl){align-self:stretch}
-.evh{font:700 14px/18px Outfit,sans-serif;color:#2F6E55;letter-spacing:.3px}
+.evh{display:flex;align-items:center;gap:6px;font:700 14px/18px var(--text);color:#2F6E55;letter-spacing:.3px}
 .ev{border:2px solid #C7D3C2;border-radius:14px;background:#FFF1C9;padding:8px 12px;font-size:13px;line-height:17px;display:flex;flex-direction:column;gap:2px}
-.ev b{display:flex;justify-content:space-between;gap:8px;font:700 14px/18px Outfit,sans-serif}.ev b span{color:#2F6E55}.ev small{color:#4A5A50;font-size:13px}
-.hn{background:#2F6E55;color:#fff;border-radius:999px;padding:6px 12px;font:700 14px/18px Outfit,sans-serif;margin-top:4px}
-.none{font:700 14px/18px Outfit,sans-serif}
+.ev b{display:flex;justify-content:space-between;gap:8px;font:700 14px/18px var(--text)}.ev b svg{color:#2F6E55;flex:none}.ev small{color:#4A5A50;font-size:13px}
+.hn{background:#2F6E55;color:#fff;border-radius:999px;padding:6px 12px;font:700 14px/18px var(--text);margin-top:4px}
+.none{font:700 14px/18px var(--text)}
 .example{font-size:13px;color:var(--soft);text-align:center;margin:14px 0 0}
 
 .gets{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:22px}
-.gets .card h3{display:flex;gap:10px;align-items:center}
-.gets .card h3 span{font-size:22px}
 
 .steps{counter-reset:s;list-style:none;padding:0;margin:22px 0 0;display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
 .steps li{background:var(--card);border-radius:14px;padding:16px;box-shadow:0 8px 24px rgba(31,42,36,.06);font-size:15.5px;color:var(--soft)}
-.steps li::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#FFC640;color:#3A2E28;font-weight:900;margin-bottom:8px}
+.steps li::before{font-family:var(--display);counter-increment:s;content:counter(s);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#FFC640;color:#1F2A24;font-weight:800;margin-bottom:8px}
 .steps b{display:block;color:var(--ink);font-size:16.5px}
 
 .prices{display:grid;grid-template-columns:repeat(2,minmax(0,300px));justify-content:center;gap:18px;margin-top:24px}
 .price{background:var(--card);border-radius:18px;padding:22px;box-shadow:0 8px 24px rgba(31,42,36,.07);display:flex;flex-direction:column;gap:6px;position:relative}
 .price.best{outline:3px solid #2F6E55}
-.price .flag{position:absolute;top:-12px;right:16px;background:#2F6E55;color:#fff;font-size:12px;font-weight:900;border-radius:999px;padding:2px 10px}
+.price .flag{position:absolute;top:-12px;right:16px;background:#2F6E55;color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:2px 10px}
 .price h3{margin:0;font-size:18px}
-.price .amt{font-family:"Patua One",Georgia,serif;font-size:44px;line-height:1.1}
-.price .amt small{font:800 16px Nunito,sans-serif;color:var(--soft)}
+.price .amt{font-family:var(--display);font-weight:800;font-size:44px;line-height:1.1}
+.price .amt small{font:700 16px var(--text);color:var(--soft)}
 .price ul{margin:8px 0 14px;padding-left:20px;font-size:15px;color:var(--soft)}
 .price .btn{text-align:center;margin-top:auto}
-.price .then{margin:0;color:var(--soft);font-size:15px;font-weight:800}
-.sample{display:inline-block;background:#fff3cf;color:#6b4e00;border:2px dashed #E9B770;border-radius:10px;padding:6px 12px;font-size:14px;font-weight:800;margin-top:6px}
+.price .then{margin:0;color:var(--soft);font-size:15px;font-weight:700}
+.sample{display:inline-block;background:#fff3cf;color:#6b4e00;border:2px dashed #E9B770;border-radius:10px;padding:6px 12px;font-size:14px;font-weight:700;margin-top:6px}
 
 .signupbox{max-width:620px;margin:22px auto 0;background:var(--card);border-radius:18px;padding:24px;box-shadow:0 8px 24px rgba(31,42,36,.07)}
-.signupbox label{display:block;font-weight:800;font-size:14px;margin:12px 0 4px}
-.signupbox input{font:600 16px Nunito,sans-serif;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:10px 12px;width:100%;min-height:46px}
+.signupbox label{display:block;font-weight:700;font-size:14px;margin:12px 0 4px}
+.signupbox input{font:500 16px var(--text);color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:10px 12px;width:100%;min-height:46px}
 .signupbox input:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
 .signupbox .two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
-.signupbox button.btn{border:0;cursor:pointer;font:800 16px Nunito,sans-serif;margin-top:16px}
+.signupbox button.btn{border:0;cursor:pointer;font:800 17px/1.5 var(--display);margin-top:16px}
 .signupbox .small{font-size:14px;color:var(--soft);margin:12px 0 0}
 .msg{border-radius:12px;padding:10px 12px;margin-top:12px;font-size:15px}
 .msg.err{background:#fde2dc;color:#7a2512}.msg.ok{background:#e2f1e8;color:#1f4d36}
@@ -120,42 +118,42 @@
 .npo{max-width:620px;margin:20px auto 0;background:var(--card);border:2px dashed #2F6E55;border-radius:14px;padding:14px 18px;text-align:center;font-size:16px}
 .faq{max-width:720px;margin:18px auto 0}
 .faq details{background:var(--card);border-radius:14px;padding:14px 18px;margin:10px 0;box-shadow:0 6px 18px rgba(31,42,36,.05)}
-.faq summary{font-weight:800;cursor:pointer}
+.faq summary{font-weight:700;cursor:pointer}
 .faq p{margin:8px 0 0;color:var(--soft)}
 
-@media (max-width:860px){.hero-b{grid-template-columns:1fr;text-align:center}.hero-b h1{font-size:40px}.steps{grid-template-columns:1fr 1fr}.gets{grid-template-columns:1fr 1fr}}
+@media (max-width:860px){.hero-b{grid-template-columns:minmax(0,1fr);text-align:center}.hero-b h1{font-size:40px}.steps{grid-template-columns:1fr 1fr}.gets{grid-template-columns:1fr 1fr}}
 @media (max-width:720px){.vs{grid-template-columns:minmax(0,1fr)}.gets{grid-template-columns:1fr}.stats{grid-template-columns:1fr}.prices{grid-template-columns:minmax(0,1fr)}.hero-b .btn.alt{display:table;margin:14px auto 0}.signupbox .two{grid-template-columns:1fr}.biz h2{font-size:28px}}
 @media (max-width:460px){.steps{grid-template-columns:1fr}}
 @media (prefers-color-scheme:dark){.sample{background:#3a3015;color:#ffe3a3}.msg.err{background:#4a221a;color:#ffd9cf}.msg.ok{background:#1f3a2e;color:#d4f0e1}}
-.brand .for-biz{font:800 15px/1 Nunito,ui-rounded,system-ui,sans-serif;letter-spacing:0;color:var(--soft);padding-left:10px;border-left:2px solid currentColor;margin-left:2px;white-space:nowrap}
+.brand .for-biz{font:700 15px/1 var(--text);letter-spacing:0;color:var(--soft);padding-left:10px;border-left:2px solid currentColor;margin-left:2px;white-space:nowrap}
 header.bar nav a{white-space:nowrap}
-@media (max-width:460px){header.bar{padding:14px 14px}.brand{font-size:20px;gap:7px}.brand img{width:28px;height:31px}.brand .for-biz{font-size:12.5px;padding-left:7px;border-left-width:1.5px}header.bar nav a{margin-left:9px;font-size:14px}header.bar .nav-cta{padding:7px 12px}}
-@media (max-width:350px){.brand .for-biz{display:none}}
+@media (max-width:460px){header.bar{padding:14px 14px}.brand{gap:7px}.brand img{width:120px}.brand .for-biz{font-size:12.5px;padding-left:7px;border-left-width:1.5px}header.bar nav a{margin-left:9px;font-size:14px}header.bar .nav-cta{padding:7px 12px}}
+@media (max-width:385px){.brand .for-biz{display:none}}
 
-.hol-band{background:#FFC640;color:#3A2E28}
+.hol-band{background:#FFC640;color:#1F2A24}
 .hol-band .hero-b h1{color:#2F6E55}
-.hol-band .lede{color:#3A2E28}
+.hol-band .lede{color:#1F2A24}
 .hol-band .eyebrow{background:#2F6E55;color:#fff;border-color:#2F6E55}
-.hol-band .fine{color:#3A2E28}
+.hol-band .fine{color:#1F2A24}
 .hol-band .fine a{color:#2F6E55}
-.hol-video{width:360px;max-width:100%;border-radius:22px;border:4px solid #3A2E28;box-shadow:0 8px 0 #3A2E28;display:block;background:#FFC640}
-.left{display:inline-flex;align-items:center;gap:8px;background:#FFFDF7;color:#3A2E28;border:3px solid #3A2E28;border-radius:14px;padding:8px 14px;font-weight:900;font-size:17px;margin:16px 0 0}
+.hol-video{width:360px;max-width:100%;border-radius:16px;box-shadow:0 12px 30px rgba(31,42,36,.22);display:block;background:#FFC640}
+.left{display:inline-flex;align-items:center;gap:8px;background:#fff;color:#1F2A24;border-radius:12px;padding:8px 14px;font-weight:700;font-size:17px;margin:16px 0 0}
 @media (max-width:520px){.left span{display:none}.hol-video{width:290px}}
-.left b{white-space:nowrap;font-family:"Patua One",Georgia,serif;font-weight:400;font-size:24px;color:#EB684A}
-.ended{background:#FFFDF7;color:#3A2E28;border-radius:14px;padding:14px 18px;font-weight:800;margin-top:16px}
+.left b{white-space:nowrap;font-family:var(--display);font-weight:800;font-size:24px;color:#EB684A}
+.ended{background:#FFFDF7;color:#1F2A24;border-radius:14px;padding:14px 18px;font-weight:700;margin-top:16px}
 .free-row{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:22px}
 .offer-terms{max-width:720px;margin:26px auto 0;font-size:14px;color:var(--soft);text-align:center;text-wrap:balance}
 .biz h1,.biz h2,.biz .lede,.biz p,.biz li,.biz summary{text-wrap:balance}
 @media (max-width:860px){.free-row{grid-template-columns:1fr}.hol-video{margin:0 auto}}
 </style>
 </head><body>
-<header class="bar"><a class="brand" href="/" aria-label="Whosout for Business"><img src="/assets/hoo.svg" alt="">Whosout<span class="for-biz" aria-hidden="true">for Business</span></a>
+<header class="bar"><a class="brand" href="/" aria-label="Whosout for Business"><picture><source srcset="/assets/brand/wordmark-on-dark.svg" media="(prefers-color-scheme:dark)"><img src="/assets/brand/wordmark.svg" alt="" width="150" height="30"></picture><span class="for-biz" aria-hidden="true">for Business</span></a>
 <nav><a class="hide-sm" href="/business/">How it works</a><a href="/business/portal/" id="signinLink">Sign in</a><a class="nav-cta" href="#signup">Sign up</a></nav></header>
 
 <div class="hol-band"><main class="wide biz" style="padding-bottom:30px">
 <section class="hero-b" style="padding-top:20px">
 <div>
-<p class="eyebrow">🎁 Holiday offer · Dec 19 to Christmas Day</p>
+<p class="eyebrow"><img class="ic" src="/assets/icons/gift.svg" alt="" width="22" height="22">Holiday offer · Dec 19 to Christmas Day</p>
 <h1>Six months free for the places families&nbsp;love.</h1>
 <p class="lede">Play cafés, museums, libraries, bookshops and every spot parents bring the kids: sign up on Whosout by Christmas Day and your first six months are&nbsp;on&nbsp;us.</p>
 <a class="btn" href="#signup">Claim six months free</a>
@@ -163,7 +161,7 @@ header.bar nav a{white-space:nowrap}
 <p class="fine">No card needed and nothing renews on its own, so it’s risk free. Signing up takes about two minutes, and you can set up your listing after the&nbsp;holidays.</p>
 </div>
 <div class="phoneart">
-<video class="hol-video" src="whosout-holiday-offer.mp4" poster="poster.jpg" autoplay muted loop playsinline aria-label="A gift box opens and a Whosout Ping card turns into a claimed place card with a six months free stamp"></video>
+<video class="hol-video" src="whosout-holiday-offer.mp4?v=2" poster="poster.jpg?v=2" autoplay muted loop playsinline aria-label="A gift box opens and round icons for a café, playground, museum, art studio and library float out, with a six months free stamp"></video>
 </div>
 </section>
 </main></div>
@@ -173,9 +171,9 @@ header.bar nav a{white-space:nowrap}
 <div class="center"><h2>What’s free for six months</h2>
 <p class="lede">Parents already Ping their circles “we’re here, come along” from places like yours. Claiming your place makes that moment look like&nbsp;you.</p></div>
 <div class="free-row">
-<div class="card"><h3>🏷️ Your brand on every Ping</h3><p>Your logo, a header photo of your place and the Claimed place check on every family’s Ping&nbsp;there.</p></div>
-<div class="card"><h3>📅 Hours and events</h3><p>Today’s hours right on the card, plus holiday camps, story times and open play with links to sign&nbsp;up.</p></div>
-<div class="card"><h3>📊 See what it does</h3><p>How many Pings, joins and shares happened at your place, and taps on your event links. Totals only, never which&nbsp;families.</p></div>
+<div class="card"><h3><img class="ic" src="/assets/icons/tag.svg" alt="" width="34" height="34">Your brand on every Ping</h3><p>Your logo, a header photo of your place and the Claimed place check on every family’s Ping&nbsp;there.</p></div>
+<div class="card"><h3><img class="ic" src="/assets/icons/calendar.svg" alt="" width="34" height="34">Hours and events</h3><p>Today’s hours right on the card, plus holiday camps, story times and open play with links to sign&nbsp;up.</p></div>
+<div class="card"><h3><img class="ic" src="/assets/icons/chart.svg" alt="" width="34" height="34">See what it does</h3><p>How many Pings, joins and shares happened at your place, and taps on your event links. Totals only, never which&nbsp;families.</p></div>
 </div>
 <p class="example"><a href="/business/">See a standard and a claimed Ping side by side</a></p>
 </section>
@@ -203,7 +201,7 @@ header.bar nav a{white-space:nowrap}
 <p class="small" style="margin-top:6px" id="domhint">Your email needs to be at your website’s domain (you@yourplace.com), so we know it’s really you. No email like that? <a href="mailto:support@whosout.co">Email us</a> and we’ll set you up.</p>
 <label style="display:flex;gap:10px;align-items:flex-start;font-weight:700;margin-top:14px"><input type="checkbox" id="snp" style="width:22px;min-height:22px;margin-top:2px;accent-color:#2F6E55">We’re a nonprofit or public organization (like a library, park or museum, or its friends group). Any email works for nonprofits and friends groups: we’ll verify you by hand before you pay.</label>
 <div aria-hidden="true" style="position:absolute;left:-9999px"><label for="sco">Company</label><input id="sco" tabindex="-1" autocomplete="off"></div>
-<label style="display:flex;gap:10px;align-items:flex-start;font-weight:700;margin-top:14px"><input type="checkbox" id="soffer" data-offer="holiday-2026" style="width:22px;min-height:22px;margin-top:2px;accent-color:#2F6E55">I agree to the <a href="terms/" target="_blank" rel="noopener">holiday offer terms</a>: six months free from the day you verify us, no card needed, and it doesn’t renew. *</label>
+<label style="display:flex;gap:10px;align-items:flex-start;font-weight:700;margin-top:14px"><input type="checkbox" id="soffer" data-offer="holiday-2026" style="width:22px;min-height:22px;margin-top:2px;accent-color:#2F6E55"><span>I agree to the <a href="terms/" target="_blank" rel="noopener">holiday offer terms</a>: six months free from the day you verify us, no card needed, and it doesn’t renew. *</span></label>
 <p class="small">By signing up you agree to our <a href="/business/terms/" target="_blank" rel="noopener">listing terms</a>. We’ll only contact you about your listing.</p>
 <button class="btn">Email me a code</button>
 </form>
@@ -249,11 +247,11 @@ header.bar nav a{white-space:nowrap}
       return;
     }
     const d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24;
-    box.innerHTML = '<p class="left">⏰ <span>Ends Christmas Day:</span> <b>' + (d ? d + (d === 1 ? ' day ' : ' days ') : '') + h + (h === 1 ? ' hour' : ' hours') + '</b> left</p>';
+    box.innerHTML = '<p class="left"><img class="ic" src="/assets/icons/hourglass.svg" alt="" width="28" height="28"><span>Ends Christmas Day:</span> <b>' + (d ? d + (d === 1 ? ' day ' : ' days ') : '') + h + (h === 1 ? ' hour' : ' hours') + '</b> left</p>';
     setTimeout(tick, 60000);
   };
   tick();
 })();
 </script>
-<script src="/business/business.js?v=6"></script>
+<script src="/business/business.js?v=7"></script>
 </body></html>

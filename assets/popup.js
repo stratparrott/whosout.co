@@ -9,19 +9,19 @@
  */
 (() => {
   const css = `
-.wo-pop{border:0;padding:0;background:transparent;max-width:min(440px,calc(100vw - 32px));width:100%;overflow:visible;color:var(--ink,#3A2E28)}
+.wo-pop{border:0;padding:0;background:transparent;max-width:min(440px,calc(100vw - 32px));width:100%;overflow:visible;color:var(--ink,#1F2A24)}
 .wo-pop::backdrop{background:rgba(31,42,36,.45)}
-.wo-pop form{position:relative;margin:0;background:var(--card,#FFFDF7);border:2px solid var(--line,#e3dccb);border-radius:22px;padding:24px 22px 18px;box-shadow:0 14px 40px rgba(0,0,0,.18);font:600 16px/1.45 Nunito,system-ui,sans-serif}
-.wo-pop.h form{margin-top:38px;padding-top:36px}
-.wo-pop img{position:absolute;top:-42px;left:18px;width:62px;height:auto}
-.wo-pop h2{font:400 22px/1.15 "Patua One",Georgia,serif;margin:0 0 6px;text-wrap:balance}
-.wo-pop p{margin:0;color:var(--soft,#6b5d55);text-wrap:pretty}
-.wo-pop input{display:block;margin-top:14px;font:600 16px Nunito,sans-serif;color:var(--ink,#3A2E28);background:var(--field,#fff);border:2px solid var(--line,#e3dccb);border-radius:12px;padding:9px 11px;width:100%;min-height:44px;box-sizing:border-box}
+.wo-pop form{position:relative;margin:0;background:var(--card,#fff);border-radius:18px;padding:24px 22px 18px;box-shadow:0 14px 40px rgba(0,0,0,.18);font:500 16px/1.45 var(--text)}
+.wo-pop.h form{margin-top:60px;padding-top:46px}
+.wo-pop img{position:absolute;top:-62px;left:8px;width:104px;height:auto}
+.wo-pop h2{font:800 22px/1.15 var(--display);margin:0 0 6px;text-wrap:balance}
+.wo-pop p{margin:0;color:var(--soft,#4A5A50);text-wrap:pretty}
+.wo-pop input{display:block;margin-top:14px;font:500 16px var(--text);color:var(--ink,#1F2A24);background:var(--field,#fff);border:2px solid var(--line,#C7D3C2);border-radius:12px;padding:9px 11px;width:100%;min-height:44px;box-sizing:border-box}
 .wo-pop .bt{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:18px}
-.wo-pop button{font:800 15px Nunito,sans-serif;min-height:44px;padding:0 18px;border-radius:30px;border:2px solid #3A2E28;background:#2F6E55;color:#fff;cursor:pointer}
+.wo-pop button{font:800 16px var(--display);min-height:44px;padding:0 18px;border-radius:12px;border:2px solid transparent;background:#2F6E55;color:#fff;cursor:pointer}
 .wo-pop button.danger{background:var(--em,#EB684A);border-color:var(--em,#EB684A)}
-.wo-pop button.ghost{background:var(--card,#FFFDF7);color:var(--ink,#3A2E28);border-color:var(--line,#e3dccb)}
-.wo-pop button:focus-visible,.wo-pop input:focus-visible{outline:3px solid #FFC640;outline-offset:2px}`;
+.wo-pop button.ghost{background:var(--card,#fff);color:var(--ink,#1F2A24);border-color:var(--line,#C7D3C2)}
+.wo-pop button:focus-visible,.wo-pop input:focus-visible{outline:3px solid var(--g,#2F6E55);outline-offset:2px}`;
   const style = document.createElement('style');
   style.textContent = css;
   document.head.appendChild(style);
