@@ -439,9 +439,20 @@ function onboardingView(o) {
     ['Hid “add a grown-up”', o.grownUpHidden, o.grownUpShown || a],
     ['Got the “just you so far” warning when posting', o.soloWarned, a],
   ];
+  // How soon families post (missing until the app's backend sends it).
+  const w = o.soon;
+  const soon = w ? [
+    ['Within a day of joining', w.sameDay, ''],
+    ['1 to 2 days after', w.days1to2, ''],
+    ['3 to 5 days after', w.days3to5, ''],
+    ['6 days or later', w.later, ''],
+    ['Not yet, joined in the last 6 days', w.notYetNew, 'Still early'],
+    ['Not yet, joined longer ago', w.notYet, ''],
+  ] : [];
   const since = esc(new Date(o.since + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }));
   return `<div class="panel"><h3>New-family onboarding</h3><p class="sub" style="margin:0 0 8px">Accounts made since ${since}: <b>${a.toLocaleString()}</b> accounts in <b>${f.toLocaleString()}</b> families. Each counts once, whatever the date range above. Percentages are of those accounts, or of families for the circle steps.</p>`
     + `<table><tbody>${steps.map(([l, n, of, h]) => row(l, n, of, h)).join('')}</tbody></table>`
+    + (w ? `<h3 style="margin:16px 0 6px">How soon families post a first Ping</h3><table><tbody>${soon.map(([l, n, h]) => row(l, n, w.families, h)).join('')}</tbody></table>` : '')
     + `<h3 style="margin:16px 0 6px">Skips</h3><table><tbody>${skips.map(([l, n, of]) => row(l, n, of, '')).join('')}</tbody></table>`
     + `<p class="sub" style="margin:8px 0 0">Invites shared from the invite sheet: <b>${Number(o.inviteShared).toLocaleString()}</b>. Card skips are a share of the accounts that saw the card.</p></div>`;
 }
