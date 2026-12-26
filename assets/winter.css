@@ -1,5 +1,5 @@
 /* Winter holiday look: snow ground, berry red, porch lights. Only applies while
-   assets/winter.js has put .winter on <html>. Pages opt in with the two tags in their head. */
+   assets/season.js has put .winter on <html>. Pages opt in with the two tags in their head. */
 .wx{display:none}
 .winter .wx{display:inline}.winter .nx{display:none}
 html.winter{--bg:#E6EEF4;--line:#C2D2DF;--ember:#C43A3A;--soft:#465661;overflow-x:clip}
