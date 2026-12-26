@@ -14,11 +14,12 @@
 <link rel="preload" href="/assets/fonts/winky-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/onest-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css?v=11">
-<link rel="stylesheet" href="/assets/winter.css?v=2"><script src="/assets/winter.js?v=1"></script>
+<link rel="stylesheet" href="/assets/winter.css?v=2"><link rel="stylesheet" href="/assets/new-year.css?v=1"><script src="/assets/season.js?v=1"></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Whosout","legalName":"Whosout LLC","url":"https://whosout.co/","logo":"https://whosout.co/assets/icon.png","email":"support@whosout.co","sameAs":["https://www.instagram.com/whosout.co/","https://www.reddit.com/user/whosout/"]}</script>
 
 <script>document.documentElement.className+=' js'</script>
 <script src="/assets/track.js?v=2" defer></script>
+<script src="/assets/new-year.js?v=1" defer></script>
 </head><body>
 <header class="bar"><a class="brand" href="/"><picture><source srcset="/assets/brand/wordmark-on-dark.svg" media="(prefers-color-scheme:dark)"><img src="/assets/brand/wordmark.svg" alt="Whosout" width="150" height="30"></picture></a>
 <nav><a href="/plans/">Plans</a><a class="hide-xs" href="/support/">Support</a><a class="hide-sm" href="/privacy/">Privacy</a><a class="nav-cta" href="#join">Get the app</a></nav></header>
@@ -26,7 +27,7 @@
 
 <section class="hero">
 <div class="hero-copy">
-<p class="eyebrow"><span class="live"></span>Now on the App Store</p>
+<p class="eyebrow"><span class="live"></span><span id="eyebrow">Now on the App Store</span></p>
 <h1>Who’s out with the kids today?</h1>
 <p class="lede">Tell your circles where you're taking the kids. Whoever's nearby and free can come along, and nobody has to.</p>
 <div class="ctas"><a class="appstore" data-spot="hero" href="https://apps.apple.com/us/app/whosout-co/id6840172191" rel="noopener"><img src="/assets/app-store-badge.svg" alt="Download on the App Store" width="162" height="54"></a><a class="btn bell" href="#notify" aria-haspopup="dialog"><img src="/assets/icons/bell.svg" alt="" width="26" height="26">Android? Get notified</a></div>
@@ -41,10 +42,19 @@
 </defs>
 <image class="nx" href="/assets/map.svg" width="600" height="480"/>
 <image class="wx" href="/assets/map-winter.svg" width="600" height="480"/>
+<image class="ny" href="/assets/map-new-year.svg" width="600" height="480"/>
+<g class="to-pin">
 <path class="trail" d="M227 424C280 384 380 304 458 198" fill="none" stroke="#2F6E55" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 9"/>
 <path class="trail" d="M84 318C200 300 360 280 462 200" fill="none" stroke="#2F6E55" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 9"/>
+</g>
+<g class="ny" fill="none"><path class="trail" d="M227 424C280 384 380 304 430 190" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 9"/><path class="trail" d="M84 318C200 300 360 280 430 190" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 9"/></g>
 <g clip-path="url(#blob)"><g class="wx" fill="#fff"><g class="h-snowfall"><g id="flakes"><circle cx="301" cy="159" r="2"/><circle cx="465" cy="249" r="2"/><circle cx="152" cy="38" r="2"/><circle cx="471" cy="285" r="2.6"/><circle cx="120" cy="117" r="3.4"/><circle cx="428" cy="145" r="2"/><circle cx="168" cy="138" r="2"/><circle cx="86" cy="428" r="3.4"/><circle cx="326" cy="413" r="2.6"/><circle cx="258" cy="88" r="2.6"/><circle cx="356" cy="325" r="3.4"/><circle cx="441" cy="48" r="3.4"/><circle cx="405" cy="347" r="2.6"/><circle cx="578" cy="131" r="2"/><circle cx="313" cy="246" r="2.6"/><circle cx="151" cy="487" r="3.4"/><circle cx="367" cy="7" r="2.6"/><circle cx="379" cy="438" r="3.4"/><circle cx="259" cy="215" r="2.6"/><circle cx="355" cy="224" r="2.6"/><circle cx="225" cy="123" r="2.6"/><circle cx="325" cy="420" r="2"/><circle cx="143" cy="27" r="2.6"/><circle cx="347" cy="269" r="3.4"/><circle cx="542" cy="362" r="2.6"/><circle cx="208" cy="348" r="2"/><circle cx="128" cy="215" r="2"/><circle cx="511" cy="145" r="2"/><circle cx="424" cy="227" r="3.4"/><circle cx="388" cy="328" r="3.4"/><circle cx="263" cy="467" r="2.6"/><circle cx="163" cy="433" r="2"/><circle cx="294" cy="146" r="3.4"/><circle cx="303" cy="66" r="2.6"/></g><use href="#flakes" y="-500"/></g></g></g>
 <g class="pin"><circle cx="462" cy="154" r="43" fill="#fff"/><image href="/assets/icons/place-park.svg" x="422" y="114" width="80" height="80"/></g>
+
+<g class="countdown"><circle cx="430" cy="150" r="50" fill="#FFC640"/><text x="430" y="174" text-anchor="middle"></text></g>
+<g class="ny"><path d="M532 -14V204" stroke="#A9A6E0" stroke-width="4.3" stroke-linecap="round"/><circle cx="532" cy="-14" r="5.4" fill="#FFC640"/>
+<g class="ball" style="transform:translate(532px,27px)"><image href="/assets/new-year-ball.svg" x="-31.3" y="-34.6" width="62.6" height="64.8"/></g>
+<g class="ball-sign"><rect x="490" y="204" width="84" height="36" rx="7"/><text x="532" y="232" text-anchor="middle">2027</text></g></g>
 
 <g class="card">
 <rect x="34" y="66" width="330" height="214" rx="20" fill="#15233F" opacity=".16"/>
@@ -57,7 +67,7 @@
 <text x="102" y="170" class="t-place">Overton Park</text>
 <rect x="54" y="190" width="88" height="32" rx="8" fill="#FFF1C9"/><text x="98" y="212" text-anchor="middle" class="t-chip">Maya, 6</text>
 <rect x="150" y="190" width="78" height="32" rx="8" fill="#FFF1C9"/><text x="189" y="212" text-anchor="middle" class="t-chip">Leo, 4</text>
-<text x="56" y="252" class="t-note"><tspan class="nx">“Bringing the scooters”</tspan><tspan class="wx">“Bringing sleds and cocoa”</tspan></text>
+<text x="56" y="252" class="t-note"><tspan class="nx">“Bringing the scooters”</tspan><tspan class="ny">“Bringing noisemakers”</tspan><tspan class="wx">“Bringing sleds and cocoa”</tspan></text>
 </g>
 
 <g class="reply r1">
@@ -73,6 +83,7 @@
 
 <image class="nx" href="/assets/hoo-wave.svg" x="372" y="246" width="236" height="236"/>
 <image class="wx" href="/assets/hoo-wave-winter.svg" x="352" y="222" width="262" height="262"/>
+<image class="ny hoo-ny" href="/assets/hoo-wave-new-year.svg" x="352" y="228" width="256" height="256"/>
 </svg>
 </section>
 

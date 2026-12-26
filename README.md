@@ -56,7 +56,12 @@ Plain static files, no build step: edit the HTML and push to `main`.
   over Convex's HTTP API and shares the business portal's emailed-code sign-in. `/schools/terms/` is its
   terms; if you change them, bump `SCHOOL_TERMS_VERSION` in `mobile/convex/schools.ts`. The schools
   marketing page is `/pta/`.
-- **Winter holiday look** (`assets/winter.js`, `assets/winter.css`, `assets/*-winter.svg`): snow colors, lights along
-  the top, Hoo in a hat, a snowy homepage map and a snowy street above the footer, on from Dec 20, 2026 through Jan 3, 2027 on the visitor's clock,
-  then off by itself. The dates are in `assets/winter.js` and must match `mobile/src/lib/season.ts` in the app repo.
-  Portals, privacy and terms pages don't load it. On the homepage, `.wx` marks winter-only art and `.nx` the usual art.
+- **Seasonal looks** switch on and off by themselves on the visitor's clock. The dates are in `assets/season.js` and
+  must match `mobile/src/lib/season.ts` in the app repo. Portals, privacy and terms pages don't load them.
+  - Winter holidays, Dec 20 through Dec 29, 2026 (`assets/winter.css`, `assets/*-winter.svg`): snow colors, lights
+    along the top, Hoo in a hat, a snowy homepage map and a snowy street above the footer.
+  - New Year's, Dec 30, 2026 through Jan 2, 2027 (`assets/new-year.css`, `assets/*new-year*.svg`): paper flags, Hoo in a
+    party hat and a town at night. On the homepage `assets/new-year.js` runs a ball drop from 11 AM to noon on Dec 31,
+    then fireworks.
+  - Preview any moment by adding it to an address: `?at=2026-12-31T11:59:45`.
+  - On the homepage, `.wx` marks winter-only art, `.ny` New Year's art and `.nx` the usual art.

@@ -1,0 +1,33 @@
+/* New Year's look: lilac ground, raspberry, a town at night. Only applies while
+   assets/season.js has put .new-year on <html>. Pages opt in with the same tags as winter.css. */
+.ny{display:none}
+.new-year .ny{display:inline}.new-year .nx{display:none}
+html.new-year{--bg:#EFEDF8;--line:#CFCBE6;--ember:#C2356B;--soft:#4B4A63;overflow-x:clip}
+@media (prefers-color-scheme:dark){html.new-year{--bg:#151733;--card:#232752;--line:#3D4280;--ink:#F1F0FA;--soft:#BFBEDD;--ember:#F0709F}}
+/* Paper flags and stars along the top of the page */
+.new-year body::before{content:"";display:block;height:57px;background:url(/assets/new-year-garland.svg) 50% 0/360px 57px repeat-x}
+.new-year header.bar{padding-top:16px}
+@media (max-width:720px){.new-year body::before{height:41px;background-size:260px 41px}}
+/* Hoo puts a party hat on, everywhere Hoo is an image */
+.new-year img[src="/assets/hoo.svg"]{content:url(/assets/hoo-new-year.svg)}
+.new-year img[src="/assets/hoo-wave.svg"]{content:url(/assets/hoo-wave-new-year.svg)}
+.new-year img[src="/assets/hoo-sleepy.svg"]{content:url(/assets/hoo-sleepy-new-year.svg)}
+/* The homepage map swaps to the town at night, with the ball on its pole (assets/new-year.js) */
+.new-year .hero-art{position:relative}
+.new-year .hero-art .trail{stroke:#FFC640;animation:none}
+.new-year .to-pin{display:none}
+.new-year .pin{transform:translate(-32px,-4px)}
+.ball{transition:transform 1s linear}
+.ball-sign rect{fill:#3A4488}.hero-art .ball-sign text{fill:#8E93CC;font:800 28px var(--display)}
+.ball-down .ball-sign rect{fill:#FFC640}.hero-art.ball-down .ball-sign text{fill:#1F2A24}
+.hero-art .countdown{display:none}.hero-art .countdown text{font:800 68px var(--display)}
+.new-year .counting .countdown{display:inline}.new-year .counting .pin{display:none}
+.countdown text{transform-box:fill-box;transform-origin:50% 50%}
+.countdown .pop{animation:pop .45s cubic-bezier(.3,1.7,.5,1)}
+.new-year .eyebrow{font-variant-numeric:tabular-nums}
+.fireworks{position:absolute;left:0;top:0;width:100%;pointer-events:none;z-index:2}
+/* The skyline above the footer */
+.new-year footer{border-top:0;padding-top:0}
+.new-year footer::before{content:"";display:block;height:250px;margin:0 calc(50% - 50vw) 24px;background:url(/assets/new-year-skyline.svg) 50% 100%/1440px 250px repeat-x}
+@media (max-width:720px){.new-year footer::before{height:146px;background-size:840px 146px}}
+@media (prefers-reduced-motion:reduce){.ball{transition:none}.countdown .pop{animation:none}}

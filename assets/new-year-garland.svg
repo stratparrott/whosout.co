@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="garland-hybrid" viewBox="0 0 480 76" role="img" aria-label="A paper garland">
+  <defs>
+    <linearGradient id="garland-hybrid-g1" gradientUnits="userSpaceOnUse" x1="11.4" y1="17.4" x2="46.2" y2="54"><stop offset="0" stop-color="#D07399"/><stop offset=".45" stop-color="#D13C74"/><stop offset="1" stop-color="#9B3A78"/></linearGradient>
+    <linearGradient id="garland-hybrid-g2" gradientUnits="userSpaceOnUse" x1="57.7" y1="28.4" x2="91.1" y2="70.3"><stop offset="0" stop-color="#FFD35B"/><stop offset=".45" stop-color="#FFC640"/><stop offset="1" stop-color="#FAA735"/></linearGradient>
+    <linearGradient id="garland-hybrid-g3" gradientUnits="userSpaceOnUse" x1="106.1" y1="29.8" x2="133.9" y2="71.7"><stop offset="0" stop-color="#74B6A1"/><stop offset=".45" stop-color="#5FA5A3"/><stop offset="1" stop-color="#448188"/></linearGradient>
+    <linearGradient id="garland-hybrid-g4" gradientUnits="userSpaceOnUse" x1="153.3" y1="26.7" x2="177.9" y2="72"><stop offset="0" stop-color="#FFD35B"/><stop offset=".45" stop-color="#FFC640"/><stop offset="1" stop-color="#FAA735"/></linearGradient>
+    <linearGradient id="garland-hybrid-g5" gradientUnits="userSpaceOnUse" x1="201.5" y1="13.4" x2="220.9" y2="58"><stop offset="0" stop-color="#7E84BD"/><stop offset=".45" stop-color="#5B54A8"/><stop offset="1" stop-color="#4B4A9B"/></linearGradient>
+    <linearGradient id="garland-hybrid-g6" gradientUnits="userSpaceOnUse" x1="251.4" y1="17.4" x2="286.2" y2="54"><stop offset="0" stop-color="#F87B46"/><stop offset=".45" stop-color="#F5694A"/><stop offset="1" stop-color="#DB4D45"/></linearGradient>
+    <linearGradient id="garland-hybrid-g7" gradientUnits="userSpaceOnUse" x1="297.7" y1="28.4" x2="331.1" y2="70.3"><stop offset="0" stop-color="#FFD35B"/><stop offset=".45" stop-color="#FFC640"/><stop offset="1" stop-color="#FAA735"/></linearGradient>
+    <linearGradient id="garland-hybrid-g8" gradientUnits="userSpaceOnUse" x1="346.1" y1="29.8" x2="373.9" y2="71.7"><stop offset="0" stop-color="#D07399"/><stop offset=".45" stop-color="#D13C74"/><stop offset="1" stop-color="#9B3A78"/></linearGradient>
+    <linearGradient id="garland-hybrid-g9" gradientUnits="userSpaceOnUse" x1="393.3" y1="26.7" x2="417.9" y2="72"><stop offset="0" stop-color="#FFD35B"/><stop offset=".45" stop-color="#FFC640"/><stop offset="1" stop-color="#FAA735"/></linearGradient>
+    <linearGradient id="garland-hybrid-g10" gradientUnits="userSpaceOnUse" x1="441.5" y1="13.4" x2="460.9" y2="58"><stop offset="0" stop-color="#74B6A1"/><stop offset=".45" stop-color="#5FA5A3"/><stop offset="1" stop-color="#448188"/></linearGradient>
+  </defs>
+  <path d="M-20 1Q0 5 0 5Q120 57 240 5Q360 57 480 5Q480 5 500 1" fill="none" stroke="#3A4488" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <g transform="rotate(10 28.8 16)">
+    <path d="M12.9 18.8Q11.8 16 14.8 16L42.8 16Q45.8 16 44.7 18.8L30.7 53.3Q28.8 58 26.9 53.3Z" fill="url(#garland-hybrid-g1)"/>
+    <g class="grain" fill="none" stroke-linecap="round">
+      <path d="M419 208h5m-39 104h3m-12 3h5m-17-10h2m-48 110h5m25-9h3m-15 37h8m-23 16h4" stroke="#68387B" stroke-width="8.4" opacity="0.8" transform="scale(.1)"/>
+      <path d="M398 206h8m-15-20h5m-64 229h6m-40 62h2" stroke="#68387B" stroke-width="14" opacity="0.8" transform="scale(.1)"/>
+    </g>
+  </g>
+  <g transform="rotate(5 74.4 27.2)">
+    <path d="M73.2 31.6Q74.4 29.2 75.6 31.6L79.7 40Q80.9 42.3 83.5 42.7L92.7 44.1Q95.3 44.4 93.4 46.3L86.8 52.8Q84.9 54.6 85.3 57.2L86.9 66.4Q87.3 69 85 67.8L76.7 63.5Q74.4 62.2 72.1 63.5L63.8 67.8Q61.5 69 61.9 66.4L63.5 57.2Q63.9 54.6 62 52.8L55.4 46.3Q53.5 44.4 56.1 44.1L65.3 42.7Q67.9 42.3 69.1 40Z" fill="url(#garland-hybrid-g2)"/>
+    <g class="grain" fill="none" stroke-linecap="round">
+      <path d="M911 466h7m-33-19h3m-52 59h8m11 22h2m28-25h4m-162 94h4m-32-6h8m36 23h1" stroke="#F6892B" stroke-width="8.4" opacity="0.8" transform="scale(.1)"/>
+      <path d="M848 526h5m-170 107h6m5-21h8m-6 1h2m14 19h8" stroke="#F6892B" stroke-width="14" opacity="0.8" transform="scale(.1)"/>
+    </g>
+  </g>
+  <g transform="rotate(0 120 31)">
+    <path d="M104.1 33.8Q103 31 106 31L134 31Q137 31 135.9 33.8L121.9 68.4Q120 73 118.1 68.4Z" fill="url(#garland-hybrid-g3)"/>
+    <g class="grain" fill="none" stroke-linecap="round">
+      <path d="M1320 398h4m-43 51h3m-17 45h3m-27 65h4" stroke="#2B5E70" stroke-width="8.4" opacity="0.8" transform="scale(.1)"/>
+      <path d="M1241 589h4m-21-12h4" stroke="#2B5E70" stroke-width="14" opacity="0.8" transform="scale(.1)"/>
+    </g>
+  </g>
+  <g transform="rotate(-5 165.6 27.2)">
+    <path d="M164.4 31.6Q165.6 29.2 166.8 31.6L170.9 40Q172.1 42.3 174.7 42.7L183.9 44.1Q186.5 44.4 184.6 46.3L178 52.8Q176.1 54.6 176.5 57.2L178.1 66.4Q178.5 69 176.2 67.8L167.9 63.5Q165.6 62.2 163.3 63.5L155 67.8Q152.7 69 153.1 66.4L154.7 57.2Q155.1 54.6 153.2 52.8L146.6 46.3Q144.7 44.4 147.3 44.1L156.5 42.7Q159.1 42.3 160.3 40Z" fill="url(#garland-hybrid-g4)"/>
+    <g class="grain" fill="none" stroke-linecap="round">
+      <path d="M1817 448h5m-64 45h2m31 15h1m-188 119h8m32-9h3m111-10h6" stroke="#F6892B" stroke-width="8.4" opacity="0.8" transform="scale(.1)"/>
+      <path d="M1474 461h4m321 41h3m-95 111h3" stroke="#F6892B" stroke-width="14" opacity="0.8" transform="scale(.1)"/>
+    </g>
+  </g>
+  <g transform="rotate(-10 211.2 16)">
+    <path d="M195.3 18.8Q194.2 16 197.2 16L225.2 16Q228.2 16 227.1 18.8L213.1 53.3Q211.2 58 209.3 53.3Z" fill="url(#garland-hybrid-g5)"/>
+    <g class="grain" fill="none" stroke-linecap="round">
+      <path d="M2250 178h4m-24 89h4m-69 103h6" stroke="#3B418F" stroke-width="8.4" opacity="0.8" transform="scale(.1)"/>
+      <path d="M2223 289h2m-79 159h8m-41 63h4m-2 32h2" stroke="#3B418F" stroke-width="14" opacity="0.8" transform="scale(.1)"/>
+    </g>
+  </g>
+  <g transform="rotate(10 268.8 16)">
+    <path d="M252.9 18.8Q251.8 16 254.8 16L282.8 16Q285.8 16 284.7 18.8L270.7 53.3Q268.8 58 266.9 53.3Z" fill="url(#garland-hybrid-g6)"/>
+    <g class="grain" fill="none" stroke-linecap="round">
+      <path d="M2842 182h4m-38 4h3m-20 121h7m-42-2h5m-53 91h1m10 7h8m3 41h2m-23 65h6" stroke="#C33340" stroke-width="8.4" opacity="0.8" transform="scale(.1)"/>
+    </g>
+  </g>
+  <g transform="rotate(5 314.4 27.2)">
+    <path d="M313.2 31.6Q314.4 29.2 315.6 31.6L319.7 40Q320.9 42.3 323.5 42.7L332.7 44.1Q335.3 44.4 333.4 46.3L326.8 52.8Q324.9 54.6 325.3 57.2L326.9 66.4Q327.3 69 325 67.8L316.7 63.5Q314.4 62.2 312.1 63.5L303.8 67.8Q301.5 69 301.9 66.4L303.5 57.2Q303.9 54.6 302 52.8L295.4 46.3Q293.5 44.4 296.1 44.1L305.3 42.7Q307.9 42.3 309.1 40Z" fill="url(#garland-hybrid-g7)"/>
+    <g class="grain" fill="none" stroke-linecap="round">
+      <path d="M3223 488h2m-148 134h4m33-3h5" stroke="#F6892B" stroke-width="8.4" opacity="0.8" transform="scale(.1)"/>
+      <path d="M3148 333h3" stroke="#F6892B" stroke-width="14" opacity="0.8" transform="scale(.1)"/>
+    </g>
+  </g>
+  <g transform="rotate(0 360 31)">
+    <path d="M344.1 33.8Q343 31 346 31L374 31Q377 31 375.9 33.8L361.9 68.4Q360 73 358.1 68.4Z" fill="url(#garland-hybrid-g8)"/>
+    <g class="grain" fill="none" stroke-linecap="round">
+      <path d="M3707 346h8m-27 71h3m37-21h7m-84 113h6m-52 145h2" stroke="#68387B" stroke-width="8.4" opacity="0.8" transform="scale(.1)"/>
+      <path d="M3696 398h8m30-23h1m-37 75h6m-40 56h2" stroke="#68387B" stroke-width="14" opacity="0.8" transform="scale(.1)"/>
+    </g>
+  </g>
+  <g transform="rotate(-5 405.6 27.2)">
+    <path d="M404.4 31.6Q405.6 29.2 406.8 31.6L410.9 40Q412.1 42.3 414.7 42.7L423.9 44.1Q426.5 44.4 424.6 46.3L418 52.8Q416.1 54.6 416.5 57.2L418.1 66.4Q418.5 69 416.2 67.8L407.9 63.5Q405.6 62.2 403.3 63.5L395 67.8Q392.7 69 393.1 66.4L394.7 57.2Q395.1 54.6 393.2 52.8L386.6 46.3Q384.7 44.4 387.3 44.1L396.5 42.7Q399.1 42.3 400.3 40Z" fill="url(#garland-hybrid-g9)"/>
+    <g class="grain" fill="none" stroke-linecap="round">
+      <path d="M4205 450h3m-15 3h1m-136 144h4m-65 38h4m50-10h2m41 1h2" stroke="#F6892B" stroke-width="8.4" opacity="0.8" transform="scale(.1)"/>
+      <path d="M4164 596h8m-175 58h8m-2-28h7m117 18h4m-182 29h6" stroke="#F6892B" stroke-width="14" opacity="0.8" transform="scale(.1)"/>
+    </g>
+  </g>
+  <g transform="rotate(-10 451.2 16)">
+    <path d="M435.3 18.8Q434.2 16 437.2 16L465.2 16Q468.2 16 467.1 18.8L453.1 53.3Q451.2 58 449.3 53.3Z" fill="url(#garland-hybrid-g10)"/>
+    <g class="grain" fill="none" stroke-linecap="round">
+      <path d="M4635 176h1m-57 227h1m0-24h2" stroke="#2B5E70" stroke-width="8.4" opacity="0.8" transform="scale(.1)"/>
+      <path d="M4668 170h8m-22 39h8m-13-8h3m-24-8h8m-97 301h6" stroke="#2B5E70" stroke-width="14" opacity="0.8" transform="scale(.1)"/>
+    </g>
+  </g>
+</svg>
