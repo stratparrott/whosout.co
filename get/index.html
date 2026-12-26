@@ -16,7 +16,9 @@
 <script src="/assets/track.js?v=2"></script>
 <script>
 // Shared texts link here: count the tap, then open the App Store (with ?ref= as the campaign token).
+// Android phones have no app to get yet, so they go to the Android list on the homepage and don't count as a tap.
 (function(){var r=(new URLSearchParams(location.search).get('ref')||'').slice(0,40);
+if(/Android/i.test(navigator.userAgent)){location.replace('/'+(r?'?ref='+encodeURIComponent(r):'')+'#notify');return}
 window.whosoutAppStoreClick('get');
 location.replace('https://apps.apple.com/us/app/whosout-co/id6840172191'+(r?'?ct='+encodeURIComponent(r)+'&mt=8':''));})();
 </script>
