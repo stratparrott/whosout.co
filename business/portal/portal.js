@@ -384,7 +384,7 @@ function appView() {
   const x = d.extra;
   const facts = [['Families active today', x.activeFamilies1], ['Families active in 7 days', x.activeFamilies7], ['Pings a day', x.pingsPerDay], ['Pings that were grown-ups only', `${x.grownUpsShare ?? 0}%`], ['Circles per family', x.circlesPerFamily], ['Families per circle', x.familiesPerCircle], ['App Store taps', x.appStoreTaps], ['Beta signups', x.betaSignups], ['Launch-news signups', x.launchSignups], ['Businesses verified', x.businesses], ['Businesses waiting', x.businessesWaiting]];
   const more = `<div class="panel"><h3>At a glance</h3><table><tbody>${facts.map(([l, v]) => `<tr><td>${esc(l)}</td><td style="text-align:right"><b>${typeof v === 'string' ? esc(v) : Number(v).toLocaleString()}</b></td></tr>`).join('')}</tbody></table><p class="sub" style="margin:8px 0 0">“Active” means the family posted a Ping that started in that time.</p></div>`;
-  return head + tiles + tilesNote + chart + funnelView(d.funnel, d.days, st.days) + more + onboardingView(d.onboarding);
+  return head + tiles + tilesNote + chart + funnelView(d.funnel, d.days, st.days) + ballDropView(d.ballDrop) + more + onboardingView(d.onboarding);
 }
 /** From a visit to whosout.co to a family's first Ping, for the date range above. */
 function funnelView(f, days, picked) {
@@ -402,6 +402,19 @@ function funnelView(f, days, picked) {
   ];
   const since = f.visitsSince ? '' : ' Visits are counted from December 17, 2026, so earlier days show none.';
   return `<div class="panel"><h3>Download funnel</h3><p class="sub" style="margin:0 0 8px">${picked ? `The last ${days} days` : 'Since launch'}, from a visit to a family’s first Ping. Each percentage is of the step before.${since}</p><table><tbody>${rows.join('')}</tbody></table></div>`;
+}
+/** Who watched the New Year's ball drop in the app (convex/ballDrop.ts). */
+function ballDropView(b) {
+  if (!b) return '';
+  const top = Math.max(1, b.countdown.people, b.landed.people, b.replay.people);
+  const row = (label, c, help) => `<tr><td>${esc(label)}<br><small style="color:var(--soft);font-weight:700">${esc(help)}</small></td><td style="width:30%"><div style="background:var(--line);border-radius:99px;height:10px"><div style="width:${Math.round((c.people / top) * 100)}%;background:#2F6E55;border-radius:99px;height:10px"></div></div></td><td style="text-align:right;white-space:nowrap"><b>${c.people.toLocaleString()}</b> ${c.people === 1 ? 'person' : 'people'}<br><small style="color:var(--soft);font-weight:700">${c.families.toLocaleString()} ${c.families === 1 ? 'family' : 'families'}</small></td></tr>`;
+  const rows = [
+    row('Watched the countdown', b.countdown, 'The full screen was up in the last ten seconds before noon'),
+    row('Saw the ball land', b.landed, 'Stayed on it until noon'),
+    row('Played the fireworks after', b.replay, 'Opened it after noon, through January 2'),
+  ];
+  const none = top === 1 && !b.countdown.people && !b.landed.people && !b.replay.people;
+  return `<div class="panel"><h3>New Year’s ball drop</h3><p class="sub" style="margin:0 0 8px">Who watched it in the app on December 31, at noon on their own clock. Each person counts once per line, whatever the date range above.${none ? ' Nobody yet: the numbers start on December 31.' : ''}</p><table><tbody>${rows.join('')}</tbody></table></div>`;
 }
 /** New-family onboarding: accounts made since it went live, step by step, plus skips. */
 function onboardingView(o) {
