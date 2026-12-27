@@ -175,6 +175,17 @@ function planNote(o) {
   if (st === 'unpaid' && !o.pendingApproval && !o.paused) return `<div class="panel pend"><h3>Turn on Whosout Plus for your families</h3><p class="sub" style="margin-bottom:0">Pay for your school year and every family in your circles has Plus, with no codes to hand out. New families get it the moment a room parent lets them in.</p>${go}</div>`;
   return '';
 }
+/** Close this year's classes on one date. The whole-school circle carries on from year to year. */
+const yearClasses = (d) => d.classes.filter((c) => c.kind !== 'school');
+function yearEnd(d) {
+  const list = yearClasses(d);
+  if (!list.length) return '';
+  const aug = new Date(); aug.setMonth(7, 1); // August 1, or next year's when that's under two weeks away
+  if (aug - Date.now() < 16 * 86400000) aug.setFullYear(aug.getFullYear() + 1);
+  const left = list.filter((c) => !c.closesAt);
+  return `<div class="panel"><h3>Get ready for a new school year</h3><p class="sub">Pick the last day for this year’s classes. They stay together until then, so families can meet up all summer. Two weeks before, families hear about it and can keep their group going as their own circle. Your whole-school circle stays open. You can add next year’s classes any time.</p>
+    <form id="fz"><label for="zd">Last day for ${left.length === list.length || !left.length ? `all ${plural(list.length, 'class', 'classes')}` : `the ${plural(left.length, 'class', 'classes')} with no last day yet`}</label><div class="row"><input id="zd" type="date" required min="${ymd(Date.now() + 14 * 86400000)}" value="${ymd(+aug)}" style="flex:0 1 200px"><button class="btn" style="flex:none">${left.length ? 'Set last day' : 'Change last day'}</button></div></form></div>`;
+}
 const PAY_STATUS = { requested: ['y', 'Invoice on its way'], processing: ['y', 'Bank transfer clearing'], failed: ['r', 'Didn’t go through'], paid: ['g', 'Paid'] };
 const money = (c) => '$' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: c % 100 ? 2 : 0 });
 // Picked dates are Central, like every date the school sees.
@@ -219,17 +230,17 @@ const V = {
   },
   classes() {
     const d = S.d;
-    const list = d.classes.map((c) => `<div class="cls"><h3>${esc(c.name)} <span class="tag">${CKIND[c.kind]}</span>${c.pending ? `<span class="tag y">${c.pending} waiting</span>` : ''}${c.hosts.length ? '' : '<span class="tag r">No room parent</span>'}</h3>
+    const list = d.classes.map((c) => `<div class="cls"><h3>${esc(c.name)} <span class="tag">${CKIND[c.kind]}</span>${c.pending ? `<span class="tag y">${c.pending} waiting</span>` : ''}${c.hosts.length ? '' : '<span class="tag r">No room parent</span>'}${c.closesAt ? `<span class="tag y">Open through ${lastDay(c.closesAt)}</span>` : ''}</h3>
       <div class="meta"><span>Code <b class="code" style="font-size:20px;letter-spacing:3px">${esc(c.code)}</b></span><span><b>${c.families}</b> ${c.families === 1 ? 'family' : 'families'}</span></div>
       <div><small style="color:var(--soft);font-weight:700">ROOM PARENTS</small><div class="hosts">${c.hosts.map((h) => `<span class="chip">${esc(h.name || h.email)}<button title="Remove ${esc(h.email)}" aria-label="Remove ${esc(h.email)} as room parent" data-act="rmHost" data-id="${h._id}">×</button></span>`).join('')}${c.hostInvites.map((i) => `<span class="chip" style="border-style:dashed">${esc(i.email)} · invited<button title="Resend" aria-label="Resend invite to ${esc(i.email)}" data-act="resend" data-id="${i._id}"><img src="/assets/icons/repeat.svg" alt="" width="18" height="18" style="vertical-align:middle"></button><button title="Cancel" aria-label="Cancel invite to ${esc(i.email)}" data-act="cancelInv" data-id="${i._id}">×</button></span>`).join('')}${c.hosts.length + c.hostInvites.length ? '' : '<span class="sub" style="margin:0">None yet.</span>'}</div></div>
       <form class="row" data-form="host" data-id="${c._id}"><input type="email" required placeholder="Room parent’s email" aria-label="Invite a room parent for ${esc(c.name)}"><button class="btn sm" style="flex:none">Invite room parent</button></form>
-      <div class="acts" style="margin-top:0"><button class="btn sm ghost" data-act="flyer" data-id="${c._id}">Print flyer</button><button class="btn sm ghost" data-act="rename" data-id="${c._id}">Rename</button><button class="btn sm ghost" data-act="newCode" data-id="${c._id}">New code</button><button class="btn sm ghost warn" style="color:#fff" data-act="removeClass" data-id="${c._id}">Remove</button></div></div>`).join('');
+      <div class="acts" style="margin-top:0"><button class="btn sm ghost" data-act="flyer" data-id="${c._id}">Print flyer</button><button class="btn sm ghost" data-act="rename" data-id="${c._id}">Rename</button><button class="btn sm ghost" data-act="newCode" data-id="${c._id}">New code</button>${c.closesAt ? `<button class="btn sm ghost" data-act="stayOpen" data-id="${c._id}">Don’t close it</button>` : ''}<button class="btn sm ghost warn" style="color:#fff" data-act="removeClass" data-id="${c._id}">Remove</button></div></div>`).join('');
     return `${d.org.pendingApproval ? '<div class="panel pend"><h3>Class codes start working once you’re verified</h3><p class="sub" style="margin-bottom:0">Set up classes and invite room parents now. We’ll email you when it’s done.</p></div>' : ''}
       <div class="panel"><h2>Classes</h2><p class="sub">Each class is a circle in the app. Families type its code to ask to join, and the class’s room parents let them in. Class names only, never student names.</p>
       <form id="fc"><label for="cn">Add classes, one per line</label><textarea id="cn" maxlength="2400" placeholder="Ms. Lee’s 2nd grade&#10;Mr. Kim’s Kindergarten"></textarea>
       <div class="row"><div><label for="ck">Each one is a</label><select id="ck"><option value="class">Class</option><option value="grade">Grade</option><option value="school">Whole school</option></select></div><button class="btn" style="flex:none">Add</button></div></form></div>
       <div class="panel"><div class="row" style="align-items:center"><h3>${plural(d.classes.length, 'class', 'classes')}</h3>${d.classes.length ? '<button class="btn sm ghost" style="flex:none" data-act="flyerAll">Print all flyers</button>' : ''}</div>
-      <div class="list" style="margin-top:12px">${list || '<p class="sub">No classes yet.</p>'}</div></div>`;
+      <div class="list" style="margin-top:12px">${list || '<p class="sub">No classes yet.</p>'}</div></div>${yearEnd(d)}`;
   },
   team() {
     const d = S.d, own = isOwner();
@@ -452,6 +463,7 @@ document.addEventListener('click', (e) => {
     verify: async () => { let free; try { free = freeValue(id); } catch (x) { flash(x.message); return; } if (await woConfirm({ title: `Verify ${b.dataset.name}?`, body: `Its class codes start working${free.none ? ', it can pay for its school year' : ', its families get Plus free'} and we email the owners.`, ok: 'Verify', cancel: 'Not yet', tone: 'primary' })) act(() => m('verifyOrg', { orgId: id, ...(free.none ? {} : { free }) }), 'Verified.'); },
     setFree: async () => { let free; try { free = freeValue(id); } catch (x) { flash(x.message); return; } if (await woConfirm({ title: `Change free time for ${b.dataset.name}?`, body: free.none ? 'Plus turns off for its families unless it has paid. Its class codes keep working.' : free.noEnd ? 'Its class codes work and its families have Plus, with no end date.' : 'It counts from today and replaces any free time they have. Its families have Plus until then. We email the owners the new date.', ok: 'Save', cancel: 'Not now', tone: 'primary' })) act(() => m('setFree', { orgId: id, free }), 'Saved.'); },
     removeOrg: async () => (await woConfirm({ title: `Delete ${b.dataset.name}?`, body: 'The account, its classes and its invites go away. This can’t be undone. Accounts with families in them can’t be deleted.', ok: 'Delete', cancel: 'Keep it' })) && act(async () => { await m('removeOrg', { orgId: id }); S.me = await q('me'); }, 'Deleted.'),
+    stayOpen: () => act(() => m('closeClasses', { orgId: S.d.org._id, circleIds: [id], on: null }), 'It stays open.'),
     invoice: () => act(() => m('schoolBilling:requestInvoice', { orgId: S.d.org._id, size: $('p_size').value, startOn: $('p_start').value, note: $('p_note').value }), 'Asked. We’ll email you the invoice, usually within a day or two.'),
     markPaid: async () => { const cents = Math.round(Number($(`ma_${id}`).value) * 100); const startOn = $(`md_${id}`).value; const size = $(`ms_${id}`).value; if (await woConfirm({ title: `Mark ${b.dataset.name} paid?`, body: `${money(cents)} for 12 months. Its families get Plus from the start date, and we email the owners. If it’s already paid up, this adds the next year.`, ok: 'Mark paid', cancel: 'Not yet', tone: 'primary' })) act(() => m('schoolBilling:markPaid', { orgId: id, size, startOn, amountCents: cents }), 'Marked paid.'); },
     endPaid: async () => (await woConfirm({ title: `End the paid year for ${b.dataset.name}?`, body: 'Plus turns off for its families and class codes stop. This doesn’t refund anything: do that in Stripe.', ok: 'End it now', cancel: 'Keep it' })) && act(() => m('schoolBilling:endPaid', { orgId: id }), 'Ended.'),
@@ -512,6 +524,11 @@ document.addEventListener('submit', async (e) => {
     btn.disabled = true;
     try { await m('acceptTerms', { version: S.me.termsVersion }); await load(); }
     catch (x) { flash(x.message); render(); } finally { btn.disabled = false; }
+    return;
+  }
+  if (f.id === 'fz') {
+    const on = $('zd').value, list = yearClasses(S.d), left = list.filter((c) => !c.closesAt), pick = left.length ? left : list;
+    if (await woConfirm({ title: `Close ${plural(pick.length, 'class', 'classes')} after ${ymdLong(on)}?`, body: 'Families stay together until then and get a heads-up two weeks before. You can change this any time before that day.', ok: 'Set last day', cancel: 'Not now', tone: 'primary' })) act(() => m('closeClasses', { orgId: S.d.org._id, circleIds: pick.map((c) => c._id), on }), 'Saved.');
     return;
   }
   if (f.id === 'fp') {

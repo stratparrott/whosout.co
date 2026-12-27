@@ -88,7 +88,7 @@ const api = {
   },
   dashboard: ({ orgId }) => {
     const o = orgOf(orgId);
-    const classes = o.classes.map((c) => ({ _id: c._id, name: c.name, kind: c.kind, code: c.code, families: c.families.length, pending: c.requests.length, hosts: c.hosts, hostInvites: c.hostInvites }));
+    const classes = o.classes.map((c) => ({ _id: c._id, name: c.name, kind: c.kind, code: c.code, families: c.families.length, pending: c.requests.length, closesAt: c.closesAt || null, hosts: c.hosts, hostInvites: c.hostInvites }));
     return {
       me: { email: db.email, role: db.admin ? 'whosout' : roleOn(o) },
       org: { _id: o._id, name: o.name, kind: o.kind, school: o.school, city: o.city, website: o.website, pendingApproval: o.pendingApproval, paused: o.paused, freeUntil: o.freeUntil, freeEnded: o.freeEnded, comped: o.comped, size: o.size, paidFrom: o.paidFrom, paidUntil: o.paidUntil, paidEnded: o.paidEnded, plusOn: plusOn(o) },
@@ -125,7 +125,7 @@ const api = {
     const o = orgOf(orgId);
     if (!names.length) fail('Add at least one class name.');
     for (const x of names) {
-      if (o.classes.some((c) => c.name.toLowerCase() === x.toLowerCase())) fail(`There’s already a class called ${x}.`);
+      if (o.classes.some((c) => !c.closesAt && c.name.toLowerCase() === x.toLowerCase())) fail(`There’s already a class called ${x}.`);
       o.classes.push({ _id: id('cls'), name: x, kind, code: newCode(), families: [], requests: [], hosts: [], hostInvites: [] });
     }
     addLog(o, me(), names.length === 1 ? `Added ${names[0]}` : `Added ${names.length} classes: ${names.join(', ')}`);
@@ -133,6 +133,13 @@ const api = {
   },
   renameClass: ({ circleId, name }) => { const { o, c } = classOf(circleId); addLog(o, me(), `Renamed ${c.name} to ${name}`); c.name = name.trim(); return null; },
   newClassCode: ({ circleId }) => { const { o, c } = classOf(circleId); c.code = newCode(); addLog(o, me(), `Made a new code for ${c.name} (the old one stopped working)`); return c.code; },
+  closeClasses: ({ orgId, circleIds, on }) => {
+    const o = orgOf(orgId);
+    if (on && Date.parse(on) < now() + 13 * DAY) fail('Pick a date at least two weeks away, so families get a heads-up first.');
+    o.classes.filter((c) => circleIds.includes(c._id)).forEach((c) => { c.closesAt = on ? Date.parse(`${on}T06:00:00Z`) + DAY : null; });
+    addLog(o, me(), on ? 'Set the last day for this year’s classes' : 'Kept a class open');
+    return null;
+  },
   removeClass: ({ circleId }) => { const { o, c } = classOf(circleId); o.classes = o.classes.filter((x) => x !== c); addLog(o, me(), `Removed ${c.name}`); return null; },
   inviteHost: ({ circleId, email }) => { const { o, c } = classOf(circleId); c.hostInvites.push({ _id: id('inv'), email: email.trim().toLowerCase(), expiresAt: now() + 7 * DAY }); addLog(o, me(), `Invited ${email} to be a room parent for ${c.name}`); return null; },
   inviteMember: ({ orgId, email, role }) => { const o = orgOf(orgId); o.invites.push({ _id: id('inv'), token: id('tok'), email: email.trim().toLowerCase(), role, invitedBy: me(), expiresAt: now() + 7 * DAY }); addLog(o, me(), `Invited ${email} as ${role}`); return null; },
