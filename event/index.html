@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open this event in Whosout</title>
+<meta name="description" content="Open this event in Whosout, the free app where parents tell their circles where they're taking the kids.">
+<meta property="og:title" content="Open this event in Whosout"><meta property="og:description" content="Open this event in Whosout, the free app where parents tell their circles where they're taking the kids.">
+<meta property="og:image" content="https://whosout.co/assets/og.png?v=2"><meta name="theme-color" content="#2F6E55">
+<link rel="icon" href="/assets/favicon.png?v=2"><link rel="apple-touch-icon" href="/assets/icon.png?v=2">
+<link rel="preload" href="/assets/fonts/winky-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/onest-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=11">
+<link rel="stylesheet" href="/assets/winter.css?v=2"><link rel="stylesheet" href="/assets/new-year.css?v=1"><script src="/assets/season.js?v=1"></script><meta name="robots" content="noindex">
+<script>
+// whosout.co/event/?e=ID, from "Text a friend" in the app (whosout_app mobile/src/lib/events.ts). No event
+// details here: this only opens the app at that event, or goes to get the app.
+window.eventId=(new URLSearchParams(location.search).get('e')||'').match(/^[a-z0-9]{10,64}$/)?.[0]||'';
+window.iphone=/iPhone|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+// There's no app to open on Android or a computer, so go straight to getting it.
+if(!window.iphone)location.replace(/Android/i.test(navigator.userAgent)?'/?ref=event#notify':'/?ref=event#join');
+// Safari's own bar at the top opens the app at the event when it's installed.
+document.write('<meta name="apple-itunes-app" content="app-id=6840172191'+(window.eventId?', app-argument=parallel://event/'+window.eventId:'')+'">');
+</script>
+<script src="/assets/track.js?v=2" defer></script>
+<style>.go{display:grid;gap:14px;max-width:360px;margin:26px auto 0}.go .btn{display:block;margin:0;text-align:center;font-size:20px;padding:16px 20px}</style>
+</head><body>
+<header class="bar"><a class="brand" href="/"><picture><source srcset="/assets/brand/wordmark-on-dark.svg" media="(prefers-color-scheme:dark)"><img src="/assets/brand/wordmark.svg" alt="Whosout" width="150" height="30"></picture></a>
+<nav><a href="/support/">Support</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></nav></header>
+<main>
+<section id="event" class="invite">
+<img class="invite-hoo" src="/assets/hoo-wave.svg" alt="" width="104">
+<h1>You’re invited along</h1>
+<p class="lede">A friend sent you an event on Whosout.</p>
+<div class="go">
+<a id="open" class="btn" href="parallel://">Open in Whosout</a>
+<a class="btn sun" data-spot="event-link" href="https://apps.apple.com/us/app/whosout-co/id6840172191?ct=event&amp;mt=8">Get the app</a>
+</div>
+<p id="noapp" class="fine" hidden>Didn’t open? Whosout may not be on this phone yet. Tap Get the app.</p>
+</section>
+<script>
+(function(){
+  // iPhones don't tell a website whether an app is installed, and trying to open a missing one shows an error.
+  // So ask once, and after it has opened once on this phone, go straight to the app.
+  var url = 'parallel://' + (window.eventId ? 'event/' + window.eventId : 'events');
+  var open = document.getElementById('open');
+  open.href = url;
+  function go(){
+    var left = false;
+    function gone(){ if (document.hidden) { left = true; try { localStorage.setItem('wo-app', '1'); } catch (e) {} } }
+    document.addEventListener('visibilitychange', gone);
+    setTimeout(function(){
+      if (left) return;
+      document.getElementById('noapp').hidden = false;
+      try { localStorage.removeItem('wo-app'); } catch (e) {}
+    }, 2500);
+  }
+  open.addEventListener('click', go);
+  var had = false;
+  try { had = localStorage.getItem('wo-app') === '1'; } catch (e) {}
+  if (window.iphone && had) { go(); location.href = url; }
+})();
+</script>
+</main>
+<footer><a href="/share/">Share Whosout</a><a href="/support/">Support</a><a href="/privacy/">Privacy Policy</a><a href="/terms/">Terms of Use</a><span class="social"><a href="https://www.instagram.com/whosout.co/" rel="me noopener" target="_blank"><svg width="17" height="17" style="width:17px;height:17px;vertical-align:-3px;margin-right:6px" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>Instagram</a><a href="https://www.reddit.com/user/whosout/" rel="me noopener" target="_blank"><svg width="17" height="17" style="width:17px;height:17px;vertical-align:-3px;margin-right:6px" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><ellipse cx="12" cy="14.5" rx="8" ry="5.5"/><circle cx="18.5" cy="9.5" r="1.6"/><circle cx="5.5" cy="9.5" r="1.6"/><path d="M12 9l1.2-5 4 1"/><circle cx="18" cy="5" r="1.2"/><circle cx="9" cy="14" r=".6" fill="currentColor"/><circle cx="15" cy="14" r=".6" fill="currentColor"/><path d="M9.5 17c1.5 1 3.5 1 5 0"/></svg>Reddit</a></span><br>
+© 2026 Whosout LLC, a Tennessee limited liability company · <a href="mailto:support@whosout.co">support@whosout.co</a></footer>
+</body></html>
