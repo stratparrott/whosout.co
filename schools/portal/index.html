@@ -130,6 +130,10 @@ aside p{font-size:13px;color:var(--soft);text-align:center;margin:8px 0 0}
 @media(max-width:700px){.stats,.stats.four,.stats.three{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .pend{background:light-dark(#fff3cf,#3a3015);border:2px solid #FFC640}
 a{color:var(--g)}
+.item.org small{display:block}.item.org b{display:inline}.item.org .btn{vertical-align:middle}
+body.sample:not(.coded) #signin>.panel:first-child,body.sample #trySample{display:none}
+.adm,main.am .panel{background:light-dark(#EEEFFB,#25253a);border-color:light-dark(#C9CCEF,#44466e)}
+.adm::before,main.am .panel::before{content:"Super admin only";display:inline-block;font:700 11.5px/1 var(--text);letter-spacing:.4px;text-transform:uppercase;background:#4D55A6;color:#fff;border-radius:20px;padding:5px 10px;margin:0 0 10px}
 
 .code{font:800 30px var(--display);letter-spacing:4px}
 .cls{border:2px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px}
@@ -154,6 +158,7 @@ fieldset{border:0;padding:0;margin:0}
 <div id="smsg"></div></div>
 
 <div class="panel" id="signup" style="margin-top:16px"><h2>Set up your school or PTO</h2><p class="sub">We check every school by hand, usually with a quick call, before class codes work. You can set up classes and invite room parents right away.</p>
+<div class="note hide" id="picked" style="margin:0 0 6px"></div>
 <form id="fs"><fieldset>
 <div class="row"><div><label for="s_org">Group name *</label><input id="s_org" maxlength="60" required placeholder="Lincoln Elementary PTO"></div>
 <div><label for="s_kind">Type *</label><select id="s_kind"><option value="pto">PTO</option><option value="pta">PTA</option><option value="school">School (staff)</option><option value="booster">Booster club</option><option value="other">Other parent group</option></select></div></div>
@@ -165,10 +170,10 @@ fieldset{border:0;padding:0;margin:0}
 <div class="acts"><button class="btn">Sign up and email me a code</button></div>
 <p class="sub" style="margin:10px 0 0">By signing up you agree to the <a href="/schools/terms/" target="_blank" rel="noopener">Whosout for schools terms</a>. Families’ names stay private: your team only ever sees totals.</p>
 </fieldset></form></div>
-<p style="text-align:center;margin:18px 0 0"><a href="/pta/">What Whosout does for schools</a></p></div>
+<p style="text-align:center;margin:18px 0 0"><a href="/pta/">What Whosout does for schools</a><span id="trySample"> · <a href="/schools/portal/?demo=1">Try a sample first</a></span></p></div>
 
 <div class="empty hide" id="terms"><div class="panel"><h2>Before you start</h2><p class="sub">Please read our short terms. You agree once, and we keep a record of when.</p>
-<ul style="margin:0 0 12px;padding-left:1.2em;font-size:15px"><li>Your team only ever sees totals: how many families joined, never who.</li><li>Room parents see the families in their own class, only to let classmates in. Don’t copy or share what you see.</li><li>Never type in student rosters or school records. Class names only.</li><li>Families choose to join and can leave any time. Whosout isn’t run by your school.</li><li>A school year is $299 for up to 300 families, or $750 for more, and lasts 12 months from the start date you pick (like when your PTA’s year begins). Nothing is charged until you choose a plan.</li></ul>
+<ul style="margin:0 0 12px;padding-left:1.2em;font-size:15px"><li>Your team only ever sees totals: how many families joined, never who.</li><li>Room parents see the families in their own class, only to let classmates in. Don’t copy or share what you see.</li><li>Never type in student rosters or school records. Class names only.</li><li>Families choose to join and can leave any time. Whosout isn’t run by your school.</li><li id="termsPrice">A school year is $299 for schools under 300 families, or $750 for 300 or more, and lasts 12 months from the start date you pick (like when your PTA’s year begins). Nothing is charged until we’ve verified you and you choose to pay, and it never renews by itself.</li></ul>
 <p><a href="/schools/terms/" target="_blank" rel="noopener">Read the full terms</a></p>
 <form id="ft"><label style="display:flex;gap:10px;align-items:flex-start;font-weight:700"><input type="checkbox" id="tok" required style="margin-top:3px">I’ve read the Whosout for schools terms and agree to them.</label><div class="acts"><button class="btn">Agree and continue</button></div></form></div></div>
 
@@ -178,5 +183,6 @@ fieldset{border:0;padding:0;margin:0}
 <p style="text-align:center;font-size:13px;color:var(--soft);margin:0 0 30px"><a href="/schools/terms/" style="color:inherit">Terms for schools</a> · <a href="/privacy/" style="color:inherit">Privacy</a></p>
 <script src="qrcode.js?v=1"></script>
 <script src="/assets/popup.js?v=2"></script>
-<script src="portal.js?v=3"></script>
+<script>if(new URLSearchParams(location.search).has('demo'))document.write('<script src="demo.js?v=3"><\/script>')</script>
+<script src="portal.js?v=6"></script>
 </body></html>

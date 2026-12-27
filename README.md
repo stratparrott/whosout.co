@@ -40,7 +40,8 @@ Plain static files, no build step: edit the HTML and push to `main`.
   with the Plus screen in the app and with `/pta/`.
 - `/pta/` is the sales page for schools, PTAs, PTOs and booster clubs ("Whosout for Schools"): class circles,
   room parents, the QR kit, sponsored Plus, privacy promises and pricing ($299 a school year under 300 families,
-  $750 at 300 or more). Its sign-up buttons go to the schools portal at `/schools/portal/#signup`. `/PTA` is sent
+  $750 at 300 or more). Its price buttons go to the schools portal at
+  `/schools/portal/?size=small|large#signup`, which remembers the size for the Plan tab. `/PTA` is sent
   to `/pta/` by `404.html`, and `/schools/` redirects to `/pta/`.
 - `/business/portal/` is the business portal: owners and editors sign in with an emailed code to edit
   their listing, events, team and brand; owners also get Billing (Stripe Checkout and Customer Portal). It
@@ -52,7 +53,10 @@ Plain static files, no build step: edit the HTML and push to `main`.
 - `/schools/portal/` is Whosout for schools: PTO/PTA teams and school staff sign up, add class circles,
   invite room parents and print class flyers (QR via the vendored `schools/portal/qrcode.js`, MIT,
   qrcode-generator 1.4.4); the team only sees totals. Room parents sign in there to let families into
-  their class. Whosout admins verify or pause schools. It calls `mobile/convex/schools.ts` in whosout_app
+  their class. Whosout admins verify or pause schools, add one themselves and invite its owner, and set how long it's free.
+  Owners pay for a school year on the Plan tab, through Stripe Checkout or an invoice (`mobile/convex/schoolBilling.ts`).
+  `/schools/portal/?demo=1` is a sample of the same page with a pretend backend (`schools/portal/demo.js`): nothing is
+  sent or saved. Change it when the portal's answers change. It calls `mobile/convex/schools.ts` in whosout_app
   over Convex's HTTP API and shares the business portal's emailed-code sign-in. `/schools/terms/` is its
   terms; if you change them, bump `SCHOOL_TERMS_VERSION` in `mobile/convex/schools.ts`. The schools
   marketing page is `/pta/`.
