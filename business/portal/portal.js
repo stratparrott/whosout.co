@@ -399,7 +399,7 @@ function appView() {
   const x = d.extra;
   const facts = [['Families active today', x.activeFamilies1], ['Families active in 7 days', x.activeFamilies7], ['Pings a day', x.pingsPerDay], ['Pings that were grown-ups only', `${x.grownUpsShare ?? 0}%`], ['Circles per family', x.circlesPerFamily], ['Families per circle', x.familiesPerCircle], ['App Store taps', x.appStoreTaps], ['Beta signups', x.betaSignups], ['Launch-news signups', x.launchSignups], ['Businesses verified', x.businesses], ['Businesses waiting', x.businessesWaiting]];
   const more = `<div class="panel"><h3>At a glance</h3><table><tbody>${facts.map(([l, v]) => `<tr><td>${esc(l)}</td><td style="text-align:right"><b>${typeof v === 'string' ? esc(v) : Number(v).toLocaleString()}</b></td></tr>`).join('')}</tbody></table><p class="sub" style="margin:8px 0 0">“Active” means the family posted a Ping that started in that time.</p></div>`;
-  return head + tiles + tilesNote + chart + funnelView(d.funnel, d.days, st.days) + ballDropView(d.ballDrop) + more + onboardingView(d.onboarding);
+  return head + tiles + tilesNote + chart + funnelView(d.funnel, d.days, st.days) + citiesView(d.cities, d.days, st.days) + ballDropView(d.ballDrop) + more + onboardingView(d.onboarding);
 }
 /** From a visit to whosout.co to a family's first Ping, for the date range above. */
 function funnelView(f, days, picked) {
@@ -417,6 +417,18 @@ function funnelView(f, days, picked) {
   ];
   const since = f.visitsSince ? '' : ' Visits are counted from December 17, 2026, so earlier days show none.';
   return `<div class="panel"><h3>Download funnel</h3><p class="sub" style="margin:0 0 8px">${picked ? `The last ${days} days` : 'Since launch'}, from a visit to a family’s first Ping. Each percentage is of the step before.${since}</p><table><tbody>${rows.join('')}</tbody></table></div>`;
+}
+/** Which states and cities families join from, by the home city they typed (convex/lib/familyCities.ts). */
+function citiesView(c, days, picked) {
+  if (!c) return ''; // missing until the app's backend sends it
+  const rows = [...c.states, { name: 'No home city given', cities: [], ...c.notGiven }].filter((s) => s.total);
+  // Since launch, joined and total are the same number, so one column is enough.
+  const key = picked ? 'joined' : 'total';
+  const top = Math.max(1, ...rows.map((s) => s[key]));
+  const nums = (x, tag) => (picked ? `<td style="text-align:right"><${tag}>${x.joined ? `+${x.joined.toLocaleString()}` : '0'}</${tag}></td>` : '') + `<td style="text-align:right"><${tag}>${x.total.toLocaleString()}</${tag}></td>`;
+  const body = rows.map((s) => `<tr><td><b>${esc(s.name || 'No state typed')}</b></td><td style="width:26%"><div style="background:var(--line);border-radius:99px;height:10px"><div style="width:${Math.round((s[key] / top) * 100)}%;background:#2F6E55;border-radius:99px;height:10px"></div></div></td>${nums(s, 'b')}</tr>`
+    + s.cities.map((x) => `<tr><td style="padding-left:24px">${esc(x.city)}</td><td></td>${nums(x, 'span')}</tr>`).join('')).join('');
+  return `<div class="panel"><h3>Where families join from</h3><p class="sub" style="margin:0 0 8px">Families by the home city they typed. It’s optional, and never comes from a phone’s location. If a family changes its city, it moves here too.</p>${rows.length ? `<div style="max-height:560px;overflow:auto"><table><thead><tr><th>State and city</th><th></th>${picked ? `<th style="text-align:right">Joined in ${days} days</th>` : ''}<th style="text-align:right">All families</th></tr></thead><tbody>${body}</tbody></table></div>` : '<p class="sub" style="margin:0">No families yet.</p>'}</div>`;
 }
 /** Who watched the New Year's ball drop in the app (convex/ballDrop.ts). */
 function ballDropView(b) {
