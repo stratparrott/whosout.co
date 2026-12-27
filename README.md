@@ -6,6 +6,8 @@ Plain static files, no build step: edit the HTML and push to `main`.
 
 - `/` landing page, `/privacy/`, `/terms/`, `/support/`
 - `/event/?e=ID` the links the app texts: opens that event in the app, or goes to get the app
+- `/.well-known/apple-app-site-association` tells iPhones which links open the app itself. Used by app builds that list
+  whosout.co under associated domains (the first store build after 1.2.0)
 - `/join/CODE` circle join links: there is no file at that path, so Pages serves `404.html`,
   which reads the code from the address and opens `parallel://join/CODE` in the app.
 - `CNAME` holds the custom domain. Don't delete it.

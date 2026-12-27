@@ -1,0 +1,12 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["663B229X5F.com.stratparrott.parallel"],
+        "components": [
+          { "/": "/event/", "?": { "e": "?*" }, "comment": "An event someone texted, from the app's Text a friend" }
+        ]
+      }
+    ]
+  }
+}
