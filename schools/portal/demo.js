@@ -19,7 +19,7 @@ const FAMILIES = [
 const db = { orgs: [], email: '', name: null, terms: false, admin: false, pendingSignup: null, sent: '' };
 
 const addLog = (o, actor, action) => o.log.unshift({ at: now(), actor, action });
-const makeOrg = (x) => ({ _id: id('org'), at: now(), website: '', pendingApproval: false, paused: false, freeMonths: null, freeUntil: null, freeEnded: false, comped: false, size: null, paidFrom: null, paidUntil: null, paidEnded: false, plusOn: false, payments: [], contact: null, team: [], invites: [], classes: [], log: [], ...x });
+const makeOrg = (x) => ({ _id: id('org'), at: now(), website: '', pendingApproval: false, offerThrough: null, paused: false, freeMonths: null, freeUntil: null, freeEnded: false, comped: false, size: null, paidFrom: null, paidUntil: null, paidEnded: false, plusOn: false, payments: [], contact: null, team: [], invites: [], classes: [], log: [], ...x });
 const orgOf = (oid) => db.orgs.find((o) => o._id === oid) || fail('That school account no longer exists.');
 const classOf = (cid) => { for (const o of db.orgs) for (const c of o.classes) if (c._id === cid) return { o, c }; return fail('That class is gone.'); };
 const plusOn = (o) => !o.pendingApproval && !o.paused && (o.comped || o.freeUntil > now() || (o.paidUntil > now() && o.paidFrom <= now()));
@@ -58,7 +58,7 @@ const api = {
     Object.assign(db, { email: email.trim().toLowerCase(), sent: '' });
     const s = db.pendingSignup;
     if (s) {
-      const o = makeOrg({ name: s.org.trim(), kind: s.kind, school: s.school.trim(), city: s.city.trim(), website: s.website.trim(), pendingApproval: true, contact: { name: s.name, role: s.role, phone: s.phone } });
+      const o = makeOrg({ name: s.org.trim(), kind: s.kind, school: s.school.trim(), city: s.city.trim(), website: s.website.trim(), pendingApproval: true, offerThrough: window.whosoutPtaOffer?.through ?? null, contact: { name: s.name, role: s.role, phone: s.phone } });
       o.team.push({ _id: id('mem'), email: db.email, name: s.name.trim(), role: 'owner' });
       addLog(o, s.name, `Signed up ${o.name}`);
       db.orgs.unshift(o);
@@ -70,7 +70,7 @@ const api = {
   signOut: () => { location.reload(); return null; },
   me: () => ({
     email: db.email, name: db.name, isAdmin: db.admin,
-    orgs: db.orgs.filter((o) => db.admin || roleOn(o)).map((o) => ({ _id: o._id, name: o.name, school: o.school, role: db.admin ? 'whosout' : roleOn(o) })),
+    orgs: db.orgs.filter((o) => db.admin || roleOn(o)).map((o) => ({ _id: o._id, name: o.name, school: o.school, role: db.admin ? 'whosout' : roleOn(o), offerThrough: o.pendingApproval ? o.offerThrough : undefined })),
     hosting: db.admin ? [] : db.orgs.flatMap((o) => o.classes.filter((c) => c.hosts.some((h) => h.email === db.email)).map((c) => ({ circleId: c._id, name: c.name, school: o.school, orgName: o.name }))),
     termsAccepted: db.admin || db.terms, termsVersion: 'sample',
   }),
@@ -91,7 +91,7 @@ const api = {
     const classes = o.classes.map((c) => ({ _id: c._id, name: c.name, kind: c.kind, code: c.code, families: c.families.length, pending: c.requests.length, closesAt: c.closesAt || null, hosts: c.hosts, hostInvites: c.hostInvites }));
     return {
       me: { email: db.email, role: db.admin ? 'whosout' : roleOn(o) },
-      org: { _id: o._id, name: o.name, kind: o.kind, school: o.school, city: o.city, website: o.website, pendingApproval: o.pendingApproval, paused: o.paused, freeUntil: o.freeUntil, freeEnded: o.freeEnded, comped: o.comped, size: o.size, paidFrom: o.paidFrom, paidUntil: o.paidUntil, paidEnded: o.paidEnded, plusOn: plusOn(o) },
+      org: { _id: o._id, name: o.name, kind: o.kind, school: o.school, city: o.city, website: o.website, pendingApproval: o.pendingApproval, offerThrough: o.offerThrough, paused: o.paused, freeUntil: o.freeUntil, freeEnded: o.freeEnded, comped: o.comped, size: o.size, paidFrom: o.paidFrom, paidUntil: o.paidUntil, paidEnded: o.paidEnded, plusOn: plusOn(o) },
       totals: { families: new Set(o.classes.flatMap((c) => c.families.map((f) => f.name))).size, classes: classes.length, pending: classes.reduce((t, c) => t + c.pending, 0), withoutHost: classes.filter((c) => !c.hosts.length).length },
       classes, team: o.team, invites: o.invites, log: o.log,
     };

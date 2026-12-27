@@ -14,7 +14,7 @@
 <link rel="preload" href="/assets/fonts/winky-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/onest-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css?v=11">
-<link rel="stylesheet" href="/assets/winter.css?v=2"><link rel="stylesheet" href="/assets/new-year.css?v=1"><script src="/assets/season.js?v=1"></script>
+<link rel="stylesheet" href="/assets/winter.css?v=2"><link rel="stylesheet" href="/assets/new-year.css?v=1"><script src="/assets/season.js?v=1"></script><script src="/assets/pta-offer.js?v=1"></script>
 <script src="/assets/track.js?v=2" defer></script>
 <style>
 /* VOICE warm, plain, parent to parent; talks to a PTA president or room parent, not a district buyer
@@ -88,6 +88,13 @@
 .price .amt small{font:700 16px var(--text);color:var(--soft)}
 .price ul{margin:8px 0 14px;padding-left:20px;font-size:15px;color:var(--soft)}
 .price .btn{text-align:center;margin-top:auto}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.offer,.pta-offer .no-offer{display:none}
+.pta-offer .offer{display:block}.pta-offer span.offer{display:inline}
+.offer-tag{background:var(--sun);color:#1F2A24;border-radius:14px;padding:12px 16px;margin:0 0 16px;font-size:16px;line-height:1.4;max-width:34em}
+.offer-tag b{font-family:var(--display);font-weight:800;font-size:20px;display:block}
+#pricing .offer-tag{margin:14px auto 0}
+.price .amt s{color:var(--soft);font-size:30px;text-decoration:line-through;text-decoration-color:var(--ember);text-decoration-thickness:4px;margin-right:10px}
 .price .then{margin:0;color:var(--soft);font-size:15px;font-weight:700}
 .pay{max-width:660px;margin:20px auto 0;background:var(--card);border:2px dashed #2F6E55;border-radius:14px;padding:14px 18px;text-align:center;font-size:16px}
 
@@ -122,6 +129,7 @@ header.bar nav a{white-space:nowrap}
 <p class="eyebrow"><span class="live"></span>For PTAs, PTOs &amp; booster clubs</p>
 <h1>Help your school’s families find each other.</h1>
 <p class="lede">Give every class its own verified Whosout circle. Parents see when classmates are heading to the park, the library or the splash pad, and come along if they’re free. No group chat, no RSVPs.</p>
+<p class="offer offer-tag"><b>Free signups through winter break</b>Sign up by January 15 and your school pays nothing through <span data-offer-day>June 30, 2027</span>.</p>
 <a class="btn" href="#start">Bring Whosout to your school</a><a class="btn alt" href="#pricing">See pricing</a>
 <p class="fine">Plus is free for every family while your school sponsors it.</p>
 </div>
@@ -208,13 +216,15 @@ header.bar nav a{white-space:nowrap}
 
 <section id="pricing">
 <div class="center"><h2>One price for the whole school year</h2>
-<p class="lede" style="margin-bottom:4px">Everything included: school and class circles, room parents, the QR kit, totals, and Plus for every family in your circles.</p></div>
+<p class="lede" style="margin-bottom:4px">Everything included: school and class circles, room parents, the QR kit, totals, and Plus for every family in your circles.</p>
+<p class="offer offer-tag"><b>Free signups through winter break</b>Ends January 15. Sign up by then and it’s $0 through <span data-offer-day>June 30, 2027</span>. No card, and nothing renews.</p></div>
 <div class="prices">
-<div class="price"><h3>Under 300 families</h3><div class="amt">$299<small> / school year</small></div><p class="then">for smaller schools and parent groups</p><ul><li>Unlimited class and grade circles</li><li>Plus for every family in them</li><li>Room parents, QR kit and totals</li></ul><a class="btn" href="/schools/portal/?size=small#signup" data-plan="small">Get started</a></div>
-<div class="price best"><span class="flag">Bigger schools</span><h3>300 families or more</h3><div class="amt">$750<small> / school year</small></div><p class="then">about $1.20 a family at 630 families</p><ul><li>Everything for a bigger school</li><li>Plus for every family in your circles</li><li>Room parents, QR kit and totals</li></ul><a class="btn" href="/schools/portal/?size=large#signup" data-plan="large">Get started</a></div>
+<div class="price"><h3>Under 300 families</h3><div class="amt no-offer">$299<small> / school year</small></div><div class="amt offer"><s aria-hidden="true">$299</s><span aria-hidden="true">$0</span><span class="sr">Normally $299 a school year. Free if you sign up by January 15.</span></div><p class="then offer">free through <span data-offer-day>June 30, 2027</span></p><p class="then no-offer">for smaller schools and parent groups</p><ul><li>Unlimited class and grade circles</li><li>Plus for every family in them</li><li>Room parents, QR kit and totals</li></ul><a class="btn" href="/schools/portal/?size=small#signup" data-plan="small"><span class="no-offer">Get started</span><span class="offer">Sign up free</span></a></div>
+<div class="price best"><span class="flag">Bigger schools</span><h3>300 families or more</h3><div class="amt no-offer">$750<small> / school year</small></div><div class="amt offer"><s aria-hidden="true">$750</s><span aria-hidden="true">$0</span><span class="sr">Normally $750 a school year. Free if you sign up by January 15.</span></div><p class="then offer">free through <span data-offer-day>June 30, 2027</span></p><p class="then no-offer">about $1.20 a family at 630 families</p><ul><li>Everything for a bigger school</li><li>Plus for every family in your circles</li><li>Room parents, QR kit and totals</li></ul><a class="btn" href="/schools/portal/?size=large#signup" data-plan="large"><span class="no-offer">Get started</span><span class="offer">Sign up free</span></a></div>
 </div>
-<div class="pay"><b>Pay the way your treasurer likes.</b> By card, or ask for an invoice and pay by bank transfer (ACH) or check. Payments go securely through Stripe, once a school year. Compare: Plus bought by each family is $5.99 a month.</div>
-<p class="example">Prices in USD, plus any tax that applies. Families means families at your school, not just the ones who join. A sponsorship covers one school year and doesn’t renew unless you renew it. A district or more than one school? <a href="mailto:support@whosout.co?subject=Whosout%20for%20schools">Email us</a>.</p>
+<div class="pay no-offer"><b>Pay the way your treasurer likes.</b> By card, or ask for an invoice and pay by bank transfer (ACH) or check. Payments go securely through Stripe, once a school year. Compare: Plus bought by each family is $5.99 a month.</div>
+<div class="pay offer"><b>What happens after <span data-offer-day>June 30, 2027</span>?</b> You choose. Keep going at the normal price, by card or invoice, or stop there. We email you two weeks before, and we never charge you on our own.</div>
+<p class="example">Prices in USD, plus any tax that applies. Families means families at your school, not just the ones who join. <span class="no-offer">A sponsorship covers one school year and doesn’t renew unless you renew it.</span><span class="offer">The free offer is for new schools and parent groups, and starts once we’ve verified yours.</span> A district or more than one school? <a href="mailto:support@whosout.co?subject=Whosout%20for%20schools">Email us</a>.</p>
 </section>
 
 <section id="start">
@@ -222,7 +232,7 @@ header.bar nav a{white-space:nowrap}
 <div class="two-ctas">
 <div class="card">
 <h3>I’m on the PTA or PTO board</h3>
-<p class="small">Sign up in about two minutes. Set up your classes right after, and pay only once we’ve verified you.</p>
+<p class="small">Sign up in about two minutes. Set up your classes right after<span class="no-offer">, and pay only once we’ve verified you</span><span class="offer">. It’s free through <span data-offer-day>June 30, 2027</span> if you sign up by January 15, once we’ve verified you</span>.</p>
 <a class="btn" href="/schools/portal/#signup">Set up your school</a>
 <p class="small"><a href="/guide/pto/">Watch how setup works, step by step</a></p>
 <p class="small">Questions first? <a href="mailto:support@whosout.co?subject=Whosout%20for%20our%20school">Email us</a> and we’ll walk your board through it. Already set up? <a href="/schools/portal/">Sign in</a>.</p>
@@ -239,10 +249,11 @@ header.bar nav a{white-space:nowrap}
 <section id="faq">
 <div class="center"><h2>Questions</h2></div>
 <div class="faq">
+<details class="offer"><summary>How do the free signups work?</summary><p>Sign up by January 15, 2027 and Whosout for schools is free for your group through <span data-offer-day>June 30, 2027</span>, including Whosout Plus for every family in your circles. It starts once we’ve checked it’s really you, even if that’s after January 15. We don’t ask for a card. When it ends, nobody is charged and families stay in their classes. Class codes stop taking new families and Plus turns off unless you pay for a school year.</p></details>
 <details><summary>Do you get any student information?</summary><p>No. You never send us a roster or school records. Parents download Whosout and join their kids’ class circles by choice, the same way they’d join any circle.</p></details>
 <details><summary>Can the PTA see who’s in each class circle?</summary><p>No. The PTA’s dashboard shows totals only: how many families joined each class and how many are waiting. Room parents see who’s in their own class circle because they’re members like everyone else, and they approve each family who asks to join.</p></details>
 <details><summary>Do families have to pay anything?</summary><p>No. Whosout is free for families. While your school sponsors it, every family in your school’s circles also has Whosout Plus, which is otherwise $5.99 a month. Nobody types in a code or buys anything.</p></details>
-<details><summary>How do you count families?</summary><p>By the number of families at your school, not how many join. Under 300 is $299 a school year, and 300 or more is $750. If you’re not sure which you are, tell us your enrollment and we’ll say.</p></details>
+<details><summary>How do you count families?</summary><p>By the number of families at your school, not how many join. Under 300 is $299 a school year, and 300 or more is $750<span class="offer">, once your free time ends</span>. If you’re not sure which you are, tell us your enrollment and we’ll say.</p></details>
 <details><summary>Can we pay by invoice or check?</summary><p>Yes. Pay by card at checkout, or ask for an invoice your treasurer can pay by bank transfer (ACH) or check. Everything goes through Stripe, and you get a receipt for your books.</p></details>
 <details><summary>What happens at the end of the school year?</summary><p>Your sponsorship ends with the school year and only renews if you renew it. In summer you put away last year’s classes and set up the new ones, and families get a nudge to join their new class.</p></details>
 <details><summary>We’re a booster club or a single grade. Can we sign up?</summary><p>Yes. Any parent group that supports a school can sign up: PTAs, PTOs, booster clubs, a grade, a team. Set up circles for whatever groups you have.</p></details>
