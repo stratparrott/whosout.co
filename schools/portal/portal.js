@@ -309,7 +309,7 @@ function hostPage() {
     <div class="acts"><button class="btn sm ghost" data-act="hostFlyer">Print flyer</button><button class="btn sm ghost" data-act="hostNewCode">New code</button></div>
     <p class="sub" style="margin-top:10px">Families type this code in the Whosout app to ask to join. Let in families you know are from the class. Made a new code? The old one stops working, and families already in stay.</p></div>
     <div class="panel"><h3>Waiting to join (${h.requests.length})</h3><div class="list" style="margin-top:10px">${reqs || '<p class="sub">Nobody waiting.</p>'}</div>
-    <p class="sub" style="margin-top:10px">Not sure? Ask in the class group chat or at pickup before letting a family in. Declining doesn’t tell them who declined.</p></div>
+    <p class="sub" style="margin-top:10px">Not sure? Ask in the class group chat or at pickup before letting a family in. Declining doesn’t tell them who declined. You can do this in the Whosout app too: Circles tab, <b>I’m a room parent</b>.</p></div>
     <div class="panel"><h3>In the class (${h.families.length})</h3><div class="list" style="margin-top:10px">${fams || '<p class="sub">No families yet.</p>'}</div></div>
     <div class="panel"><h3>Room parents</h3><p class="sub">${esc(h.hosts.map((x) => (x.name || x.email) + (x.isMe ? ' (you)' : '')).join(', '))}</p>${me ? `<button class="btn sm ghost" data-act="stepDown" data-id="${me._id}">Step down as room parent</button>` : ''}</div>
     ${!S.me.name ? nameForm() : ''}`;

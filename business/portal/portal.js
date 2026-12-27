@@ -489,7 +489,7 @@ const famFace = (f) => {
   return `<span style="display:inline-flex;flex:none;width:40px;height:40px;border-radius:50%;background:${pic ? '#B5D9C1' : '#2F6E55'};color:#fff;align-items:center;justify-content:center;font:800 18px var(--display)">${pic ? `<img src="/assets/pictures/${pic}.svg" alt="" width="30" height="30">` : esc(f.name.replace(/^The /, '').charAt(0))}</span>`;
 };
 function famRow(f) {
-  const who = f.people.map((p) => esc(p.name) + (p.email ? ` <small style="color:var(--soft)">${esc(p.email)}</small>` : '')).join(', ');
+  const who = f.people.map((p) => esc(p.name) + (p.email ? ` <small style="color:var(--soft)">${esc(p.email)}${p.emailConfirmed === undefined ? '' : p.emailConfirmed ? ' (confirmed)' : ' (not confirmed)'}</small>` : '')).join(', ');
   const tags = (f.advocate ? `<span class="tag y"><img src="/assets/hoo-head.svg" alt="" width="20" height="20" style="vertical-align:-5px;margin:-4px 2px -4px -2px"> Hoo Crew since ${day(f.advocateSince)}</span>` : '') + (f.plusSince ? `<span class="tag y">Plus free since ${day(f.plusSince)}</span>` : '') + (f.plusFrom ? `<span class="tag g">Plus through ${esc(f.plusFrom)}</span>` : '');
   const note = f.advocateNote || f.plusNote;
   const r = f.reach;
