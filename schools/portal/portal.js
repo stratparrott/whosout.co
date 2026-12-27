@@ -5,6 +5,7 @@
 
    - The team (owner, admin) sees totals only: how many families joined each class, never who.
    - Room parents see the families in the classes they look after, and let families in.
+   - Owners pay for a school year on the Plan tab (mobile/convex/schoolBilling.ts), on Stripe's own page.
    - Whosout admins verify or pause school accounts. */
 (() => {
 'use strict';
@@ -29,7 +30,7 @@ const CKIND = { class: 'Class', grade: 'Grade', school: 'Whole school' };
 const ROLE = { owner: 'Owner', admin: 'Admin', whosout: 'Whosout' };
 
 // view: { t: 'org', id } | { t: 'host', id } | { t: 'admin' }
-const S = { token: store.getItem(KEY) || '', me: null, view: null, tab: null, d: null, host: null, admin: null, invite: null, email: '', flash: '' };
+const S = { token: store.getItem(KEY) || '', me: null, view: null, tab: null, d: null, bill: null, host: null, admin: null, invite: null, email: '', flash: '' };
 
 // ---------- Convex HTTP API ----------
 async function call(kind, path, args) {
@@ -49,6 +50,7 @@ async function call(kind, path, args) {
 }
 const q = (path, args = {}) => call('query', path, { token: S.token, ...args });
 const m = (path, args = {}) => call('mutation', path, { token: S.token, ...args });
+const pay = (path, args = {}) => call('action', `schoolBilling:${path}`, { token: S.token, ...args });
 
 function signedOut() {
   store.removeItem(KEY);
@@ -95,8 +97,14 @@ async function load() {
 
 async function refresh() {
   const v = S.view;
-  S.d = S.host = null;
-  if (v?.t === 'org') S.d = await q('dashboard', { orgId: v.id });
+  S.d = S.host = S.bill = null;
+  if (v?.t === 'org') {
+    // Only owners can see and pay the bill.
+    const role = S.me.orgs.find((o) => o._id === v.id)?.role;
+    const [d, bill] = await Promise.all([q('dashboard', { orgId: v.id }), role === 'admin' ? null : q('schoolBilling:billing', { orgId: v.id })]);
+    if (!same(v, S.view)) return; // switched schools meanwhile
+    Object.assign(S, { d, bill });
+  }
   if (v?.t === 'host') S.host = await q('hostView', { circleId: v.id });
   if (v?.t === 'admin') S.admin = await q('adminOrgs');
   render();
@@ -134,15 +142,44 @@ function printFlyers(list, school) {
 // ---------- Free time ----------
 /** "Free until June 30, 2027. ...", or that it ended; empty when Whosout set no end date. */
 function freeNote(o) {
-  if (o.freeEnded) return `<div class="panel pend"><h3>Your free time has ended</h3><p class="sub" style="margin-bottom:0">We haven’t charged you anything. Class codes don’t take new families now, and families already in stay. To keep going, email <a href="mailto:support@whosout.co">support@whosout.co</a> and we’ll send an invoice: $299 a school year for up to 300 families, or $750 for more.</p></div>`;
+  if (o.freeEnded) return `<div class="panel pend"><h3>Your free time has ended</h3><p class="sub" style="margin-bottom:0">We haven’t charged you anything. Class codes don’t take new families now, and families already in stay. ${o.plusOn ? '' : 'Whosout Plus is off for your families. '}To keep going, an owner can pay for a school year on the Plan tab.</p></div>`;
   if (o.freeUntil) return `<div class="note ok" style="margin:0 0 16px">Whosout is <b>free for you until ${freeDay(o.freeUntil)}</b>. No card needed and nothing renews. We’ll email you two weeks before it ends.</div>`;
   return '';
 }
+// ---------- The school year ----------
+const lastDay = (until) => freeDay(until - 12 * 3600000);
+/** Where the school stands: paid, free, waiting to start, or not paid. Same order as lib/schoolPlan.ts coverOf. */
+function planState(o, now = Date.now()) {
+  if (o.paidUntil > now && o.paidFrom <= now) return 'paid';
+  if (o.comped || o.freeUntil > now) return 'free';
+  if (o.paidUntil > now) return 'upcoming';
+  return o.freeEnded || o.paidEnded ? 'ended' : 'unpaid';
+}
+function planNote(o) {
+  const st = planState(o);
+  const go = isOwner() ? '<div class="acts"><button class="btn" data-tab="plan">See your plan</button></div>' : '<p class="sub" style="margin:8px 0 0">An owner can do this on the Plan tab.</p>';
+  if (st === 'paid') return `<div class="note ok" style="margin:0 0 16px">Paid through <b>${lastDay(o.paidUntil)}</b>. Every family a room parent lets in has Whosout Plus.</div>`;
+  if (st === 'upcoming') return `<div class="note ok" style="margin:0 0 16px">Paid. Your school year starts <b>${freeDay(o.paidFrom)}</b>, and Whosout Plus turns on for your families that day.</div>`;
+  if (o.paidEnded) return `<div class="panel pend"><h3>Your school year has ended</h3><p class="sub" style="margin-bottom:0">Class codes don’t take new families now and Whosout Plus is off. Families already in stay, and we haven’t charged you again.</p>${go}</div>`;
+  if (st === 'unpaid' && !o.pendingApproval && !o.paused) return `<div class="panel pend"><h3>Turn on Whosout Plus for your families</h3><p class="sub" style="margin-bottom:0">Pay for your school year and every family in your circles has Plus, with no codes to hand out. New families get it the moment a room parent lets them in.</p>${go}</div>`;
+  return '';
+}
+const PAY_STATUS = { requested: ['y', 'Invoice on its way'], processing: ['y', 'Bank transfer clearing'], failed: ['r', 'Didn’t go through'], paid: ['g', 'Paid'] };
+const money = (c) => '$' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: c % 100 ? 2 : 0 });
+// Picked dates are Central, like every date the school sees.
+const ymd = (ms) => new Date(ms).toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
+const ymdLong = (s) => freeDay(Date.parse(`${s}T12:00:00Z`));
+/** The size picked on whosout.co/pta, kept until the school is verified and pays. */
+const SIZE_KEY = 'whosout-school-size';
+const SIZE = { small: 'under 300 families, $299 a school year', large: '300 families or more, $750 a school year' };
+const pickedSize = () => (SIZE[store.getItem(SIZE_KEY)] ? store.getItem(SIZE_KEY) : null);
+
 /** Whosout's picker for how long a school is free. */
-const freePicker = (id, first) => `<select id="fk_${id}" data-free="${id}" aria-label="Free time" style="flex:0 1 230px"><option value="">${first}</option><option value="1">Free for 1 month</option><option value="3">Free for 3 months</option><option value="6"${id === 'new' ? ' selected' : ''}>Free for 6 months</option><option value="12">Free for 12 months</option><option value="date">Free through a date</option></select><input id="fd_${id}" type="date" class="hide" aria-label="Free through" style="flex:0 1 170px">`;
+const freePicker = (id, first) => `<select id="fk_${id}" data-free="${id}" aria-label="Free time" style="flex:0 1 230px"><option value="">${first}</option><option value="1">Free for 1 month</option><option value="3">Free for 3 months</option><option value="6"${id === 'new' ? ' selected' : ''}>Free for 6 months</option><option value="12">Free for 12 months</option><option value="date">Free through a date</option><option value="ever">Free with no end date</option></select><input id="fd_${id}" type="date" class="hide" aria-label="Free through" style="flex:0 1 170px">`;
 function freeValue(id) {
   const k = $(`fk_${id}`).value;
-  if (!k) return { noEnd: true };
+  if (!k) return { none: true };
+  if (k === 'ever') return { noEnd: true };
   if (k !== 'date') return { months: Number(k) };
   if (!$(`fd_${id}`).value) throw new Error('Pick the last free day.');
   return { through: $(`fd_${id}`).value };
@@ -150,7 +187,7 @@ function freeValue(id) {
 
 // ---------- Views ----------
 const isOwner = () => S.d && S.d.me.role !== 'admin';
-const TABS_ORG = [['overview', 'Overview'], ['classes', 'Classes'], ['team', 'Team'], ['account', 'Account'], ['activity', 'Activity']];
+const TABS_ORG = [['overview', 'Overview'], ['classes', 'Classes'], ['team', 'Team'], ['plan', 'Plan'], ['account', 'Account'], ['activity', 'Activity']];
 
 const V = {
   overview() {
@@ -158,7 +195,7 @@ const V = {
     const next = [];
     if (!t.classes) next.push('Add your classes on the Classes tab. One circle per class (or grade).');
     if (t.withoutHost) next.push(`${plural(t.withoutHost, 'class has', 'classes have')} no room parent yet. Families can ask to join, but nobody can let them in.`);
-    if (t.classes && !d.org.pendingApproval && !d.org.freeEnded && !d.org.paused) next.push('Share each class’s code: print the flyers on the Classes tab for folders, newsletters and pickup.');
+    if (t.classes && !d.org.pendingApproval && !d.org.freeEnded && !d.org.paidEnded && !d.org.paused) next.push('Share each class’s code: print the flyers on the Classes tab for folders, newsletters and pickup.');
     return `<div class="panel"><h2>${esc(d.org.name)}</h2><p class="sub">${esc(KIND[d.org.kind])} · ${esc(d.org.school)} · ${esc(d.org.city)}</p>
       <div class="stats four">
         <div class="stat"><b>${t.families}</b><span>families joined</span></div>
@@ -190,6 +227,38 @@ const V = {
       <table><thead><tr><th>Person</th><th>Role</th><th></th></tr></thead><tbody>${rows}</tbody></table>
       ${d.invites.length ? `<h3 style="margin-top:16px">Invited</h3><div class="list" style="margin-top:8px">${d.invites.map((i) => `<div class="item"><div><b>${esc(i.email)}</b><small>${ROLE[i.role]} · invited by ${esc(i.invitedBy)} · expires ${day(i.expiresAt)}</small></div>${own ? `<div class="acts" style="margin:0"><button class="btn sm ghost" data-act="resend" data-id="${i._id}">Resend</button><button class="btn sm ghost" data-act="cancelInv" data-id="${i._id}">Cancel</button></div>` : ''}</div>`).join('')}</div>` : ''}
       ${own ? `<form id="fi"><label for="ie">Invite someone</label><div class="row"><input id="ie" type="email" required placeholder="Email"><select id="ir" style="flex:0 1 140px" aria-label="Role"><option value="admin">Admin</option><option value="owner">Owner</option></select><button class="btn" style="flex:none">Invite</button></div></form>` : ''}</div>`;
+  },
+  plan() {
+    const o = S.d.org, b = S.bill, st = planState(o), now = Date.now();
+    if (!b) return '';
+    const renewing = o.paidUntil > now;
+    const early = renewing && now < b.renewOpensAt;
+    const waiting = b.payments.find((p) => p.status === 'processing' && now - p.at < 10 * 86400000);
+    const asked = b.payments.find((p) => p.status === 'requested');
+    const now1 = st === 'paid' ? `Paid through <b>${lastDay(o.paidUntil)}</b>. It doesn’t renew by itself; we’ll email you a month before it ends.`
+      : st === 'upcoming' ? `Paid. Your school year runs <b>${freeDay(o.paidFrom)}</b> through <b>${lastDay(o.paidUntil)}</b>.`
+      : st === 'free' ? (o.freeUntil ? `Free until <b>${freeDay(o.freeUntil)}</b>. No card needed and nothing renews.` : 'Whosout covers your school. There’s nothing to pay.')
+      : st === 'ended' ? 'Your last plan has ended. Class codes don’t take new families until you pay for a school year.' : 'Not paid yet.';
+    const plus = o.pendingApproval ? 'Once you’re verified and paid, every family a room parent lets in gets Whosout Plus by itself.'
+      : o.plusOn ? 'Whosout Plus is on for every family in your circles. It turns on the moment a room parent lets a family in, and off if they leave. Nobody types a code.'
+      : st === 'upcoming' ? `Whosout Plus turns on for every family in your circles on ${freeDay(o.paidFrom)}.` : 'Whosout Plus is off for your families. It turns on by itself for everyone in your circles once you pay.';
+    const size = asked?.size || b.payments[0]?.size || pickedSize() || 'small';
+    const start = renewing ? b.nextStart : asked && asked.startOn >= ymd(now) ? asked.startOn : ymd(o.freeUntil > now ? o.freeUntil + 3600000 : now);
+    const online = b.prices.some((p) => p.online);
+    const max = new Date(now); max.setFullYear(max.getFullYear() + 1);
+    const form = o.pendingApproval ? '<div class="panel"><h3>Pay once you’re verified</h3><p class="sub" style="margin-bottom:0">We take payment only after we’ve checked it’s really you. We’ll email you, and then you can pay here by card or ask for an invoice.</p></div>'
+      : o.paused || early || (st === 'free' && !o.freeUntil) ? ''
+      : waiting ? '<div class="panel pend"><h3>Your bank transfer is clearing</h3><p class="sub" style="margin-bottom:0">That can take a few business days. We’ll email you when it’s done.</p></div>'
+      : `<div class="panel"><h2>${renewing ? 'Pay for your next school year' : 'Pay for your school year'}</h2><p class="sub">One payment covers 12 months from the date you pick, and never renews by itself. Everything is included: unlimited class circles, room parents, flyers, and Plus for every family in your circles.</p>
+      <form id="fp"><fieldset><label for="p_size">Families at your school</label><select id="p_size">${b.prices.map((p) => `<option value="${p.size}" ${p.size === size ? 'selected' : ''}>${esc(p.label)}: ${money(p.amountCents)}</option>`).join('')}</select>
+      <p class="sub" style="margin:4px 0 0">Count every family at the school, not just the ones who join.</p>
+      ${renewing ? `<p style="margin:12px 0 0">It starts <b>${ymdLong(start)}</b>, right after this one.</p><input type="hidden" id="p_start" value="${start}">` : `<label for="p_start">Start date</label><input id="p_start" type="date" required min="${ymd(now)}" max="${ymd(max)}" value="${start}"><p class="sub" style="margin:4px 0 0">Like today, the first day of school, or when your PTA’s year begins.</p>`}
+      ${online ? '<div class="acts"><button class="btn">Pay online</button></div><p class="sub" style="margin:8px 0 0">You’ll pay on Stripe’s secure page and get a receipt for your books. We never see your card number.</p>' : ''}
+      <details style="margin-top:14px" ${online ? '' : 'open'}><summary>${online ? 'Rather have an invoice?' : 'Get an invoice'}</summary><p class="sub" style="margin:8px 0 0">We’ll email one your treasurer can pay by bank transfer or check. Your school year starts once it’s paid.</p>${asked ? `<p class="sub" style="margin:8px 0 0">You asked for one on ${day(asked.at)}. Asking again replaces it.</p>` : ''}
+      <label for="p_note">Anything it should say (optional)</label><input id="p_note" maxlength="300" placeholder="Treasurer’s email, PO number"><div class="acts"><button class="btn ghost" type="button" data-act="invoice">Ask for an invoice</button></div></details></fieldset></form></div>`;
+    const rows = b.payments.map((p) => `<div class="item org"><div><b>${money(p.amountCents)}</b> <span class="tag ${PAY_STATUS[p.status][0]}">${PAY_STATUS[p.status][1]}</span><small>${p.from ? `${freeDay(p.from)} through ${lastDay(p.until)}` : `School year from ${ymdLong(p.startOn)}`}</small></div>${p.receiptUrl ? `<a class="btn sm ghost" href="${esc(p.receiptUrl)}" target="_blank" rel="noopener">Receipt</a>` : ''}</div>`).join('');
+    return `<div class="panel"><h2>Plan</h2><p style="margin:8px 0 0">${now1}</p><p class="sub" style="margin-bottom:0">${plus}</p>${early ? `<p class="sub" style="margin-bottom:0">You can pay for the next school year from ${freeDay(b.renewOpensAt)}.</p>` : ''}</div>${form}
+      ${rows ? `<div class="panel"><h3>Payments</h3><div class="list" style="margin-top:10px">${rows}</div></div>` : ''}`;
   },
   account() {
     const o = S.d.org, own = isOwner();
@@ -226,10 +295,26 @@ function hostPage() {
 
 const KIND_OPTIONS = '<option value="pta">PTA</option><option value="pto">PTO</option><option value="school">School (staff)</option><option value="booster">Booster club</option><option value="other">Other parent group</option>';
 function freeTag(o) {
+  const asked = o.payments.find((p) => p.status === 'requested');
+  const wants = asked ? ` <span class="tag y">Wants an invoice: ${money(asked.amountCents)} from ${ymdLong(asked.startOn)}</span>` : '';
+  const st = planState(o);
+  if (st === 'paid') return `<span class="tag g">Paid through ${lastDay(o.paidUntil)}</span>${wants}`;
+  if (st === 'upcoming') return `<span class="tag g">Paid, starts ${freeDay(o.paidFrom)}</span>${wants}`;
+  return freeOnlyTag(o) + wants;
+}
+function freeOnlyTag(o) {
+  if (o.comped) return '<span class="tag y">Free, no end date</span>';
+  if (o.paidEnded) return '<span class="tag r">School year ended: codes off</span>';
   if (o.freeEnded) return '<span class="tag r">Free time ended: codes off</span>';
   if (o.freeUntil) return `<span class="tag y">Free until ${freeDay(o.freeUntil)}</span>`;
   if (o.freeMonths) return `<span class="tag y">${plural(o.freeMonths, 'month', 'months')} free, starts when the owner accepts</span>`;
-  return o.pendingApproval ? '' : '<span class="tag">No end date</span>';
+  return o.pendingApproval ? '' : '<span class="tag">Not paid: Plus is off</span>';
+}
+/** For a check, a bank transfer or a price agreed in writing: the money came outside of online checkout. */
+function paidForm(o) {
+  const asked = o.payments.find((p) => p.status === 'requested');
+  const k = o._id;
+  return `<details style="margin-top:8px"><summary>Mark an invoice paid</summary>${asked ? `<p class="sub" style="margin:8px 0 0">${esc(asked.by)} asked on ${day(asked.at)}.${asked.note ? ` Note: ${esc(asked.note)}` : ''}</p>` : ''}<div class="row" style="align-items:flex-end;margin-top:4px"><div><label for="ms_${k}">Families at the school</label><select id="ms_${k}" data-size="${k}"><option value="small">Under 300</option><option value="large" ${asked?.size === 'large' ? 'selected' : ''}>300 or more</option></select></div><div><label for="ma_${k}">Amount paid ($)</label><input id="ma_${k}" type="number" min="1" step="0.01" value="${asked ? asked.amountCents / 100 : 299}"></div><div><label for="md_${k}">Start date</label><input id="md_${k}" type="date" value="${asked && asked.startOn >= ymd(Date.now()) ? asked.startOn : ymd(Date.now())}"></div><button class="btn sm" style="flex:none" data-act="markPaid" data-id="${k}" data-name="${esc(o.name)}">Mark paid</button></div></details>${o.paidUntil ? `<button class="btn sm ghost" style="margin-top:8px" data-act="endPaid" data-id="${k}" data-name="${esc(o.name)}">End the paid year now</button>` : ''}`;
 }
 function adminPage() {
   const rows = S.admin.map((o) => {
@@ -238,14 +323,14 @@ function adminPage() {
     const invited = o.ownerInvites.map((i) => `<small>Invited as owner: ${esc(i.email)} · link ${i.expiresAt < Date.now() ? 'expired' : `works until ${day(i.expiresAt)}`} <button class="btn sm ghost" data-act="resend" data-id="${i._id}">Resend</button></small>`).join('');
     const picker = o.pendingApproval
       ? `<div class="row" style="align-items:center">${freePicker(o._id, 'No free time')}<button class="btn sm" style="flex:none" data-act="verify" data-id="${o._id}" data-name="${esc(o.name)}">Verify</button></div>`
-      : `<details><summary>Change free time</summary><div class="row" style="align-items:center;margin-top:8px">${freePicker(o._id, 'No end date (they’re paying)')}<button class="btn sm" style="flex:none" data-act="setFree" data-id="${o._id}" data-name="${esc(o.name)}">Save</button></div></details>`;
+      : `<details><summary>Change free time</summary><div class="row" style="align-items:center;margin-top:8px">${freePicker(o._id, 'No free time (they pay)')}<button class="btn sm" style="flex:none" data-act="setFree" data-id="${o._id}" data-name="${esc(o.name)}">Save</button></div></details>${paidForm(o)}`;
     return `<div class="item org"><div><b>${esc(o.name)}</b> ${o.pendingApproval ? '<span class="tag y">Needs verifying</span>' : o.paused ? '<span class="tag r">Paused</span>' : '<span class="tag g">Verified</span>'} ${freeTag(o)}
     <small>${esc(KIND[o.kind])} · ${esc(o.school)}, ${esc(o.city)}${o.website ? ` · ${esc(o.website)}` : ''} · ${plural(o.classes, 'class', 'classes')} · added ${day(o.at)}</small>
     ${who}<small>Owners: ${esc(o.owners.map((x) => `${x.name || ''} <${x.email}>`.trim()).join(', ') || 'none yet')}</small>${invited}</div>
     <div class="acts" style="margin:0"><button class="btn sm ghost" data-act="open" data-id="${o._id}">Open</button>${o.pendingApproval ? '' : `<button class="btn sm ghost" data-act="pause" data-id="${o._id}" data-paused="${o.paused ? 0 : 1}">${o.paused ? 'Resume' : 'Pause'}</button>`}<button class="btn sm ghost" data-act="removeOrg" data-id="${o._id}" data-name="${esc(o.name)}">Delete</button></div>
     <div style="flex:1 1 100%">${picker}</div></div>`;
   }).join('');
-  return `<div class="panel"><h2>Invite a school or PTA</h2><p class="sub">We set up the account, already verified, and email the owner an invite. Free months start when they accept. Nothing is charged when they end: class codes stop taking new families until you change it here.</p>
+  return `<div class="panel"><h2>Invite a school or PTA</h2><p class="sub">We set up the account, already verified, and email the owner an invite. Free months start when they accept. Families in its circles get Plus while it’s free or paid. Nothing is charged when free time ends: class codes stop taking new families and Plus turns off until it pays or you change it here.</p>
     <form id="fa"><div class="row"><div><label for="ao">Group name</label><input id="ao" maxlength="60" required placeholder="Lincoln Elementary PTA"></div><div><label for="ak">Type</label><select id="ak">${KIND_OPTIONS}</select></div></div>
     <div class="row"><div><label for="as">School</label><input id="as" maxlength="60" required placeholder="Lincoln Elementary"></div><div><label for="ac">City</label><input id="ac" maxlength="60" required placeholder="Memphis, TN"></div></div>
     <div class="row"><div><label for="ae">Owner’s email</label><input id="ae" type="email" maxlength="200" required placeholder="president@lincolnpta.org"></div><div><label for="aw">Website (optional)</label><input id="aw" maxlength="120"></div></div>
@@ -271,24 +356,26 @@ function render() {
     const late = i && i.expiresAt < Date.now();
     $('signinSub').textContent = late ? 'This invite link has expired. Ask for a new one.' : what ? `${what} Sign in with ${i.email}.` : inv ? 'You’ve been invited. Sign in with the email address the invite was sent to.' : 'For PTO and PTA teams, school staff and room parents. We email you a 6-digit code. No password to remember.';
     $('signup').classList.toggle('hide', !!inv);
+    $('picked').classList.toggle('hide', !pickedSize());
+    if (pickedSize()) $('picked').innerHTML = `You picked <b>${SIZE[pickedSize()]}</b>. You pay after we’ve verified you, by card or invoice, and can change the size then.`;
     if (S.flash) { $('smsg').innerHTML = S.flash; S.flash = ''; }
     return;
   }
   $('whoami').textContent = S.me.email;
   $('pick').classList.add('hide');
-  if (needsTerms && S.invite && (S.invite.freeMonths || S.invite.freeUntil)) $('termsPrice').textContent = `Whosout is free for ${S.invite.org} ${S.invite.freeUntil ? `until ${freeDay(S.invite.freeUntil)}` : `for ${plural(S.invite.freeMonths, 'month', 'months')}, starting today`}. No card, and nothing renews. After that a school year is $299 for up to 300 families, or $750 for more, only if you choose to keep going.`;
+  if (needsTerms && S.invite && (S.invite.freeMonths || S.invite.freeUntil)) $('termsPrice').textContent = `Whosout is free for ${S.invite.org} ${S.invite.freeUntil ? `until ${freeDay(S.invite.freeUntil)}` : `for ${plural(S.invite.freeMonths, 'month', 'months')}, starting today`}. No card, and nothing renews. After that a school year is $299 for schools under 300 families, or $750 for 300 or more, only if you choose to keep going.`;
   if (needsTerms || nothing) return;
   $('pick').innerHTML = vs.map((v, i) => `<option value="${i}" ${same(v, S.view) ? 'selected' : ''}>${esc(v.label)}</option>`).join('');
   $('pick').classList.toggle('hide', vs.length < 2);
   const v = S.view;
   let tabs = [], body = '';
   if (v?.t === 'org') {
-    tabs = TABS_ORG;
+    tabs = TABS_ORG.filter((t) => t[0] !== 'plan' || S.bill || !S.d);
     if (!tabs.some((t) => t[0] === S.tab)) S.tab = 'overview';
     if (S.d) {
       const pend = S.d.org.pendingApproval && S.tab !== 'classes' ? `<div class="panel pend"><h3>Waiting for verification</h3><p class="sub" style="margin-bottom:0">${S.d.me.role === 'whosout' ? 'Signed up on whosout.co/schools. Check it’s really them, then verify it under Whosout: all schools.' : `Thanks for signing up! We’ll check ${esc(S.d.org.name)} is really you, usually with a quick call. Set up classes and invite room parents meanwhile; class codes start working once you’re verified.`}</p></div>` : '';
       const paused = S.d.org.paused ? '<div class="panel pend"><h3>Paused</h3><p class="sub" style="margin-bottom:0">Whosout paused this account. Class codes don’t take new families; families already in stay. Email support@whosout.co.</p></div>' : '';
-      body = pend + paused + (S.tab === 'overview' || S.d.org.freeEnded ? freeNote(S.d.org) : '') + (S.tab === 'overview' && !S.me.name && S.d.me.role !== 'whosout' ? nameForm() : '') + V[S.tab]();
+      body = pend + paused + (S.tab !== 'plan' && (S.tab === 'overview' || S.d.org.freeEnded || S.d.org.paidEnded) ? (planState(S.d.org) === 'paid' || planState(S.d.org) === 'upcoming' ? '' : freeNote(S.d.org)) + (S.d.org.freeUntil || S.d.org.freeEnded ? '' : planNote(S.d.org)) : '') + (S.tab === 'overview' && !S.me.name && S.d.me.role !== 'whosout' ? nameForm() : '') + V[S.tab]();
     }
   } else if (v?.t === 'host') {
     tabs = [['host', 'My class']];
@@ -350,18 +437,22 @@ document.addEventListener('click', (e) => {
     hostFlyer: () => printFlyers([{ name: S.host.circle.name, code: S.host.circle.code }], S.host.org ? S.host.org.school : ''),
     hostNewCode: async () => (await woConfirm(NEW_CODE)) && act(() => m('newClassCode', { circleId: S.host.circle._id }), 'New code made.'),
     stepDown: async () => (await woConfirm({ title: 'Step down as room parent?', body: 'You won’t see this class here anymore.', ok: 'Step down', cancel: 'Stay on' })) && act(async () => { await m('removeHost', { hostId: id }); S.view = null; await load(); }),
-    verify: async () => { let free; try { free = freeValue(id); } catch (x) { flash(x.message); return; } if (await woConfirm({ title: `Verify ${b.dataset.name}?`, body: `Its class codes start working${free.noEnd ? '' : ', its free time starts today'} and we email the owners.`, ok: 'Verify', cancel: 'Not yet', tone: 'primary' })) act(() => m('verifyOrg', { orgId: id, ...(free.noEnd ? {} : { free }) }), 'Verified.'); },
-    setFree: async () => { let free; try { free = freeValue(id); } catch (x) { flash(x.message); return; } if (await woConfirm({ title: `Change free time for ${b.dataset.name}?`, body: free.noEnd ? 'Its class codes keep working with no end date.' : 'It counts from today and replaces any free time they have. We email the owners the new date.', ok: 'Save', cancel: 'Not now', tone: 'primary' })) act(() => m('setFree', { orgId: id, free }), 'Saved.'); },
+    verify: async () => { let free; try { free = freeValue(id); } catch (x) { flash(x.message); return; } if (await woConfirm({ title: `Verify ${b.dataset.name}?`, body: `Its class codes start working${free.none ? ', it can pay for its school year' : ', its families get Plus free'} and we email the owners.`, ok: 'Verify', cancel: 'Not yet', tone: 'primary' })) act(() => m('verifyOrg', { orgId: id, ...(free.none ? {} : { free }) }), 'Verified.'); },
+    setFree: async () => { let free; try { free = freeValue(id); } catch (x) { flash(x.message); return; } if (await woConfirm({ title: `Change free time for ${b.dataset.name}?`, body: free.none ? 'Plus turns off for its families unless it has paid. Its class codes keep working.' : free.noEnd ? 'Its class codes work and its families have Plus, with no end date.' : 'It counts from today and replaces any free time they have. Its families have Plus until then. We email the owners the new date.', ok: 'Save', cancel: 'Not now', tone: 'primary' })) act(() => m('setFree', { orgId: id, free }), 'Saved.'); },
     removeOrg: async () => (await woConfirm({ title: `Delete ${b.dataset.name}?`, body: 'The account, its classes and its invites go away. This can’t be undone. Accounts with families in them can’t be deleted.', ok: 'Delete', cancel: 'Keep it' })) && act(async () => { await m('removeOrg', { orgId: id }); S.me = await q('me'); }, 'Deleted.'),
+    invoice: () => act(() => m('schoolBilling:requestInvoice', { orgId: S.d.org._id, size: $('p_size').value, startOn: $('p_start').value, note: $('p_note').value }), 'Asked. We’ll email you the invoice, usually within a day or two.'),
+    markPaid: async () => { const cents = Math.round(Number($(`ma_${id}`).value) * 100); const startOn = $(`md_${id}`).value; const size = $(`ms_${id}`).value; if (await woConfirm({ title: `Mark ${b.dataset.name} paid?`, body: `${money(cents)} for 12 months. Its families get Plus from the start date, and we email the owners. If it’s already paid up, this adds the next year.`, ok: 'Mark paid', cancel: 'Not yet', tone: 'primary' })) act(() => m('schoolBilling:markPaid', { orgId: id, size, startOn, amountCents: cents }), 'Marked paid.'); },
+    endPaid: async () => (await woConfirm({ title: `End the paid year for ${b.dataset.name}?`, body: 'Plus turns off for its families and class codes stop. This doesn’t refund anything: do that in Stripe.', ok: 'End it now', cancel: 'Keep it' })) && act(() => m('schoolBilling:endPaid', { orgId: id }), 'Ended.'),
     pause: () => act(() => m('setOrgPaused', { orgId: id, paused: b.dataset.paused === '1' })),
-    open: () => { S.view = { t: 'org', id }; S.tab = null; S.d = null; render(); refresh().catch((x) => flash(x.message)); },
+    open: () => { S.view = { t: 'org', id }; S.tab = null; S.d = S.bill = null; render(); refresh().catch((x) => flash(x.message)); },
   };
   if (A[b.dataset.act]) A[b.dataset.act]();
 });
 
 document.addEventListener('change', (e) => {
   const t = e.target;
-  if (t.id === 'pick') { S.view = views()[Number(t.value)]; S.tab = null; S.d = S.host = null; render(); refresh().catch((x) => flash(x.message)); return; }
+  if (t.id === 'pick') { S.view = views()[Number(t.value)]; S.tab = null; S.d = S.host = S.bill = null; render(); refresh().catch((x) => flash(x.message)); return; }
+  if (t.dataset.size) { $(`ma_${t.dataset.size}`).value = t.value === 'large' ? 750 : 299; return; }
   if (t.dataset.free) { $(`fd_${t.dataset.free}`).classList.toggle('hide', t.value !== 'date'); return; }
   if (t.dataset.act === 'role') act(() => m('setRole', { memberId: t.dataset.id, role: t.value }));
 });
@@ -411,6 +502,17 @@ document.addEventListener('submit', async (e) => {
     catch (x) { flash(x.message); render(); } finally { btn.disabled = false; }
     return;
   }
+  if (f.id === 'fp') {
+    btn.disabled = true;
+    try {
+      const orgId = S.d.org._id;
+      const r = await pay('startCheckout', { orgId, size: $('p_size').value, startOn: $('p_start').value });
+      session.setItem('whosout-school-paying', orgId);
+      if (r.url) { location.href = r.url; return; } // the sample has no page to go to
+      await afterStripe('done');
+    } catch (x) { btn.disabled = false; flash(x.message); }
+    return;
+  }
   if (f.id === 'fc') {
     const names = $('cn').value.split('\n').map((x) => x.trim()).filter(Boolean);
     act(() => m('addClasses', { orgId: S.d.org._id, names, kind: $('ck').value }), `Added ${plural(names.length, 'class', 'classes')}. Invite a room parent for each.`);
@@ -439,7 +541,23 @@ if (params.get('invite')) {
   session.setItem('whosout-school-invite', params.get('invite'));
   history.replaceState(null, '', location.pathname);
 }
+if (SIZE[params.get('size')]) store.setItem(SIZE_KEY, params.get('size'));
+/** Back from Stripe: open that school's Plan tab and pull in the payment. */
+async function afterStripe(state) {
+  const orgId = session.getItem('whosout-school-paying');
+  session.removeItem('whosout-school-paying');
+  const v = S.me && views().find((x) => x.t === 'org' && x.id === orgId);
+  if (!v) return;
+  Object.assign(S, { view: v, tab: 'plan' });
+  if (state === 'done') await pay('refresh', { orgId }).catch(() => {});
+  await refresh().catch((x) => flash(x.message));
+  if (state !== 'done') return flash('No payment was made. You can pay whenever you’re ready.');
+  const last = S.bill?.payments[0];
+  flash(last?.status === 'paid' ? 'Thank you! Your school year is paid. We emailed you the details.' : 'Thank you! We’ll email you as soon as your payment clears.', true);
+}
+const back = params.get('plan');
+if (back) history.replaceState(null, '', location.pathname);
 if (location.hash === '#signup') setTimeout(() => $('signup').scrollIntoView({ block: 'start' }), 0);
 if (DEMO) DEMO.portal = { S, load, session };
-load();
+load().then(() => { if (back) return afterStripe(back); });
 })();

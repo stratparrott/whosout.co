@@ -490,7 +490,7 @@ const famFace = (f) => {
 };
 function famRow(f) {
   const who = f.people.map((p) => esc(p.name) + (p.email ? ` <small style="color:var(--soft)">${esc(p.email)}</small>` : '')).join(', ');
-  const tags = (f.advocate ? `<span class="tag y"><img src="/assets/hoo-head.svg" alt="" width="20" height="20" style="vertical-align:-5px;margin:-4px 2px -4px -2px"> Hoo Crew since ${day(f.advocateSince)}</span>` : '') + (f.plusSince ? `<span class="tag y">Plus free since ${day(f.plusSince)}</span>` : '');
+  const tags = (f.advocate ? `<span class="tag y"><img src="/assets/hoo-head.svg" alt="" width="20" height="20" style="vertical-align:-5px;margin:-4px 2px -4px -2px"> Hoo Crew since ${day(f.advocateSince)}</span>` : '') + (f.plusSince ? `<span class="tag y">Plus free since ${day(f.plusSince)}</span>` : '') + (f.plusFrom ? `<span class="tag g">Plus through ${esc(f.plusFrom)}</span>` : '');
   const note = f.advocateNote || f.plusNote;
   const r = f.reach;
   const reach = r ? `<small>${r.openedAt ? `Opened the welcome email’s link ${day(r.openedAt)}` : 'Hasn’t opened the welcome email’s link yet'} · from their links: <b>${r.visits}</b> ${r.visits === 1 ? 'visit' : 'visits'}, <b>${r.taps}</b> App Store ${r.taps === 1 ? 'tap' : 'taps'} <span style="color:var(--soft)">(tag ${esc(r.ref)})</span></small>` : '';

@@ -19,9 +19,19 @@ const FAMILIES = [
 const db = { orgs: [], email: '', name: null, terms: false, admin: false, pendingSignup: null, sent: '' };
 
 const addLog = (o, actor, action) => o.log.unshift({ at: now(), actor, action });
-const makeOrg = (x) => ({ _id: id('org'), at: now(), website: '', pendingApproval: false, paused: false, freeMonths: null, freeUntil: null, freeEnded: false, contact: null, team: [], invites: [], classes: [], log: [], ...x });
+const makeOrg = (x) => ({ _id: id('org'), at: now(), website: '', pendingApproval: false, paused: false, freeMonths: null, freeUntil: null, freeEnded: false, comped: false, paidFrom: null, paidUntil: null, paidEnded: false, plusOn: false, payments: [], contact: null, team: [], invites: [], classes: [], log: [], ...x });
 const orgOf = (oid) => db.orgs.find((o) => o._id === oid) || fail('That school account no longer exists.');
 const classOf = (cid) => { for (const o of db.orgs) for (const c of o.classes) if (c._id === cid) return { o, c }; return fail('That class is gone.'); };
+const plusOn = (o) => !o.pendingApproval && !o.paused && (o.comped || o.freeUntil > now() || (o.paidUntil > now() && o.paidFrom <= now()));
+const PRICE = { small: 29900, large: 75000 };
+const ymdNow = (ms) => new Date(ms).toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
+/** Pay for 12 months from the picked day, or from the end of the year already paid. */
+function cover(o, p) {
+  const from = o.paidUntil > now() ? o.paidUntil : Date.parse(`${p.startOn}T06:00:00Z`);
+  const end = new Date(from); end.setFullYear(end.getFullYear() + 1);
+  Object.assign(p, { status: 'paid', at: now(), from, until: end.getTime() });
+  Object.assign(o, { paidFrom: o.paidUntil > now() ? o.paidFrom : from, paidUntil: p.until, paidEnded: false, freeEnded: false });
+}
 const me = () => db.name || db.email;
 const roleOn = (o) => o.team.find((m) => m.email === db.email)?.role;
 
@@ -81,10 +91,34 @@ const api = {
     const classes = o.classes.map((c) => ({ _id: c._id, name: c.name, kind: c.kind, code: c.code, families: c.families.length, pending: c.requests.length, hosts: c.hosts, hostInvites: c.hostInvites }));
     return {
       me: { email: db.email, role: db.admin ? 'whosout' : roleOn(o) },
-      org: { _id: o._id, name: o.name, kind: o.kind, school: o.school, city: o.city, website: o.website, pendingApproval: o.pendingApproval, paused: o.paused, freeUntil: o.freeUntil, freeEnded: o.freeEnded },
+      org: { _id: o._id, name: o.name, kind: o.kind, school: o.school, city: o.city, website: o.website, pendingApproval: o.pendingApproval, paused: o.paused, freeUntil: o.freeUntil, freeEnded: o.freeEnded, comped: o.comped, paidFrom: o.paidFrom, paidUntil: o.paidUntil, paidEnded: o.paidEnded, plusOn: plusOn(o) },
       totals: { families: new Set(o.classes.flatMap((c) => c.families.map((f) => f.name))).size, classes: classes.length, pending: classes.reduce((t, c) => t + c.pending, 0), withoutHost: classes.filter((c) => !c.hosts.length).length },
       classes, team: o.team, invites: o.invites, log: o.log,
     };
+  },
+  billing: ({ orgId }) => {
+    const o = orgOf(orgId);
+    return {
+      prices: [{ size: 'small', label: 'Under 300 families', amountCents: PRICE.small, online: true }, { size: 'large', label: '300 families or more', amountCents: PRICE.large, online: true }],
+      nextStart: o.paidUntil ? ymdNow(o.paidUntil) : null, renewOpensAt: o.paidUntil ? o.paidUntil - 120 * DAY : null,
+      payments: o.payments,
+    };
+  },
+  // The real one opens Stripe's page. Here the payment just goes through.
+  startCheckout: ({ orgId, size, startOn }) => {
+    const o = orgOf(orgId);
+    const p = { _id: id('pay'), at: now(), size, amountCents: PRICE[size], startOn, status: 'paid', from: null, until: null, receiptUrl: null, by: me(), note: null };
+    o.payments = [p, ...o.payments.filter((x) => x.status !== 'requested')];
+    cover(o, p);
+    addLog(o, me(), `Paid $${PRICE[size] / 100} for a school year`);
+    return { url: '' };
+  },
+  refresh: () => null,
+  requestInvoice: ({ orgId, size, startOn, note }) => {
+    const o = orgOf(orgId);
+    o.payments = [{ _id: id('pay'), at: now(), size, amountCents: PRICE[size], startOn, status: 'requested', from: null, until: null, receiptUrl: null, by: me(), note: note || null }, ...o.payments.filter((x) => x.status !== 'requested')];
+    addLog(o, me(), `Asked for an invoice: $${PRICE[size] / 100}`);
+    return null;
   },
   updateOrg: ({ orgId, name, school, city, website }) => { const o = orgOf(orgId); Object.assign(o, { name, school, city, website }); addLog(o, me(), 'Updated the account details'); return null; },
   addClasses: ({ orgId, names, kind }) => {
@@ -115,7 +149,7 @@ const api = {
   },
   hostView: ({ circleId }) => {
     const { o, c } = classOf(circleId);
-    return { circle: { _id: c._id, name: c.name, code: c.code, kind: c.kind }, org: { name: o.name, school: o.school, open: !o.pendingApproval && !o.paused && !o.freeEnded, closed: o.paused || o.freeEnded }, families: c.families, requests: c.requests, hosts: c.hosts.map((h) => ({ ...h, isMe: h.email === db.email })) };
+    return { circle: { _id: c._id, name: c.name, code: c.code, kind: c.kind }, org: { name: o.name, school: o.school, open: !o.pendingApproval && !o.paused && !o.freeEnded && !o.paidEnded, closed: o.paused || o.freeEnded || o.paidEnded }, families: c.families, requests: c.requests, hosts: c.hosts.map((h) => ({ ...h, isMe: h.email === db.email })) };
   },
   approve: ({ requestId }) => { for (const o of db.orgs) for (const c of o.classes) { const r = c.requests.find((x) => x._id === requestId); if (r) { c.requests = c.requests.filter((x) => x !== r); c.families.push({ familyId: id('fam'), name: r.family, grownUps: r.grownUps, joinedAt: now() }); addLog(o, me(), `Let a family into ${c.name}`); } } return null; },
   decline: ({ requestId }) => { for (const o of db.orgs) for (const c of o.classes) c.requests = c.requests.filter((x) => x._id !== requestId); return null; },
@@ -169,7 +203,7 @@ document.body.classList.add('sample');
 document.body.prepend(el);
 
 Object.assign(D, {
-  db, api, steps, bar, id, makeOrg, orgOf, addLog, show, fillClass,
+  db, api, steps, bar, id, makeOrg, orgOf, addLog, show, fillClass, cover, plusOn,
   async call(path, args) {
     const f = api[path.split(':').pop()];
     if (!f) fail('That isn’t part of the sample.');
