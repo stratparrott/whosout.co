@@ -335,7 +335,7 @@ V.billing = () => {
 };
 
 // ---------- Analytics ----------
-const METRICS = [['pings', 'Pings', 'Pings families posted at your place'], ['joins', 'Joins', '“On our way” or “Might come” on those Pings'], ['shares', 'Shares', 'Circles those Pings were shared with'], ['reach', 'Families reached', 'Other families who got those Pings'], ['clicks', 'Link taps', 'Taps on your event links']];
+const METRICS = [['pings', 'Pings', 'Pings families posted at your place'], ['joins', 'Joins', '“On our way” or “Might come” on those Pings'], ['shares', 'Shares', 'Circles those Pings were shared with'], ['reach', 'Times shared with families', 'Every time one of those Pings was shared with another family, so a family counts again for each Ping'], ['clicks', 'Link taps', 'Taps on your event links']];
 async function fetchStats() {
   const st = S.stats, key = `${S.pid || 'all'}:${st.days}`;
   if (st.key === key) return;
@@ -346,6 +346,8 @@ async function fetchStats() {
   } catch (x) { flash(x.message); }
   if (S.tab === 'analytics') render();
 }
+// Different families can't be added up day by day, so this one is a total without a chart.
+const DIFFERENT = 'Different families reached', DIFFERENT_SINCE = 'December 27, 2026';
 function bars(daily, metric) {
   daily = daily.map((d) => ({ ...d, [metric]: d[metric] || 0 }));
   const max = Math.max(1, ...daily.map((d) => d[metric]));
@@ -463,13 +465,15 @@ V.analytics = () => {
   const head = (S.pid || !S.me?.isAdmin ? '' : appView()) + `<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2>${S.pid ? 'Analytics' : 'Claimed businesses'}</h2>${range}</div><p class="sub">${S.pid ? 'How families used Whosout at your place. Totals only: we never share which families.' : 'Every business together. Totals only.'}</p>`;
   const d = st.data;
   if (!d) return head + '<p class="sub">Loading…</p></div>';
-  const tiles = `<div class="stats">${METRICS.map(([k, l, help]) => `<button class="stat ${st.metric === k ? 'on' : ''}" data-act="statMetric" data-k="${k}" title="${esc(help)}"><b>${d.totals[k].toLocaleString()}</b><span>${l}</span></button>`).join('')}</div>`;
-  const tilesNote2 = `<p class="sub" style="margin:10px 0 0"><b>What counts as a join?</b> Another family tapping “On our way” or “Might come” on a Ping. Each family counts once per Ping, even if they switch between the two. Shares are the circles a Ping went to, and families reached are the other families in those circles.</p>`;
+  const hasFamilies = typeof d.families === 'number'; // missing until the app's backend sends it
+  const tiles = `<div class="stats${hasFamilies ? ' three' : ''}">${METRICS.map(([k, l, help]) => `<button class="stat ${st.metric === k ? 'on' : ''}" data-act="statMetric" data-k="${k}" title="${esc(help)}"><b>${d.totals[k].toLocaleString()}</b><span>${l}</span></button>`).join('')}${hasFamilies ? `<div class="stat fixed"><b>${d.families.toLocaleString()}</b><span>${DIFFERENT}</span></div>` : ''}</div>`;
+  const tilesNote2 = `<p class="sub" style="margin:10px 0 0"><b>What counts as a join?</b> Another family tapping “On our way” or “Might come” on a Ping. Each family counts once per Ping, even if they switch between the two. Shares are the circles a Ping went to.</p>`
+    + `<p class="sub" style="margin:10px 0 0"><b>Times shared with families</b> adds up the other families each Ping was shared with, so a family counts again for every Ping.${hasFamilies ? ` <b>${DIFFERENT}</b> counts each family once in the dates you picked${S.pid ? '' : ', even if it was at more than one business'}. It started counting on ${DIFFERENT_SINCE}, so it leaves out families reached only before then.` : ''} Neither one means they opened the Ping.</p>`;
   const ml = METRICS.find((x) => x[0] === st.metric);
   const chart = `<h3 style="margin:18px 0 6px">${esc(ml[1])} per day</h3><p class="sub" style="margin:0 0 8px">${esc(S.pid ? ml[2] : ml[2].replace('your place', 'claimed places').replace('your event', 'event'))}. Days are in UTC.</p>${bars(d.daily, st.metric)}</div>`;
   let more = '';
   if (d.events) more = `<div class="panel"><h3>Event link taps</h3>${d.events.length ? `<table><thead><tr><th>Event</th><th>Date</th><th style="text-align:right">Taps</th></tr></thead><tbody>${d.events.map((e) => `<tr><td>${esc(e.title)}${e.over ? ' <span class="tag">Ended</span>' : ''}</td><td>${esc(dayLabel(e.startsAt))}</td><td style="text-align:right"><b>${e.clicks}</b></td></tr>`).join('')}</tbody></table>` : '<p class="sub" style="margin:0">No events with links yet. Add a link to an event and taps show here.</p>'}</div>`;
-  if (d.businesses) more = `<div class="panel"><h3>By business</h3><div style="overflow-x:auto"><table><thead><tr><th>Business</th>${METRICS.map(([, l]) => `<th style="text-align:right">${l}</th>`).join('')}</tr></thead><tbody>${d.businesses.map((b) => `<tr><td><b>${esc(b.name)}</b>${b.pendingApproval ? ' <span class="tag y">Needs verifying</span>' : b.paused ? ' <span class="tag">Paused</span>' : ''}</td>${METRICS.map(([k]) => `<td style="text-align:right">${b[k].toLocaleString()}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+  if (d.businesses) more = `<div class="panel"><h3>By business</h3><div style="overflow-x:auto"><table><thead><tr><th>Business</th>${METRICS.map(([, l]) => `<th style="text-align:right">${l}</th>`).join('')}${hasFamilies ? `<th style="text-align:right">${DIFFERENT}</th>` : ''}</tr></thead><tbody>${d.businesses.map((b) => `<tr><td><b>${esc(b.name)}</b>${b.pendingApproval ? ' <span class="tag y">Needs verifying</span>' : b.paused ? ' <span class="tag">Paused</span>' : ''}</td>${METRICS.map(([k]) => `<td style="text-align:right">${b[k].toLocaleString()}</td>`).join('')}${hasFamilies ? `<td style="text-align:right">${(b.families ?? 0).toLocaleString()}</td>` : ''}</tr>`).join('')}</tbody></table></div></div>`;
   return head + tiles + tilesNote2 + chart + more;
 };
 
