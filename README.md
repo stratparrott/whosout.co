@@ -5,7 +5,7 @@ The Whosout website, served by GitHub Pages at https://whosout.co.
 Plain static files, no build step: edit the HTML and push to `main`.
 
 - `/` landing page, `/privacy/`, `/terms/`, `/support/`
-- `/event/?e=ID` one event, for the links the app texts (`event/event.js`)
+- `/event/?e=ID` the links the app texts: opens that event in the app, or goes to get the app
 - `/join/CODE` circle join links: there is no file at that path, so Pages serves `404.html`,
   which reads the code from the address and opens `parallel://join/CODE` in the app.
 - `CNAME` holds the custom domain. Don't delete it.
