@@ -19,7 +19,7 @@ const FAMILIES = [
 const db = { orgs: [], email: '', name: null, terms: false, admin: false, pendingSignup: null, sent: '' };
 
 const addLog = (o, actor, action) => o.log.unshift({ at: now(), actor, action });
-const makeOrg = (x) => ({ _id: id('org'), at: now(), website: '', pendingApproval: false, paused: false, freeMonths: null, freeUntil: null, freeEnded: false, comped: false, paidFrom: null, paidUntil: null, paidEnded: false, plusOn: false, payments: [], contact: null, team: [], invites: [], classes: [], log: [], ...x });
+const makeOrg = (x) => ({ _id: id('org'), at: now(), website: '', pendingApproval: false, paused: false, freeMonths: null, freeUntil: null, freeEnded: false, comped: false, size: null, paidFrom: null, paidUntil: null, paidEnded: false, plusOn: false, payments: [], contact: null, team: [], invites: [], classes: [], log: [], ...x });
 const orgOf = (oid) => db.orgs.find((o) => o._id === oid) || fail('That school account no longer exists.');
 const classOf = (cid) => { for (const o of db.orgs) for (const c of o.classes) if (c._id === cid) return { o, c }; return fail('That class is gone.'); };
 const plusOn = (o) => !o.pendingApproval && !o.paused && (o.comped || o.freeUntil > now() || (o.paidUntil > now() && o.paidFrom <= now()));
@@ -44,7 +44,7 @@ function fillClass(c, joined, waiting) {
 
 const api = {
   inviteInfo: ({ invite }) => {
-    for (const o of db.orgs) for (const i of o.invites) if (i.token === invite) return { email: i.email, role: i.role, org: o.name, school: o.school, className: null, expiresAt: i.expiresAt, freeMonths: o.freeMonths, freeUntil: o.freeUntil };
+    for (const o of db.orgs) for (const i of o.invites) if (i.token === invite) return { email: i.email, role: i.role, org: o.name, school: o.school, className: null, expiresAt: i.expiresAt, freeMonths: o.freeMonths, freeUntil: o.freeUntil, size: o.size };
     return null;
   },
   sendCode: ({ email }) => { db.sent = email.trim().toLowerCase(); bar(); return null; },
@@ -91,7 +91,7 @@ const api = {
     const classes = o.classes.map((c) => ({ _id: c._id, name: c.name, kind: c.kind, code: c.code, families: c.families.length, pending: c.requests.length, hosts: c.hosts, hostInvites: c.hostInvites }));
     return {
       me: { email: db.email, role: db.admin ? 'whosout' : roleOn(o) },
-      org: { _id: o._id, name: o.name, kind: o.kind, school: o.school, city: o.city, website: o.website, pendingApproval: o.pendingApproval, paused: o.paused, freeUntil: o.freeUntil, freeEnded: o.freeEnded, comped: o.comped, paidFrom: o.paidFrom, paidUntil: o.paidUntil, paidEnded: o.paidEnded, plusOn: plusOn(o) },
+      org: { _id: o._id, name: o.name, kind: o.kind, school: o.school, city: o.city, website: o.website, pendingApproval: o.pendingApproval, paused: o.paused, freeUntil: o.freeUntil, freeEnded: o.freeEnded, comped: o.comped, size: o.size, paidFrom: o.paidFrom, paidUntil: o.paidUntil, paidEnded: o.paidEnded, plusOn: plusOn(o) },
       totals: { families: new Set(o.classes.flatMap((c) => c.families.map((f) => f.name))).size, classes: classes.length, pending: classes.reduce((t, c) => t + c.pending, 0), withoutHost: classes.filter((c) => !c.hosts.length).length },
       classes, team: o.team, invites: o.invites, log: o.log,
     };

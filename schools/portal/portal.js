@@ -140,10 +140,21 @@ function printFlyers(list, school) {
 }
 
 // ---------- Free time ----------
+/** What free time is worth: the normal price beside $0, and Plus for the families who have it (a total, never who). */
+function giftPanel(o) {
+  const n = S.d.totals.families;
+  const price = o.size === 'large' ? '$750' : o.size === 'small' ? '$299' : '$299 or $750';
+  const plus = (n * 5.99).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+  return `<div class="panel"><h3>Our gift to your school</h3><div class="stats three" style="margin-top:10px">
+    <div class="stat"><b>${price}</b><span>normal price for a school year${o.size ? '' : ', by school size'}</span></div>
+    <div class="stat"><b>$0</b><span>you pay${o.freeUntil ? ` until ${freeDay(o.freeUntil)}` : ''}</span></div>
+    ${o.plusOn && n ? `<div class="stat"><b>${plus}</b><span>a month of Plus for your ${plural(n, 'family', 'families')}</span></div>` : '<div class="stat"><b>$5.99</b><span>a month of Plus for each family who joins</span></div>'}</div>
+    <p class="sub" style="margin:12px 0 0">Plus will be $5.99 a month per family when it goes on sale. Your families don’t pay for it. No card needed and nothing renews.${o.freeUntil ? ' We’ll email you two weeks before it ends.' : ''}</p></div>`;
+}
 /** "Free until June 30, 2027. ...", or that it ended; empty when Whosout set no end date. */
 function freeNote(o) {
   if (o.freeEnded) return `<div class="panel pend"><h3>Your free time has ended</h3><p class="sub" style="margin-bottom:0">We haven’t charged you anything. Class codes don’t take new families now, and families already in stay. ${o.plusOn ? '' : 'Whosout Plus is off for your families. '}To keep going, an owner can pay for a school year on the Plan tab.</p></div>`;
-  if (o.freeUntil) return `<div class="note ok" style="margin:0 0 16px">Whosout is <b>free for you until ${freeDay(o.freeUntil)}</b>. No card needed and nothing renews. We’ll email you two weeks before it ends.</div>`;
+  if (o.freeUntil || o.comped) return giftPanel(o);
   return '';
 }
 // ---------- The school year ----------
@@ -242,7 +253,7 @@ const V = {
     const plus = o.pendingApproval ? 'Once you’re verified and paid, every family a room parent lets in gets Whosout Plus by itself.'
       : o.plusOn ? 'Whosout Plus is on for every family in your circles. It turns on the moment a room parent lets a family in, and off if they leave. Nobody types a code.'
       : st === 'upcoming' ? `Whosout Plus turns on for every family in your circles on ${freeDay(o.paidFrom)}.` : 'Whosout Plus is off for your families. It turns on by itself for everyone in your circles once you pay.';
-    const size = asked?.size || b.payments[0]?.size || pickedSize() || 'small';
+    const size = asked?.size || b.payments[0]?.size || o.size || pickedSize() || 'small';
     const start = renewing ? b.nextStart : asked && asked.startOn >= ymd(now) ? asked.startOn : ymd(o.freeUntil > now ? o.freeUntil + 3600000 : now);
     const online = b.prices.some((p) => p.online);
     const max = new Date(now); max.setFullYear(max.getFullYear() + 1);
@@ -334,7 +345,7 @@ function adminPage() {
     <form id="fa"><div class="row"><div><label for="ao">Group name</label><input id="ao" maxlength="60" required placeholder="Lincoln Elementary PTA"></div><div><label for="ak">Type</label><select id="ak">${KIND_OPTIONS}</select></div></div>
     <div class="row"><div><label for="as">School</label><input id="as" maxlength="60" required placeholder="Lincoln Elementary"></div><div><label for="ac">City</label><input id="ac" maxlength="60" required placeholder="Memphis, TN"></div></div>
     <div class="row"><div><label for="ae">Owner’s email</label><input id="ae" type="email" maxlength="200" required placeholder="president@lincolnpta.org"></div><div><label for="aw">Website (optional)</label><input id="aw" maxlength="120"></div></div>
-    <label for="fk_new">Free time</label><div class="row">${freePicker('new', 'No free time')}</div>
+    <div class="row"><div><label for="az">Families at the school</label><select id="az"><option value="">Not sure</option><option value="small">Under 300 ($299)</option><option value="large">300 or more ($750)</option></select></div><div><label for="fk_new">Free time</label><div class="row">${freePicker('new', 'No free time')}</div></div></div><p class="sub" style="margin:8px 0 0">The invite shows them the normal price next to the $0 they pay.</p>
     <div class="acts"><button class="btn">Add and send the invite</button></div></form></div>
   <div class="panel"><h2>Schools and PTAs</h2><p class="sub">Check each new signup is really them (school email domain, the PTA’s page, or a call) before verifying. Their class codes don’t work until you do.</p><div class="list">${rows || '<p class="sub">No schools yet.</p>'}</div></div>`;
 }
@@ -352,9 +363,10 @@ function render() {
   if (!signed) {
     const inv = session.getItem('whosout-school-invite');
     const i = S.invite;
+    const worth = i && (i.freeMonths || i.freeUntil) ? ` The normal price is ${i.size === 'large' ? '$750' : i.size === 'small' ? '$299' : '$299 or $750, by school size,'} a school year.` : '';
     const what = i && (i.role === 'host' ? `You’re invited to be a room parent for ${i.className || 'a class'} at ${i.school}.` : `You’re invited to run ${i.org} on Whosout.${i.freeUntil ? ` It’s free until ${freeDay(i.freeUntil)}, no card needed.` : i.freeMonths ? ` It’s free for ${plural(i.freeMonths, 'month', 'months')}, no card needed.` : ''}`);
     const late = i && i.expiresAt < Date.now();
-    $('signinSub').textContent = late ? 'This invite link has expired. Ask for a new one.' : what ? `${what} Sign in with ${i.email}.` : inv ? 'You’ve been invited. Sign in with the email address the invite was sent to.' : 'For PTO and PTA teams, school staff and room parents. We email you a 6-digit code. No password to remember.';
+    $('signinSub').textContent = late ? 'This invite link has expired. Ask for a new one.' : what ? `${what}${worth} Sign in with ${i.email}.` : inv ? 'You’ve been invited. Sign in with the email address the invite was sent to.' : 'For PTO and PTA teams, school staff and room parents. We email you a 6-digit code. No password to remember.';
     $('signup').classList.toggle('hide', !!inv);
     $('picked').classList.toggle('hide', !pickedSize());
     if (pickedSize()) $('picked').innerHTML = `You picked <b>${SIZE[pickedSize()]}</b>. You pay after we’ve verified you, by card or invoice, and can change the size then.`;
@@ -375,7 +387,7 @@ function render() {
     if (S.d) {
       const pend = S.d.org.pendingApproval && S.tab !== 'classes' ? `<div class="panel pend"><h3>Waiting for verification</h3><p class="sub" style="margin-bottom:0">${S.d.me.role === 'whosout' ? 'Signed up on whosout.co/schools. Check it’s really them, then verify it under Whosout: all schools.' : `Thanks for signing up! We’ll check ${esc(S.d.org.name)} is really you, usually with a quick call. Set up classes and invite room parents meanwhile; class codes start working once you’re verified.`}</p></div>` : '';
       const paused = S.d.org.paused ? '<div class="panel pend"><h3>Paused</h3><p class="sub" style="margin-bottom:0">Whosout paused this account. Class codes don’t take new families; families already in stay. Email support@whosout.co.</p></div>' : '';
-      body = pend + paused + (S.tab !== 'plan' && (S.tab === 'overview' || S.d.org.freeEnded || S.d.org.paidEnded) ? (planState(S.d.org) === 'paid' || planState(S.d.org) === 'upcoming' ? '' : freeNote(S.d.org)) + (S.d.org.freeUntil || S.d.org.freeEnded ? '' : planNote(S.d.org)) : '') + (S.tab === 'overview' && !S.me.name && S.d.me.role !== 'whosout' ? nameForm() : '') + V[S.tab]();
+      body = pend + paused + (S.tab !== 'plan' && (S.tab === 'overview' || S.d.org.freeEnded || S.d.org.paidEnded) ? (planState(S.d.org) === 'paid' || planState(S.d.org) === 'upcoming' ? '' : freeNote(S.d.org)) + (S.d.org.freeUntil || S.d.org.freeEnded ? '' : planNote(S.d.org)) : S.tab === 'plan' && planState(S.d.org) === 'free' ? giftPanel(S.d.org) : '') + (S.tab === 'overview' && !S.me.name && S.d.me.role !== 'whosout' ? nameForm() : '') + V[S.tab]();
     }
   } else if (v?.t === 'host') {
     tabs = [['host', 'My class']];
@@ -528,7 +540,7 @@ document.addEventListener('submit', async (e) => {
   if (f.id === 'fa') {
     // On an error keep what was typed: only redraw once it worked.
     btn.disabled = true;
-    try { const args = { org: $('ao').value, kind: $('ak').value, school: $('as').value, city: $('ac').value, website: $('aw').value, ownerEmail: $('ae').value, free: freeValue('new') }; await m('createOrg', args); S.me = await q('me'); await refresh(); flash(`Added ${args.org.trim()}. The invite is on its way to ${args.ownerEmail.trim()}.`, true); }
+    try { const args = { org: $('ao').value, kind: $('ak').value, school: $('as').value, city: $('ac').value, website: $('aw').value, ownerEmail: $('ae').value, ...($('az').value ? { size: $('az').value } : {}), free: freeValue('new') }; await m('createOrg', args); S.me = await q('me'); await refresh(); flash(`Added ${args.org.trim()}. The invite is on its way to ${args.ownerEmail.trim()}.`, true); }
     catch (x) { btn.disabled = false; let n = $('faErr'); if (!n) { n = document.createElement('div'); n.id = 'faErr'; n.className = 'note err'; n.setAttribute('role', 'alert'); f.append(n); } n.textContent = x.message; }
     return;
   }
