@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>An event on Whosout</title>
+<meta name="description" content="See when and where it is, and open it in Whosout, the free app where parents tell their circles where they're taking the kids.">
+<meta property="og:title" content="See this event on Whosout"><meta property="og:description" content="See when and where it is, and open it in Whosout, the free app where parents tell their circles where they're taking the kids.">
+<meta property="og:image" content="https://whosout.co/assets/og.png?v=2"><meta name="theme-color" content="#2F6E55">
+<link rel="icon" href="/assets/favicon.png?v=2"><link rel="apple-touch-icon" href="/assets/icon.png?v=2">
+<link rel="preload" href="/assets/fonts/winky-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/onest-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=11">
+<link rel="stylesheet" href="/assets/winter.css?v=2"><link rel="stylesheet" href="/assets/new-year.css?v=1"><script src="/assets/season.js?v=1"></script><meta name="robots" content="noindex">
+<script>
+// The event in the link: whosout.co/event/?e=ID, from "Text a friend" in the app (mobile/src/lib/events.ts).
+window.eventId=(new URLSearchParams(location.search).get('e')||'').match(/^[a-z0-9]{10,64}$/)?.[0]||'';
+// Safari's own bar at the top opens the app straight to the event when it's installed.
+document.write('<meta name="apple-itunes-app" content="app-id=6840172191'+(window.eventId?', app-argument=parallel://event/'+window.eventId:'')+'">');
+</script>
+<script src="/assets/track.js?v=2" defer></script>
+<style>
+.ev{background:var(--card);border-radius:16px;box-shadow:0 8px 24px rgba(31,42,36,.07);padding:24px 22px;margin:0 auto 20px;max-width:520px;text-align:center}
+.ev h1{font-size:32px;margin:4px 0}.ev .host{margin:0;font-weight:700;color:var(--soft)}
+.ev .when{display:inline-block;margin:12px 0 0;padding:7px 16px;border-radius:99px;background:#2F6E55;color:#fff;font-weight:700}
+.ev .note{margin:16px 0 0}
+.ev ul{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:12px;text-align:left}
+.ev li{display:flex;gap:12px;align-items:center}.ev li img{width:34px;height:34px;flex:none}
+.ev li small{display:block;color:var(--soft)}
+.ev .btn{display:block;margin:20px 0 0;text-align:center}
+</style>
+</head><body>
+<header class="bar"><a class="brand" href="/"><picture><source srcset="/assets/brand/wordmark-on-dark.svg" media="(prefers-color-scheme:dark)"><img src="/assets/brand/wordmark.svg" alt="Whosout" width="150" height="30"></picture></a>
+<nav><a href="/support/">Support</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></nav></header>
+<main>
+<section id="event" class="invite" aria-live="polite">
+<div class="ev" id="card"><h1 id="title">Finding the event…</h1></div>
+<div class="invite-steps" style="max-width:520px;margin:0 auto;grid-template-columns:1fr">
+<div class="step">
+<h2>New to Whosout?</h2>
+<p>It's a free app where parents tell their circles where they're taking the kids, so friends can come along. Nobody has to reply. The Events tab shows what's on for families near you.</p>
+<a class="appstore" data-spot="event-link" href="https://apps.apple.com/us/app/whosout-co/id6840172191" rel="noopener"><img src="/assets/app-store-badge.svg" alt="Download on the App Store" width="162" height="54"></a>
+<p id="android" class="fine" hidden>On Android? We're building it now. <a href="/#notify">Get notified when it's ready</a>.</p>
+</div>
+</div>
+</section>
+<script src="event.js?v=1"></script>
+</main>
+<footer><a href="/share/">Share Whosout</a><a href="/support/">Support</a><a href="/privacy/">Privacy Policy</a><a href="/terms/">Terms of Use</a><span class="social"><a href="https://www.instagram.com/whosout.co/" rel="me noopener" target="_blank"><svg width="17" height="17" style="width:17px;height:17px;vertical-align:-3px;margin-right:6px" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>Instagram</a><a href="https://www.reddit.com/user/whosout/" rel="me noopener" target="_blank"><svg width="17" height="17" style="width:17px;height:17px;vertical-align:-3px;margin-right:6px" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><ellipse cx="12" cy="14.5" rx="8" ry="5.5"/><circle cx="18.5" cy="9.5" r="1.6"/><circle cx="5.5" cy="9.5" r="1.6"/><path d="M12 9l1.2-5 4 1"/><circle cx="18" cy="5" r="1.2"/><circle cx="9" cy="14" r=".6" fill="currentColor"/><circle cx="15" cy="14" r=".6" fill="currentColor"/><path d="M9.5 17c1.5 1 3.5 1 5 0"/></svg>Reddit</a></span><br>
+© 2026 Whosout LLC, a Tennessee limited liability company · <a href="mailto:support@whosout.co">support@whosout.co</a></footer>
+</body></html>
