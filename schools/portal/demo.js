@@ -19,7 +19,13 @@ const FAMILIES = [
 const db = { orgs: [], email: '', name: null, terms: false, admin: false, pendingSignup: null, sent: '' };
 
 const addLog = (o, actor, action) => o.log.unshift({ at: now(), actor, action });
-const makeOrg = (x) => ({ _id: id('org'), at: now(), website: '', pendingApproval: false, offerThrough: null, paused: false, freeMonths: null, freeUntil: null, freeEnded: false, comped: false, size: null, paidFrom: null, paidUntil: null, paidEnded: false, plusOn: false, payments: [], contact: null, team: [], invites: [], classes: [], log: [], ...x });
+const makeOrg = (x) => ({ _id: id('org'), at: now(), website: '', pendingApproval: false, offerThrough: null, paused: false, freeMonths: null, freeUntil: null, freeEnded: false, comped: false, size: null, paidFrom: null, paidUntil: null, paidEnded: false, plusOn: false, events: [], payments: [], contact: null, team: [], invites: [], classes: [], log: [], ...x });
+/** The same limits the real portal checks (mobile/convex/partnerPortal.ts, checkEvent). */
+const checkEvent = (e) => {
+  if (!e.title.trim()) fail('Give the event a title.');
+  if (!(e.endsAt > e.startsAt)) fail('The end time has to be after the start time.');
+  if (e.endsAt < now()) fail('That time has already passed.');
+};
 const orgOf = (oid) => db.orgs.find((o) => o._id === oid) || fail('That school account no longer exists.');
 const classOf = (cid) => { for (const o of db.orgs) for (const c of o.classes) if (c._id === cid) return { o, c }; return fail('That class is gone.'); };
 const plusOn = (o) => !o.pendingApproval && !o.paused && (o.comped || o.freeUntil > now() || (o.paidUntil > now() && o.paidFrom <= now()));
@@ -86,6 +92,16 @@ const api = {
     addLog(o, me(), `Joined the team as ${i.role}`);
     return { orgId: o._id, name: o.name, host: false };
   },
+  list: ({ orgId, circleId }) => orgOf(orgId).events.filter((e) => !circleId || e.circleId === circleId).sort((a, b) => a.startsAt - b.startsAt),
+  add: ({ orgId, circleId, details, ...e }) => {
+    const o = orgOf(orgId);
+    checkEvent(e);
+    o.events.push({ _id: id('ev'), circleId: circleId || null, ...e, ...details, by: me() });
+    addLog(o, me(), `Added the event “${e.title.trim()}” for ${circleId ? classOf(circleId).c.name : 'the whole school'}`);
+    return null;
+  },
+  update: ({ eventId, details, ...e }) => { checkEvent(e); for (const o of db.orgs) for (const x of o.events) if (x._id === eventId) { Object.assign(x, e, details); addLog(o, me(), `Edited the event “${e.title.trim()}”`); } return null; },
+  remove: ({ eventId }) => { for (const o of db.orgs) o.events = o.events.filter((x) => x._id !== eventId); return null; },
   dashboard: ({ orgId }) => {
     const o = orgOf(orgId);
     const classes = o.classes.map((c) => ({ _id: c._id, name: c.name, kind: c.kind, code: c.code, families: c.families.length, pending: c.requests.length, closesAt: c.closesAt || null, hosts: c.hosts, hostInvites: c.hostInvites }));
@@ -156,7 +172,7 @@ const api = {
   },
   hostView: ({ circleId }) => {
     const { o, c } = classOf(circleId);
-    return { circle: { _id: c._id, name: c.name, code: c.code, kind: c.kind }, org: { name: o.name, school: o.school, open: !o.pendingApproval && !o.paused && !o.freeEnded && !o.paidEnded, closed: o.paused || o.freeEnded || o.paidEnded }, families: c.families, requests: c.requests, hosts: c.hosts.map((h) => ({ ...h, isMe: h.email === db.email })) };
+    return { circle: { _id: c._id, name: c.name, code: c.code, kind: c.kind }, org: { _id: o._id, name: o.name, school: o.school, open: !o.pendingApproval && !o.paused && !o.freeEnded && !o.paidEnded, closed: o.paused || o.freeEnded || o.paidEnded }, families: c.families, requests: c.requests, hosts: c.hosts.map((h) => ({ ...h, isMe: h.email === db.email })) };
   },
   approve: ({ requestId }) => { for (const o of db.orgs) for (const c of o.classes) { const r = c.requests.find((x) => x._id === requestId); if (r) { c.requests = c.requests.filter((x) => x !== r); c.families.push({ familyId: id('fam'), name: r.family, grownUps: r.grownUps, joinedAt: now() }); addLog(o, me(), `Let a family into ${c.name}`); } } return null; },
   decline: ({ requestId }) => { for (const o of db.orgs) for (const c of o.classes) c.requests = c.requests.filter((x) => x._id !== requestId); return null; },

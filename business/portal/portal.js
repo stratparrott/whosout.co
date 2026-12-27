@@ -159,8 +159,14 @@ function card() {
   const evList = live.slice(0, 30), evPages = Math.ceil(evList.length / 3);
   const evAt = Math.max(0, Math.min(S.evPage, evPages - 1)); S.evPage = evAt;
   const evShown = evList.slice(evAt * 3, evAt * 3 + 3);
-  $('vt').innerHTML = ['feed', 'details'].map((v) => `<button data-view="${v}" class="${S.view === v ? 'on' : ''}">${v === 'feed' ? 'Feed card' : 'Place details'}</button>`).join('');
-  if (S.view === 'feed') {
+  // A community group has no place, so all families see are its events.
+  const views = p.group ? ['events'] : ['feed', 'details', 'events'];
+  if (!views.includes(S.view)) S.view = views[0];
+  $('vt').innerHTML = views.map((v) => `<button data-view="${v}" class="${S.view === v ? 'on' : ''}">${{ feed: 'Feed card', details: 'Place details', events: 'Events tab' }[v]}</button>`).join('');
+  if (S.view === 'events') {
+    const soon = live.slice(0, 4);
+    $('card').innerHTML = `<h4>${ic('calendar', 26)}Events</h4>${soon.map((e) => `<div class="pc" style="margin-bottom:10px"><div class="pb" style="padding-top:12px"><div class="tr"><img src="${esc(logoSrc(p))}" alt="${esc(p.name)} logo" style="margin-top:0"><div><strong>${esc(e.title)}</strong><small>${esc(eventWhen(e.startsAt, e.endsAt))}</small><small>${esc(p.name)}${woEvent.line(e) ? ' · ' + woEvent.line(e) : ''}</small></div></div></div></div>`).join('') || '<p class="shr">Nothing coming up. Add an event and it shows here.</p>'}<p class="shr">Mixed in with other events nearby, soonest first.</p>`;
+  } else if (S.view === 'feed') {
     $('card').innerHTML = `<h4>${ic('campfire', 26)}Here now (1)</h4><div class="pc">${scene}<span class="rib">HERE NOW</span></div>
     <div class="pb"><div class="tr"><img src="${esc(logoSrc(p))}" alt="${esc(p.name)} logo"><div><span class="cl">${ic('check', 13)}CLAIMED PLACE</span><strong>${esc(p.name)}</strong><small>${until}</small></div></div>
     ${pillHtml}${live.length ? `<span class="cnt">${ic('calendar', 15)}${live.length} upcoming ${live.length === 1 ? 'event' : 'events'}</span>` : ''}
@@ -180,17 +186,24 @@ const ROLE = { owner: 'Owner', editor: 'Editor', admin: 'Whosout' };
 const isOwner = () => S.d && S.d.me.role !== 'editor';
 const pendingFor = (f) => S.d.pending.find((x) => x.field === f);
 
+/** Where an event is: its own place unless they say. Groups, and businesses with several places, should say. */
+const whereField = () => {
+  const names = [...new Set(S.d.places.map((x) => x.name))];
+  if (S.d.partner.group) return { label: 'Where it is', example: 'Shelter 3, Shelby Farms' };
+  return names.length > 1 ? { label: 'Which of your places', example: names[0], list: names } : { label: 'Where, if it’s not at your place (optional)', example: 'Overton Park Shell' };
+};
+
 const V = {
   listing() {
     const p = S.d.partner;
     const week = p.weekHours || DAYS.map(() => (p.hours ? { ...p.hours } : null));
-    return `<div class="panel"><h2>Listing</h2><p class="sub">These go live as soon as you save. Families see them on every Ping at your place. Logo, header image, colours and name are under Brand.</p>
-    ${S.d.places.length ? '' : '<div class="note">No places are linked to this listing yet, so it isn’t showing in the app. Whosout links them for you.</div>'}
-    <form id="fl"><label for="ad">Address</label><input id="ad" maxlength="80" value="${esc(p.address)}">
+    return `<div class="panel"><h2>Listing</h2><p class="sub">These go live as soon as you save. ${p.group ? 'Families near your city see your events in the app’s Events tab.' : 'Families see them on every Ping at your place.'} Logo, header image, colours and name are under Brand.</p>
+    ${S.d.places.length || p.group ? '' : '<div class="note">No places are linked to this listing yet, so it isn’t showing in the app. Whosout links them for you.</div>'}
+    <form id="fl">${p.group ? `<label for="gc">City</label><input id="gc" maxlength="60" required placeholder="Memphis, TN" value="${esc(p.city)}">` : ''}<label for="ad">${p.group ? 'Address (optional)' : 'Address'}</label><input id="ad" maxlength="80" value="${esc(p.address)}">
     <label for="tz">Time zone</label><select id="tz">${TZS.map(([z, n]) => `<option value="${z}" ${z === placeTz() ? 'selected' : ''}>${n}</option>`).join('')}</select>
     <p class="sub" style="margin:4px 0 0">Your hours and event times are in this time zone, wherever you edit them from.</p>
     <label>Tags (up to 3, shown as pills)</label><div class="row">${[0, 1, 2].map((i) => `<input id="tg${i}" maxlength="18" value="${esc(p.tags[i] || '')}" aria-label="Tag ${i + 1}">`).join('')}</div>
-    <label>Hours</label><div style="overflow-x:auto"><table class="hours"><tbody>${week.map((h, i) => `<tr><td style="width:3.5em"><b>${DAYS[i]}</b></td><td><input type="time" id="o${i}" value="${h ? h.open : '09:00'}" ${h ? '' : 'disabled'} aria-label="${DAYS[i]} open"></td><td><input type="time" id="x${i}" value="${h ? h.close : '17:00'}" ${h ? '' : 'disabled'} aria-label="${DAYS[i]} close"></td><td style="white-space:nowrap"><label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:700"><input type="checkbox" id="cl${i}" ${h ? '' : 'checked'}>Closed</label></td></tr>`).join('')}</tbody></table></div>
+    ${p.group ? '' : '<label>Hours</label>'}<div style="overflow-x:auto" class="${p.group ? 'hide' : ''}"><table class="hours"><tbody>${week.map((h, i) => `<tr><td style="width:3.5em"><b>${DAYS[i]}</b></td><td><input type="time" id="o${i}" value="${h ? h.open : '09:00'}" ${h ? '' : 'disabled'} aria-label="${DAYS[i]} open"></td><td><input type="time" id="x${i}" value="${h ? h.close : '17:00'}" ${h ? '' : 'disabled'} aria-label="${DAYS[i]} close"></td><td style="white-space:nowrap"><label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:700"><input type="checkbox" id="cl${i}" ${h ? '' : 'checked'}>Closed</label></td></tr>`).join('')}</tbody></table></div>
     <div class="acts"><button class="btn">Save listing</button></div></form></div>
     ${S.d.me.role === 'admin' ? `<div class="panel adm"><h3>Linked places</h3><p class="sub">Only Whosout sees these controls. Pings at linked places get the Claimed card.</p><div class="list">${S.d.places.length ? S.d.places.map((x) => `<div class="item"><div>${esc(x.name)} <small style="color:var(--soft)">${esc(x.area)}</small></div><button class="btn sm ghost" data-act="unlinkPlace" data-id="${x._id}">Unlink</button></div>`).join('') : '<p class="sub">None yet.</p>'}</div>
     <form id="fbp"><label>Add a place families can pick</label><p class="sub" style="margin:0 0 6px">Creates a public place named ${esc(S.d.partner.name)} that everyone finds in search, already linked here.</p><div class="row"><div>${catSelect('bpc')}</div><div><input id="bpa" maxlength="60" aria-label="City" value="${esc(cityOf(S.d.partner.address))}"></div><button class="btn ghost" style="flex:none">Add place</button></div></form>
@@ -225,10 +238,10 @@ const V = {
     const today = ymd(new Date());
     const ed = S.editEv && ev.find((e) => e._id === S.editEv); // the event being edited, if any
     const drafts = ev.filter((e) => !e.published).length;
-    return importPanel() + `<div class="panel"><h2>Events</h2><p class="sub">Published events go live right away. In the app, the feed card shows how many are coming up, and the place details list them.</p>
+    return importPanel() + `<div class="panel"><h2>Events</h2><p class="sub">Published events go live right away. Families nearby see them in the app’s Events tab, sorted by time. ${S.d.partner.group ? '' : 'They’re also on your place’s page. '}Parents can save one, or tell their circles they’re going. You see totals, never who.</p>
     ${drafts > 1 ? `<div class="acts" style="margin:0 0 10px"><button class="btn sm" data-act="pubDrafts">Publish all ${drafts} drafts</button></div>` : ''}
-    <div class="list">${ev.length ? ev.map((e) => `<div class="item"><div><b>${esc(e.title)}${e.published ? '<span class="tag g">Published</span>' : '<span class="tag">Draft</span>'}${ymd(new Date(e.startsAt)) === today ? '<span class="tag y">Today</span>' : ''}${e.imported ? `<span class="tag" title="${e.edited ? 'You edited it here, so daily checks leave it alone' : 'From your website. Daily checks keep it up to date'}">${e.edited ? 'Imported, edited' : 'Imported'}</span>` : ''}</b><small>${esc(dayLabel(e.startsAt))}, ${t12(hm(new Date(e.startsAt)))} to ${t12(hm(new Date(e.endsAt)))}${e.note ? ' · ' + esc(e.note) : ''}</small>${e.link ? `<small style="display:block;min-width:0"><a class="ell" href="${esc(e.link)}" target="_blank" rel="noopener noreferrer" title="${esc(e.link)}">${esc(e.link.replace(/^https:\/\//, ''))} ${OUT}</a></small>` : ''}</div><div class="acts" style="margin:0"><button class="btn sm ghost" data-act="editEvent" data-id="${e._id}">Edit</button><button class="btn sm ghost" data-act="togglePub" data-id="${e._id}" data-pub="${e.published ? 0 : 1}">${e.published ? 'Unpublish' : 'Publish'}</button><button class="btn sm ghost" data-act="delEvent" data-id="${e._id}">Delete</button></div></div>`).join('') : '<p class="sub">No upcoming events.</p>'}</div></div>
-    <div class="panel" id="evForm"><h3>${ed ? `Edit “${esc(ed.title)}”` : 'Add an event'}</h3><form id="fe"><label for="et">Title</label><input id="et" required maxlength="50" placeholder="Pajama movie morning" value="${esc(ed ? ed.title : '')}"><div class="row"><div><label for="ed">Date</label><input type="date" id="ed" value="${ed ? ymd(ed.startsAt) : today}" min="${ed && ymd(ed.startsAt) < today ? ymd(ed.startsAt) : today}" required></div><div><label for="es">Starts</label><input type="time" id="es" value="${ed ? hm(ed.startsAt) : '10:00'}" required></div><div><label for="ee">Ends</label><input type="time" id="ee" value="${ed ? hm(ed.endsAt) : '11:00'}" required></div></div><p class="sub" style="margin:4px 0 0">Times are ${esc(tzName())} time. Change it under Listing.</p><label for="en">One line for families (optional)</label><input id="en" maxlength="80" value="${esc(ed && ed.note ? ed.note : '')}"><label for="el">Link (optional)</label><input id="el" type="url" inputmode="url" maxlength="300" placeholder="https://yourplace.com/events/story-time" value="${esc(ed && ed.link ? ed.link : '')}"><p class="sub" style="margin:4px 0 0">Tickets, sign-up or details. In the app, the whole event card opens it.</p><div class="acts">${ed ? `<button class="btn">Save changes</button><button type="button" class="btn ghost" data-act="cancelEdit">Cancel</button>` : '<button class="btn" name="pub" value="1">Publish</button><button class="btn ghost" name="pub" value="0">Save as draft</button>'}</div>${ed && ed.published ? '<p class="sub" style="margin:6px 0 0">This event is published, so changes show in the app as soon as you save.</p>' : ''}</form></div>`;
+    <div class="list">${ev.length ? ev.map((e) => `<div class="item"><div><b>${esc(e.title)}${e.published ? '<span class="tag g">Published</span>' : '<span class="tag">Draft</span>'}${ymd(new Date(e.startsAt)) === today ? '<span class="tag y">Today</span>' : ''}${e.imported ? `<span class="tag" title="${e.edited ? 'You edited it here, so daily checks leave it alone' : 'From your website. Daily checks keep it up to date'}">${e.edited ? 'Imported, edited' : 'Imported'}</span>` : ''}</b><small>${esc(dayLabel(e.startsAt))}, ${t12(hm(new Date(e.startsAt)))} to ${t12(hm(new Date(e.endsAt)))}${woEvent.line(e) ? ' · ' + woEvent.line(e) : ''}${e.note ? ' · ' + esc(e.note) : ''}</small>${e.link ? `<small style="display:block;min-width:0"><a class="ell" href="${esc(e.link)}" target="_blank" rel="noopener noreferrer" title="${esc(e.link)}">${esc(e.link.replace(/^https:\/\//, ''))} ${OUT}</a></small>` : ''}</div><div class="acts" style="margin:0"><button class="btn sm ghost" data-act="editEvent" data-id="${e._id}">Edit</button><button class="btn sm ghost" data-act="togglePub" data-id="${e._id}" data-pub="${e.published ? 0 : 1}">${e.published ? 'Unpublish' : 'Publish'}</button><button class="btn sm ghost" data-act="delEvent" data-id="${e._id}">Delete</button></div></div>`).join('') : '<p class="sub">No upcoming events.</p>'}</div></div>
+    <div class="panel" id="evForm"><h3>${ed ? `Edit “${esc(ed.title)}”` : 'Add an event'}</h3><form id="fe"><label for="et">Title</label><input id="et" required maxlength="50" placeholder="Pajama movie morning" value="${esc(ed ? ed.title : '')}"><div class="row"><div><label for="ed">Date</label><input type="date" id="ed" value="${ed ? ymd(ed.startsAt) : today}" min="${ed && ymd(ed.startsAt) < today ? ymd(ed.startsAt) : today}" required></div><div><label for="es">Starts</label><input type="time" id="es" value="${ed ? hm(ed.startsAt) : '10:00'}" required></div><div><label for="ee">Ends</label><input type="time" id="ee" value="${ed ? hm(ed.endsAt) : '11:00'}" required></div></div><p class="sub" style="margin:4px 0 0">Times are ${esc(tzName())} time. Change it under Listing.</p><label for="en">One line for families (optional)</label><input id="en" maxlength="80" value="${esc(ed && ed.note ? ed.note : '')}">${woEvent.fields(ed, whereField())}<label for="el">Link (optional)</label><input id="el" type="url" inputmode="url" maxlength="300" placeholder="https://yourplace.com/events/story-time" value="${esc(ed && ed.link ? ed.link : '')}"><p class="sub" style="margin:4px 0 0">Tickets, sign-up or details. In the app it’s the Event page button.</p><div class="acts">${ed ? `<button class="btn">Save changes</button><button type="button" class="btn ghost" data-act="cancelEdit">Cancel</button>` : '<button class="btn" name="pub" value="1">Publish</button><button class="btn ghost" name="pub" value="0">Save as draft</button>'}</div>${ed && ed.published ? '<p class="sub" style="margin:6px 0 0">This event is published, so changes show in the app as soon as you save.</p>' : ''}</form></div>`;
   },
   team() {
     if (!isOwner()) return `<div class="panel"><h2>Team</h2><div class="note">Only owners can see and manage the team. You’re an editor, so you can change the listing, brand requests and events.</div></div>`;
@@ -597,7 +610,7 @@ function render() {
   if (S.pid) {
     const lst = S.d.partner.listing;
     $('aside').style.opacity = lst === 'paused' || lst === 'unpaid' ? 0.5 : 1;
-    $('asideNote').textContent = lst === 'paused' ? 'Paused by Whosout: Pings here show the normal card for now.' : lst === 'unpaid' ? 'How your card will look once a plan is active. Until then, Pings here show the standard card.' : 'How a family’s Ping at your place looks in the app. Brand changes show here once approved.';
+    $('asideNote').textContent = lst === 'paused' ? 'Paused by Whosout: Pings here show the normal card for now.' : lst === 'unpaid' ? 'How your card will look once a plan is active. Until then, Pings here show the standard card.' : S.d.partner.group ? 'How your events look in the app. Brand changes show here once approved.' : 'How a family’s Ping at your place looks in the app. Brand changes show here once approved.';
     card();
   }
 }
@@ -752,7 +765,7 @@ document.addEventListener('submit', async (e) => {
   }
   if (f.id === 'fl') {
     const weekHours = DAYS.map((_, i) => ($('cl' + i).checked ? null : { open: $('o' + i).value, close: $('x' + i).value }));
-    act(() => m('saveListing', { partnerId: S.pid, address: $('ad').value, tags: [0, 1, 2].map((i) => $('tg' + i).value), weekHours, timezone: $('tz').value }), 'Saved. It’s live on the card now.');
+    act(() => m('saveListing', { partnerId: S.pid, address: $('ad').value, tags: [0, 1, 2].map((i) => $('tg' + i).value), weekHours, timezone: $('tz').value, ...($('gc') ? { city: $('gc').value } : {}) }), 'Saved. It’s live on the card now.');
     return;
   }
   if (f.id === 'fc') {
@@ -768,14 +781,14 @@ document.addEventListener('submit', async (e) => {
     const startsAt = placeMs($('ed').value, $('es').value);
     let endsAt = placeMs($('ed').value, $('ee').value);
     if (endsAt <= startsAt && $('ee').value <= '06:00') endsAt = placeMs(nextDay($('ed').value), $('ee').value);
-    const fields = { title: $('et').value, note: $('en').value, link: $('el').value, startsAt, endsAt };
+    const fields = { title: $('et').value, note: $('en').value, link: $('el').value, startsAt, endsAt, details: woEvent.read() };
     const editing = S.d.events.find((x) => x._id === S.editEv);
     if (editing) {
       act(async () => { await m('updateEvent', { eventId: editing._id, ...fields }); S.editEv = null; }, editing.published ? 'Saved. It’s changed in the app now.' : 'Saved.');
       return;
     }
     const published = e.submitter?.value === '1';
-    act(() => m('addEvent', { partnerId: S.pid, title: $('et').value, note: $('en').value, link: $('el').value, startsAt, endsAt, published }), published ? 'Published. It’s in the app now.' : 'Saved as a draft.');
+    act(() => m('addEvent', { partnerId: S.pid, ...fields, published }), published ? 'Published. It’s in the app now.' : 'Saved as a draft.');
     return;
   }
   if (f.id === 'fimp') {
