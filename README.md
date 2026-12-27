@@ -52,7 +52,9 @@ Plain static files, no build step: edit the HTML and push to `main`.
 - `/schools/portal/` is Whosout for schools: PTO/PTA teams and school staff sign up, add class circles,
   invite room parents and print class flyers (QR via the vendored `schools/portal/qrcode.js`, MIT,
   qrcode-generator 1.4.4); the team only sees totals. Room parents sign in there to let families into
-  their class. Whosout admins verify or pause schools. It calls `mobile/convex/schools.ts` in whosout_app
+  their class. Whosout admins verify or pause schools, add one themselves and invite its owner, and set how long it's free.
+  `/schools/portal/?demo=1` is a sample of the same page with a pretend backend (`schools/portal/demo.js`): nothing is
+  sent or saved. Change it when the portal's answers change. It calls `mobile/convex/schools.ts` in whosout_app
   over Convex's HTTP API and shares the business portal's emailed-code sign-in. `/schools/terms/` is its
   terms; if you change them, bump `SCHOOL_TERMS_VERSION` in `mobile/convex/schools.ts`. The schools
   marketing page is `/pta/`.
