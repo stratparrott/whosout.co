@@ -30,7 +30,7 @@ const CKIND = { class: 'Class', grade: 'Grade', school: 'Whole school' };
 const ROLE = { owner: 'Owner', admin: 'Admin', whosout: 'Whosout' };
 
 // view: { t: 'org', id } | { t: 'host', id } | { t: 'admin' }
-const S = { token: store.getItem(KEY) || '', me: null, view: null, tab: null, d: null, bill: null, host: null, admin: null, invite: null, email: '', flash: '' };
+const S = { token: store.getItem(KEY) || '', me: null, view: null, tab: null, d: null, bill: null, host: null, admin: null, events: null, editEv: null, invite: null, email: '', flash: '' };
 
 // ---------- Convex HTTP API ----------
 async function call(kind, path, args) {
@@ -97,15 +97,20 @@ async function load() {
 
 async function refresh() {
   const v = S.view;
-  S.d = S.host = S.bill = null;
+  S.d = S.host = S.bill = S.events = null;
   if (v?.t === 'org') {
     // Only owners can see and pay the bill.
     const role = S.me.orgs.find((o) => o._id === v.id)?.role;
-    const [d, bill] = await Promise.all([q('dashboard', { orgId: v.id }), role === 'admin' ? null : q('schoolBilling:billing', { orgId: v.id })]);
+    const [d, bill, events] = await Promise.all([q('dashboard', { orgId: v.id }), role === 'admin' ? null : q('schoolBilling:billing', { orgId: v.id }), q('schoolEvents:list', { orgId: v.id })]);
     if (!same(v, S.view)) return; // switched schools meanwhile
-    Object.assign(S, { d, bill });
+    Object.assign(S, { d, bill, events });
   }
-  if (v?.t === 'host') S.host = await q('hostView', { circleId: v.id });
+  if (v?.t === 'host') {
+    const host = await q('hostView', { circleId: v.id });
+    const events = host.org ? await q('schoolEvents:list', { orgId: host.org._id, circleId: v.id }) : [];
+    if (!same(v, S.view)) return;
+    Object.assign(S, { host, events });
+  }
   if (v?.t === 'admin') S.admin = await q('adminOrgs');
   render();
 }
@@ -209,7 +214,7 @@ function freeValue(id) {
 
 // ---------- Views ----------
 const isOwner = () => S.d && S.d.me.role !== 'admin';
-const TABS_ORG = [['overview', 'Overview'], ['classes', 'Classes'], ['team', 'Team'], ['plan', 'Plan'], ['account', 'Account'], ['activity', 'Activity']];
+const TABS_ORG = [['overview', 'Overview'], ['classes', 'Classes'], ['events', 'Events'], ['team', 'Team'], ['plan', 'Plan'], ['account', 'Account'], ['activity', 'Activity']];
 
 const V = {
   overview() {
@@ -243,6 +248,7 @@ const V = {
       <div class="panel"><div class="row" style="align-items:center"><h3>${plural(d.classes.length, 'class', 'classes')}</h3>${d.classes.length ? '<button class="btn sm ghost" style="flex:none" data-act="flyerAll">Print all flyers</button>' : ''}</div>
       <div class="list" style="margin-top:12px">${list || '<p class="sub">No classes yet.</p>'}</div></div>${yearEnd(d)}`;
   },
+  events: () => eventsPanel(),
   team() {
     const d = S.d, own = isOwner();
     const rows = d.team.map((x) => `<tr><td>${esc(x.name || '')}<br><small style="color:var(--soft)">${esc(x.email)}</small></td><td>${own ? `<select data-act="role" data-id="${x._id}" aria-label="Role for ${esc(x.email)}"><option value="owner" ${x.role === 'owner' ? 'selected' : ''}>Owner</option><option value="admin" ${x.role === 'admin' ? 'selected' : ''}>Admin</option></select>` : ROLE[x.role]}</td><td>${own || x.email === d.me.email ? `<button class="btn sm ghost" data-act="rmMember" data-id="${x._id}" data-self="${x.email === d.me.email ? 1 : 0}">${x.email === d.me.email ? 'Leave' : 'Remove'}</button>` : ''}</td></tr>`).join('');
@@ -303,6 +309,32 @@ const V = {
 
 const nameForm = () => `<div class="panel"><form id="fy"><label for="yn">Your name, so your team knows who did what</label><div class="row"><input id="yn" maxlength="40" required placeholder="First and last name"><button class="btn" style="flex:none">Save</button></div></form></div>`;
 
+// ---------- Events (mobile/convex/schoolEvents.ts) ----------
+const localYmd = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const localHm = (ms) => { const d = new Date(ms); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+const evTime = (e) => `${new Date(e.startsAt).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} to ${new Date(e.endsAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
+/** The team sees and adds events for the whole school or any class; a room parent, for their class. */
+function eventsPanel() {
+  const host = S.view.t === 'host' ? S.host : null;
+  const school = host ? host.org.school : S.d.org.school;
+  const closed = host ? host.org.closed : S.d.org.paused || S.d.org.freeEnded || S.d.org.paidEnded;
+  const classes = host ? [] : S.d.classes.filter((c) => c.kind !== 'school');
+  const forWhom = (e) => (e.circleId ? (host ? host.circle.name : (S.d.classes.find((c) => c._id === e.circleId)?.name ?? 'One class')) : 'Whole school');
+  const ed = S.events.find((e) => e._id === S.editEv);
+  const H = host ? 'h3' : 'h2';
+  const rows = S.events.map((e) => `<div class="item"><div><b>${esc(e.title)}${host ? '' : ` <span class="tag">${esc(forWhom(e))}</span>`}</b><small>${evTime(e)}${woEvent.line(e) ? ' · ' + woEvent.line(e) : ''}${e.note ? ' · ' + esc(e.note) : ''}</small></div><div class="acts" style="margin:0"><button class="btn sm ghost" data-act="editEvent" data-id="${e._id}">Edit</button><button class="btn sm ghost" data-act="rmEvent" data-id="${e._id}">Delete</button></div></div>`).join('');
+  const form = closed && !ed ? '<p class="sub" style="margin-top:12px">You can’t add events while the account isn’t active.</p>'
+    : `<form id="fe" style="margin-top:14px"><h3>${ed ? `Edit “${esc(ed.title)}”` : 'Add an event'}</h3><label for="et">Title</label><input id="et" required maxlength="50" placeholder="${host ? 'After-school playground hour' : 'Spring book fair night'}" value="${esc(ed?.title)}">
+    ${host || ed ? '' : `<label for="ew">Who it’s for</label><select id="ew"><option value="">Every family at the school</option>${classes.map((c) => `<option value="${c._id}">${esc(c.name)}</option>`).join('')}</select>`}
+    <div class="row"><div><label for="ed">Date</label><input type="date" id="ed" required value="${localYmd(ed ? ed.startsAt : Date.now())}"></div><div><label for="es">Starts</label><input type="time" id="es" required value="${ed ? localHm(ed.startsAt) : '15:15'}"></div><div><label for="ee">Ends</label><input type="time" id="ee" required value="${ed ? localHm(ed.endsAt) : '16:15'}"></div></div>
+    <label for="en">One line for families (optional)</label><input id="en" maxlength="80" placeholder="Bring a snack. Brothers and sisters welcome." value="${esc(ed?.note)}">
+    ${woEvent.fields(ed, { label: 'Where (optional)', example: school })}
+    <label for="el">Link (optional)</label><input id="el" type="url" inputmode="url" maxlength="300" placeholder="Sign-ups or details" value="${esc(ed?.link)}">
+    <div class="acts"><button class="btn">${ed ? 'Save changes' : 'Add event'}</button>${ed ? '<button type="button" class="btn ghost" data-act="cancelEdit">Cancel</button>' : ''}</div><div id="feErr" role="alert"></div></form>`;
+  return `<div class="panel"><${H}>Events</${H}><p class="sub">${host ? `Only families in ${esc(host.circle.name)} see these, in the app’s Events tab.` : 'These show in the app’s Events tab, only to families in your class circles. Nobody outside the school sees them. Room parents can add events for their own class.'} Please don’t name any children.</p>
+    <div class="list" style="margin-top:10px">${rows || '<p class="sub">No upcoming events.</p>'}</div>${form}</div>`;
+}
+
 function hostPage() {
   const h = S.host;
   const reqs = h.requests.map((r) => `<div class="req"><div><b>${esc(r.family)}</b><small style="display:block">Asked by ${esc(r.askedBy)} · ${when(r.at)}${r.grownUps.length > 1 ? ` · Grown-ups: ${esc(r.grownUps.join(', '))}` : ''}${r.kids.length ? ` · Kids: ${esc(r.kids.join(', '))}` : ''}</small></div><div class="acts" style="margin:0"><button class="btn sm" data-act="approve" data-id="${r._id}">Let in</button><button class="btn sm ghost" data-act="decline" data-id="${r._id}">Decline</button></div></div>`).join('');
@@ -316,6 +348,7 @@ function hostPage() {
     <div class="panel"><h3>Waiting to join (${h.requests.length})</h3><div class="list" style="margin-top:10px">${reqs || '<p class="sub">Nobody waiting.</p>'}</div>
     <p class="sub" style="margin-top:10px">Not sure? Ask in the class group chat or at pickup before letting a family in. Declining doesn’t tell them who declined. You can do this in the Whosout app too: Circles tab, <b>I’m a room parent</b>. <a href="/guide/room-parents/" target="_blank" rel="noopener">See the walkthrough</a>.</p></div>
     <div class="panel"><h3>In the class (${h.families.length})</h3><div class="list" style="margin-top:10px">${fams || '<p class="sub">No families yet.</p>'}</div></div>
+    ${h.org ? eventsPanel() : ''}
     <div class="panel"><h3>Room parents</h3><p class="sub">${esc(h.hosts.map((x) => (x.name || x.email) + (x.isMe ? ' (you)' : '')).join(', '))}</p>${me ? `<button class="btn sm ghost" data-act="stepDown" data-id="${me._id}">Step down as room parent</button>` : ''}</div>
     ${!S.me.name ? nameForm() : ''}`;
 }
@@ -473,19 +506,22 @@ document.addEventListener('click', (e) => {
     verify: async () => { let free; try { free = freeValue(id); } catch (x) { flash(x.message); return; } if (await woConfirm({ title: `Verify ${b.dataset.name}?`, body: `Its class codes start working${free.none ? ', it can pay for its school year' : ', its families get Plus free'} and we email the owners.`, ok: 'Verify', cancel: 'Not yet', tone: 'primary' })) act(() => m('verifyOrg', { orgId: id, free }), 'Verified.'); },
     setFree: async () => { let free; try { free = freeValue(id); } catch (x) { flash(x.message); return; } if (await woConfirm({ title: `Change free time for ${b.dataset.name}?`, body: free.none ? 'Plus turns off for its families unless it has paid. Its class codes keep working.' : free.noEnd ? 'Its class codes work and its families have Plus, with no end date.' : 'It counts from today and replaces any free time they have. Its families have Plus until then. We email the owners the new date.', ok: 'Save', cancel: 'Not now', tone: 'primary' })) act(() => m('setFree', { orgId: id, free }), 'Saved.'); },
     removeOrg: async () => (await woConfirm({ title: `Delete ${b.dataset.name}?`, body: 'The account, its classes and its invites go away. This can’t be undone. Accounts with families in them can’t be deleted.', ok: 'Delete', cancel: 'Keep it' })) && act(async () => { await m('removeOrg', { orgId: id }); S.me = await q('me'); }, 'Deleted.'),
+    editEvent: () => { S.editEv = id; render(); $('fe').scrollIntoView({ block: 'start' }); $('et').focus(); },
+    cancelEdit: () => { S.editEv = null; render(); },
+    rmEvent: async () => (await woConfirm({ title: 'Delete this event?', body: 'Families won’t see it anymore.', ok: 'Delete', cancel: 'Keep it' })) && act(() => m('schoolEvents:remove', { eventId: id }), 'Deleted.'),
     stayOpen: () => act(() => m('closeClasses', { orgId: S.d.org._id, circleIds: [id], on: null }), 'It stays open.'),
     invoice: () => act(() => m('schoolBilling:requestInvoice', { orgId: S.d.org._id, size: $('p_size').value, startOn: $('p_start').value, note: $('p_note').value }), 'Asked. We’ll email you the invoice, usually within a day or two.'),
     markPaid: async () => { const cents = Math.round(Number($(`ma_${id}`).value) * 100); const startOn = $(`md_${id}`).value; const size = $(`ms_${id}`).value; if (await woConfirm({ title: `Mark ${b.dataset.name} paid?`, body: `${money(cents)} for 12 months. Its families get Plus from the start date, and we email the owners. If it’s already paid up, this adds the next year.`, ok: 'Mark paid', cancel: 'Not yet', tone: 'primary' })) act(() => m('schoolBilling:markPaid', { orgId: id, size, startOn, amountCents: cents }), 'Marked paid.'); },
     endPaid: async () => (await woConfirm({ title: `End the paid year for ${b.dataset.name}?`, body: 'Plus turns off for its families and class codes stop. This doesn’t refund anything: do that in Stripe.', ok: 'End it now', cancel: 'Keep it' })) && act(() => m('schoolBilling:endPaid', { orgId: id }), 'Ended.'),
     pause: () => act(() => m('setOrgPaused', { orgId: id, paused: b.dataset.paused === '1' })),
-    open: () => { S.view = { t: 'org', id }; S.tab = null; S.d = S.bill = null; render(); refresh().catch((x) => flash(x.message)); },
+    open: () => { S.view = { t: 'org', id }; S.tab = S.editEv = null; S.d = S.bill = null; render(); refresh().catch((x) => flash(x.message)); },
   };
   if (A[b.dataset.act]) A[b.dataset.act]();
 });
 
 document.addEventListener('change', (e) => {
   const t = e.target;
-  if (t.id === 'pick') { S.view = views()[Number(t.value)]; S.tab = null; S.d = S.host = S.bill = null; render(); refresh().catch((x) => flash(x.message)); return; }
+  if (t.id === 'pick') { S.view = views()[Number(t.value)]; S.tab = S.editEv = null; S.d = S.host = S.bill = null; render(); refresh().catch((x) => flash(x.message)); return; }
   if (t.dataset.size) { $(`ma_${t.dataset.size}`).value = t.value === 'large' ? 750 : 299; return; }
   if (t.dataset.free) { $(`fd_${t.dataset.free}`).classList.toggle('hide', t.value !== 'date'); return; }
   if (t.dataset.act === 'role') act(() => m('setRole', { memberId: t.dataset.id, role: t.value }));
@@ -550,6 +586,28 @@ document.addEventListener('submit', async (e) => {
       if (r.url) { location.href = r.url; return; } // the sample has no page to go to
       await afterStripe('done');
     } catch (x) { btn.disabled = false; flash(x.message); }
+    return;
+  }
+  if (f.id === 'fe') {
+    btn.disabled = true;
+    try {
+      const at = (time) => new Date(`${$('ed').value}T${time}`).getTime();
+      const startsAt = at($('es').value);
+      const fields = { title: $('et').value, note: $('en').value, link: $('el').value, startsAt, endsAt: at($('ee').value), details: woEvent.read() };
+      const editing = S.editEv;
+      if (editing) await m('schoolEvents:update', { eventId: editing, ...fields });
+      else {
+        const circleId = S.view.t === 'host' ? S.view.id : $('ew').value;
+        await m('schoolEvents:add', { orgId: S.view.t === 'host' ? S.host.org._id : S.d.org._id, ...(circleId ? { circleId } : {}), ...fields });
+      }
+      S.editEv = null;
+      await refresh();
+      flash(editing ? 'Saved. It’s changed in the app now.' : 'Added. Families see it in the app’s Events tab now.', true);
+    } catch (x) {
+      // Keep what was typed: say what's wrong under the form.
+      btn.disabled = false;
+      if ($('feErr')) $('feErr').innerHTML = `<div class="note err">${esc(x.message)}</div>`; else flash(x.message);
+    }
     return;
   }
   if (f.id === 'fc') {

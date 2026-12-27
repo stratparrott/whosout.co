@@ -100,7 +100,7 @@ $('fs').addEventListener('submit', async (e) => {
   e.preventDefault();
   const f = e.target, btn = f.querySelector('button');
   const v = (id) => $(id).value.trim();
-  const missing = ['sb', 'sa', ...($('snp').checked ? [] : ['sw']), 'sn', 'sr', 'se'].find((id) => !v(id));
+  const missing = ['sb', 'sa', ...(anyEmail() ? [] : ['sw']), 'sn', 'sr', 'se'].find((id) => !v(id));
   if (missing) { say('Please fill in every field marked *.'); $(missing).focus(); return; }
   if (!$('se').checkValidity()) { say('That email doesn’t look right.'); $('se').focus(); return; }
   // whosout.co/holiday: the offer's terms must be accepted at signup.
@@ -109,7 +109,7 @@ $('fs').addEventListener('submit', async (e) => {
   btn.disabled = true;
   try {
     email = v('se');
-    await call('mutation', 'signUp', { business: v('sb'), address: v('sa'), website: v('sw'), name: v('sn'), role: v('sr'), email, phone: v('sp'), nonprofit: $('snp').checked, company: $('sco').value, ...(offer ? { offer: offer.dataset.offer } : {}) });
+    await call('mutation', 'signUp', { business: v('sb'), ...(isGroup() ? { group: true, city: v('sa'), address: '' } : { address: v('sa') }), website: v('sw'), name: v('sn'), role: v('sr'), email, phone: v('sp'), nonprofit: $('snp').checked, company: $('sco').value, ...(offer ? { offer: offer.dataset.offer } : {}) });
     f.classList.add('hide'); $('fv').classList.remove('hide');
     $('sentTo').textContent = `We sent it to ${email}. It works for 15 minutes. Can’t find it? Check spam.`;
     say(''); $('sv').focus();
@@ -128,6 +128,18 @@ $('fv').addEventListener('submit', async (e) => {
     location.href = '/business/portal/';
   } catch (x) { say(x.message); } finally { btn.disabled = false; }
 });
-$('snp').addEventListener('change', () => { const np = $('snp').checked; $('swreq').textContent = np ? '(optional)' : '*'; $('domhint').classList.toggle('hide', np); });
+// A community group gives its city instead of an address (the box isn't on whosout.co/holiday).
+const isGroup = () => !!$('sgr')?.checked;
+const anyEmail = () => $('snp').checked || isGroup();
+const fit = () => {
+  $('swreq').textContent = anyEmail() ? '(optional)' : '*';
+  $('domhint').classList.toggle('hide', anyEmail());
+  if (!$('sgr')) return;
+  $('sbl').textContent = isGroup() ? 'Group name' : 'Business name';
+  $('sal').textContent = isGroup() ? 'City and state' : 'Address';
+  $('sa').placeholder = isGroup() ? 'Memphis, TN' : 'Street, city';
+};
+$('snp').addEventListener('change', fit);
+$('sgr')?.addEventListener('change', fit);
 $('sback').addEventListener('click', () => { $('fv').classList.add('hide'); $('fs').classList.remove('hide'); say(''); });
 })();

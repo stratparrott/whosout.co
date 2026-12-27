@@ -181,7 +181,7 @@ header.bar nav a{white-space:nowrap}
 <div class="gets">
 <div class="card"><h3><img class="ic" src="/assets/icons/tag.svg" alt="" width="34" height="34">Your brand on every Ping</h3><p>Your logo and a header photo of your place on every family’s Ping there, plus the Claimed place check.</p></div>
 <div class="card"><h3><img class="ic" src="/assets/icons/clock.svg" alt="" width="34" height="34">Hours that are always right</h3><p>Set hours for each day. Families see “Open till 6 PM” or “Closed today” right on the card, plus up to three tags like “Coffee bar”.</p></div>
-<div class="card"><h3><img class="ic" src="/assets/icons/calendar.svg" alt="" width="34" height="34">Events with links</h3><p>Story time, open play, holiday camps. Add them in a minute, with a link to tickets or sign-ups.</p></div>
+<div class="card"><h3><img class="ic" src="/assets/icons/calendar.svg" alt="" width="34" height="34">Your events, where families look</h3><p>Story time, open play, holiday camps. They show in the app’s Events tab for families nearby, always in time order, with a link to tickets or sign-ups.</p></div>
 <div class="card"><h3><img class="ic" src="/assets/icons/people.svg" alt="" width="34" height="34">Your whole team</h3><p>Invite managers and staff by email. Owners decide who can edit, and every change is logged.</p></div>
 <div class="card"><h3><img class="ic" src="/assets/icons/chart.svg" alt="" width="34" height="34">See what it does</h3><p>Analytics show how many Pings, joins and shares happened at your place, and taps on your event links. Totals only, never which families.</p></div>
 <div class="card"><h3><img class="ic" src="/assets/icons/bolt.svg" alt="" width="34" height="34">Changes go live instantly</h3><p>Hours, events and tags update right away. Logo and photo changes are checked by us, usually within a day.</p></div>
@@ -214,8 +214,9 @@ header.bar nav a{white-space:nowrap}
 <p class="lede">Takes about two minutes. Set up your listing right after, and pay only once we’ve verified you.</p></div>
 <div class="signupbox">
 <form id="fs" novalidate>
-<label for="sb">Business name *</label><input id="sb" required maxlength="40" autocomplete="organization">
-<label for="sa">Address *</label><input id="sa" required maxlength="120" placeholder="Street, city" autocomplete="street-address">
+<label style="display:flex;gap:10px;align-items:flex-start;font-weight:700;margin-bottom:12px"><input type="checkbox" id="sgr" style="width:22px;min-height:22px;margin-top:2px;accent-color:#2F6E55">We’re a community group with no place of our own (like a scout pack, a youth league or a neighborhood group).</label>
+<label for="sb"><span id="sbl">Business name</span> *</label><input id="sb" required maxlength="40" autocomplete="organization">
+<label for="sa"><span id="sal">Address</span> *</label><input id="sa" required maxlength="120" placeholder="Street, city" autocomplete="street-address">
 <label for="sw">Your website <span id="swreq">*</span></label><input id="sw" required maxlength="120" autocomplete="url" placeholder="yourplace.com">
 <div class="two"><div><label for="sn">Your name *</label><input id="sn" required maxlength="60" autocomplete="name"></div><div><label for="sr">Your role *</label><input id="sr" required maxlength="60" placeholder="Owner, manager…"></div></div>
 <div class="two"><div><label for="se">Work email *</label><input id="se" type="email" required maxlength="200" autocomplete="email" placeholder="you@yourplace.com"></div><div><label for="sp">Phone</label><input id="sp" type="tel" maxlength="30" autocomplete="tel" placeholder="For the quick check-in call"></div></div>
@@ -239,12 +240,13 @@ header.bar nav a{white-space:nowrap}
 <div class="center"><h2>Questions</h2></div>
 <div class="faq">
 <details><summary>Do I get information about the families?</summary><p>No. Whosout is built on families’ privacy. You never see who shared a Ping at your place, and you can’t contact families through Whosout.</p></details>
-<details><summary>Is this advertising?</summary><p>No. Whosout doesn’t sell ad space or placement. Every place families can pick shows up on their Pings whether it pays or not, and a Ping is always a family’s own post to their own circles. A plan adds your branding, hours, events and analytics to Pings at your place. It doesn’t put you on more Pings or in front of more families.</p></details>
+<details><summary>Is this advertising?</summary><p>No. Whosout doesn’t sell ad space or placement. Every place families can pick shows up on their Pings whether it pays or not, and a Ping is always a family’s own post to their own circles. A plan adds your branding, hours, events and analytics to Pings at your place. Events are listed by time, never by who pays more. A plan doesn’t put you on more Pings.</p></details>
 <details><summary>What can I put in my header photo?</summary><p>Your own photo or artwork of your place. No text, prices, offers, QR codes, other logos, or recognisable children’s faces. We check every logo and photo before it goes live.</p></details>
 <details><summary>Who’s behind Whosout?</summary><p>A parent, not a big tech company. Whosout is small and independent, and your plan helps keep it that way while it supports a family like&nbsp;yours.</p></details>
 <details><summary>When do I pay?</summary><p>Only after we’ve verified your business. You can sign up and set up your listing for free while we check, and we’ll email you when you’re verified so you can pick your plan.</p></details>
 <details><summary>Why does my email have to match my website?</summary><p>It’s how we know you really run the place. We send your sign-in code to an address at your own domain, so nobody can claim a place that isn’t theirs. Nonprofits and friends groups can use any email and we’ll verify them by hand. Anyone else without email at their own domain can email support@whosout.co.</p></details>
 <details><summary>We’re a library or park run by a friends group. Who signs up?</summary><p>Whoever will manage the listing. Tick the nonprofit box and you can use any email, even if your group doesn’t have one at the park’s or library’s domain. We’ll verify you by hand, usually with a quick call, before you pay.</p></details>
+<details><summary>We’re a group without a building. Can we list events?</summary><p>Yes. Tick the community group box when you sign up and tell us your city. Each event says where it is, and families near your city see it in the Events tab. Any email works: we’ll verify you by hand. Nonprofit groups pay half price.</p></details>
 <details><summary>Can I cancel?</summary><p>Yes, any time online from the Billing tab, or by emailing <a href="mailto:support@whosout.co">support@whosout.co</a>. We’ll confirm by email. Your plan won’t renew, and your listing stays on until the end of the period you’ve paid for.</p></details>
 </div>
 </section>
@@ -253,5 +255,5 @@ header.bar nav a{white-space:nowrap}
 <footer><a href="/">Whosout for families</a><a href="terms/">Listing terms</a><a href="/privacy/">Privacy Policy</a><a href="mailto:support@whosout.co">support@whosout.co</a><br>
 © 2026 Whosout LLC, a Tennessee limited liability company</footer>
 
-<script src="business.js?v=7"></script>
+<script src="business.js?v=8"></script>
 </body></html>
