@@ -373,7 +373,7 @@ function bars(daily, metric) {
   <text x="0" y="12" font-size="12" fill="var(--soft)">${max} max</text></svg>`;
 }
 // ---------- Whole app (Whosout admins only; the server refuses everyone else) ----------
-const APP_METRICS = [['visits', 'Site visits', 'Visits to whosout.co, once per browser tab however many pages it opens'], ['taps', 'App Store taps', 'Taps on Download on the App Store buttons and whosout.co/get links'], ['users', 'Accounts', 'Grown-up accounts'], ['families', 'Families', 'Families set up in the app'], ['circles', 'Circles created', 'Circles families made'], ['circleJoins', 'Circle joins', 'Families joining a circle (including their own)'], ['pings', 'Pings', 'Pings families posted'], ['grownUps', 'Grown-ups only Pings', 'Pings posted as grown-ups only (no kids)'], ['joins', 'Joins', '“On our way” or “Might come” on a Ping'], ['places', 'Places added', 'Places saved to Whosout'], ['signups', 'Waitlist signups', 'Beta and launch-news signups on whosout.co']];
+const APP_METRICS = [['visits', 'Site visits', 'Visits to whosout.co, once per browser tab however many pages it opens'], ['taps', 'App Store taps', 'Taps on Download on the App Store buttons and whosout.co/get links'], ['users', 'Accounts', 'Grown-up accounts'], ['families', 'Families', 'Families set up in the app'], ['circles', 'Circles created', 'Circles families made'], ['circleJoins', 'Circle joins', 'Families joining a circle (including their own)'], ['pings', 'Pings', 'Pings families posted'], ['grownUps', 'Grown-ups only Pings', 'Pings posted as grown-ups only (no kids)'], ['joins', 'Joins', '“On our way” or “Might come” on a Ping'], ['places', 'Places added', 'Places saved to Whosout'], ['signups', 'Waitlist signups', 'Beta and launch-news signups on whosout.co'], ['inviteShares', 'Invites shared', 'Times someone shared their Invite 10 code from the app'], ['inviteJoins', 'Friends joined by invite', 'New families that set up with an Invite 10 code']];
 async function fetchApp() {
   const st = S.app, key = `app:${st.days}`;
   if (st.key === key) return;
@@ -399,7 +399,7 @@ function appView() {
   const x = d.extra;
   const facts = [['Families active today', x.activeFamilies1], ['Families active in 7 days', x.activeFamilies7], ['Pings a day', x.pingsPerDay], ['Pings that were grown-ups only', `${x.grownUpsShare ?? 0}%`], ['Circles per family', x.circlesPerFamily], ['Families per circle', x.familiesPerCircle], ['App Store taps', x.appStoreTaps], ['Beta signups', x.betaSignups], ['Launch-news signups', x.launchSignups], ['Businesses verified', x.businesses], ['Businesses waiting', x.businessesWaiting]];
   const more = `<div class="panel"><h3>At a glance</h3><table><tbody>${facts.map(([l, v]) => `<tr><td>${esc(l)}</td><td style="text-align:right"><b>${typeof v === 'string' ? esc(v) : Number(v).toLocaleString()}</b></td></tr>`).join('')}</tbody></table><p class="sub" style="margin:8px 0 0">“Active” means the family posted a Ping that started in that time.</p></div>`;
-  return head + tiles + tilesNote + chart + funnelView(d.funnel, d.days, st.days) + citiesView(d.cities, d.days, st.days) + topPlacesView(d.topPlaces) + ballDropView(d.ballDrop) + more + onboardingView(d.onboarding);
+  return head + tiles + tilesNote + chart + funnelView(d.funnel, d.days, st.days) + citiesView(d.cities, d.days, st.days) + topPlacesView(d.topPlaces) + inviteGameView(d.inviteGame, d.days, st.days) + ballDropView(d.ballDrop) + more + onboardingView(d.onboarding);
 }
 /** From a visit to whosout.co to a family's first Ping, for the date range above. */
 function funnelView(f, days, picked) {
@@ -439,6 +439,36 @@ function topPlacesView(t) {
   const hidden = [t.hidden.typed && n(t.hidden.typed, 'place', 'places') + ' typed in by only one or two families, or that sound like a home', t.hidden.addresses && n(t.hidden.addresses, 'street address', 'street addresses')].filter(Boolean).join(', and ');
   const notes = [t.more && `${n(t.more, 'more place', 'more places')} below these.`, hidden && `Not named, to keep homes private: ${hidden}.`].filter(Boolean).join(' ');
   return `<div class="panel"><h3>Most-entered places</h3><p class="sub" style="margin:0 0 8px">Across all families, whatever dates are picked above. Pings are deleted a week after they end, so totals start from the week before December 29, 2026. Families are those with a Ping there in the last week, plus any that typed the place in themselves.</p>${body ? `<div style="max-height:560px;overflow:auto"><table><thead><tr><th>Place</th><th></th><th style="text-align:right">Pings</th><th style="text-align:right">Families</th></tr></thead><tbody>${body}</tbody></table></div>` : '<p class="sub" style="margin:0">No places to name yet.</p>'}${notes ? `<p class="sub" style="margin:8px 0 0">${notes}</p>` : ''}</div>`;
+}
+/** "Invite 10": how much people share, what comes of it, and who gets to 10 (convex/inviteGame.ts). */
+function inviteGameView(g, days, picked) {
+  if (!g) return ''; // missing until the app's backend sends it
+  const pct = (n, of) => (of ? Math.min(100, Math.round((n / of) * 100)) : 0);
+  const num = (n) => Number(n).toLocaleString();
+  const key = picked ? 'range' : 'all';
+  const bar = (n, top) => `<td style="width:30%"><div style="background:var(--line);border-radius:99px;height:10px"><div style="width:${pct(n, top)}%;background:#2F6E55;border-radius:99px;height:10px"></div></div></td>`;
+  const row = (label, help, n, top, extra) => `<tr><td>${esc(label)}${help ? `<br><small style="color:var(--soft);font-weight:700">${esc(help)}</small>` : ''}</td>${bar(n, top)}<td style="text-align:right;white-space:nowrap"><b>${num(n)}</b>${extra ? ` <small style="color:var(--soft)">${esc(extra)}</small>` : ''}</td></tr>`;
+  const top = Math.max(1, g.shares[key], g.opens[key], g.taps[key], g.joins[key]);
+  const flow = [
+    row('Invites shared', 'Times someone sent or copied their invite from the app', g.shares[key], top),
+    row('Invite page opened', 'Visits to whosout.co/invite. One text to a group can be opened many times', g.opens[key], top),
+    row('Tapped Download on the App Store', 'From the invite page', g.taps[key], top),
+    row('Friends joined', 'New families set up with a friend’s code', g.joins[key], top, g.shares[key] ? `${(g.joins[key] / g.shares[key]).toFixed(1)} per share` : ''),
+    row('Finished: got to 10', 'Won a year of Plus and the Hoo Crew', g.winners[key], top),
+  ];
+  const p = g.progress, most = Math.max(1, g.players);
+  const people = [
+    row('Shown the game', '', g.offered, Math.max(1, g.offered)),
+    row('Playing, or shared or won', '', g.players, Math.max(1, g.offered), `${pct(g.players, g.offered)}%`),
+    row('Shared at least once', '', g.sharers, Math.max(1, g.offered), g.sharers ? `${(g.shares.all / g.sharers).toFixed(1)} shares each` : ''),
+    row('Said not for me, or stopped', '', g.notPlaying, Math.max(1, g.offered), `${pct(g.notPlaying, g.offered)}%`),
+    row('Hid it from Today', '', g.hidden, Math.max(1, g.offered)),
+  ];
+  const how = [['none', 'No friends yet'], ['few', '1 to 3 friends'], ['half', '4 to 6 friends'], ['close', '7 to 9 friends'], ['won', 'Got to 10']].map(([k, l]) => row(l, '', p[k], most, `${pct(p[k], most)}%`));
+  const via = [['text', 'Messages'], ['mail', 'Mail'], ['copy', 'copied'], ['other', 'other apps']].filter(([k]) => g.via[k]).map(([k, l]) => `${num(g.via[k])} ${l}`).join(', ');
+  return `<div class="panel"><h3>Invite 10</h3><p class="sub" style="margin:0 0 8px">Get 10 new people onto Whosout, win Plus and the Hoo Crew for a year. ${picked ? `The last ${days} days` : 'Since launch'}.</p><table><tbody>${flow.join('')}</tbody></table>
+  <h3 style="margin:18px 0 6px">Who’s playing</h3><p class="sub" style="margin:0 0 8px">People, since launch.${via ? ` How they shared: ${esc(via)}.` : ''}</p><table><tbody>${people.join('')}</tbody></table>
+  <h3 style="margin:18px 0 6px">How far they’ve got</h3><p class="sub" style="margin:0 0 8px">Everyone playing, since launch. Winners show in the Families tab with the day their year ends.</p><table><tbody>${how.join('')}</tbody></table></div>`;
 }
 /** Who watched the New Year's ball drop in the app (convex/ballDrop.ts). */
 function ballDropView(b) {
@@ -525,7 +555,7 @@ const famFace = (f) => {
 };
 function famRow(f) {
   const who = f.people.map((p) => esc(p.name) + (p.email ? ` <small style="color:var(--soft)">${esc(p.email)}${p.emailConfirmed === undefined ? '' : p.emailConfirmed ? ' (confirmed)' : ' (not confirmed)'}</small>` : '')).join(', ');
-  const tags = (f.advocate ? `<span class="tag y"><img src="/assets/hoo-head.svg" alt="" width="20" height="20" style="vertical-align:-5px;margin:-4px 2px -4px -2px"> Hoo Crew since ${day(f.advocateSince)}</span>` : '') + (f.plusSince ? `<span class="tag y">Plus free since ${day(f.plusSince)}</span>` : '') + (f.plusFrom ? `<span class="tag g">Plus through ${esc(f.plusFrom)}</span>` : '');
+  const tags = (f.advocate ? `<span class="tag y"><img src="/assets/hoo-head.svg" alt="" width="20" height="20" style="vertical-align:-5px;margin:-4px 2px -4px -2px"> Hoo Crew since ${day(f.advocateSince)}${f.advocateUntil ? `, through ${day(f.advocateUntil)}` : ''}</span>` : '') + (f.plusSince ? `<span class="tag y">Plus free since ${day(f.plusSince)}</span>` : '') + (f.plusFrom ? `<span class="tag g">Plus through ${esc(f.plusFrom)}</span>` : '');
   const note = f.advocateNote || f.plusNote;
   const r = f.reach;
   const reach = r ? `<small>${r.openedAt ? `Opened the welcome email’s link ${day(r.openedAt)}` : 'Hasn’t opened the welcome email’s link yet'} · from their links: <b>${r.visits}</b> ${r.visits === 1 ? 'visit' : 'visits'}, <b>${r.taps}</b> App Store ${r.taps === 1 ? 'tap' : 'taps'} <span style="color:var(--soft)">(tag ${esc(r.ref)})</span></small>` : '';
