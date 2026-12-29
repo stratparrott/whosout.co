@@ -103,8 +103,9 @@ $('fs').addEventListener('submit', async (e) => {
   const missing = ['sb', 'sa', ...(anyEmail() ? [] : ['sw']), 'sn', 'sr', 'se'].find((id) => !v(id));
   if (missing) { say('Please fill in every field marked *.'); $(missing).focus(); return; }
   if (!$('se').checkValidity()) { say('That email doesn’t look right.'); $('se').focus(); return; }
-  // whosout.co/holiday: the offer's terms must be accepted at signup.
-  const offer = $('soffer');
+  // The holiday offer (/holiday, and here until it ends): its terms must be accepted at signup.
+  // It's for places, so a community group signs up without it.
+  const offer = isGroup() ? null : $('soffer');
   if (offer && !offer.checked) { say('Please tick the box to accept the holiday offer terms.'); offer.focus(); return; }
   btn.disabled = true;
   try {
@@ -129,6 +130,8 @@ $('fv').addEventListener('submit', async (e) => {
   } catch (x) { say(x.message); } finally { btn.disabled = false; }
 });
 // A community group gives its city instead of an address (the box isn't on whosout.co/holiday).
+// While the holiday offer is on, /business shows it (assets/business-offer.js); after that its box is gone.
+if (!document.documentElement.classList.contains('biz-offer')) $('soffer')?.closest('label').remove();
 const isGroup = () => !!$('sgr')?.checked;
 const anyEmail = () => $('snp').checked || isGroup();
 const fit = () => {
@@ -137,6 +140,7 @@ const fit = () => {
   if (!$('sgr')) return;
   $('sbl').textContent = isGroup() ? 'Group name' : 'Business name';
   $('sal').textContent = isGroup() ? 'City and state' : 'Address';
+  $('soffer')?.closest('label').classList.toggle('hide', isGroup());
   $('sa').placeholder = isGroup() ? 'Memphis, TN' : 'Street, city';
 };
 $('snp').addEventListener('change', fit);
