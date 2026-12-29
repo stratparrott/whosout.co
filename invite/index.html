@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A friend invited you to Whosout</title>
+<meta name="description" content="Whosout lets parents tell their circle where they're taking the kids, so friends can come along. No obligation, ever.">
+<meta property="og:title" content="A friend invited you to Whosout"><meta property="og:description" content="Whosout lets parents tell their circle where they're taking the kids, so friends can come along. No obligation, ever.">
+<meta property="og:image" content="https://whosout.co/assets/og.png?v=2"><meta name="theme-color" content="#2F6E55">
+<link rel="icon" href="/assets/favicon.png?v=2"><link rel="apple-touch-icon" href="/assets/icon.png?v=2">
+<link rel="preload" href="/assets/fonts/winky-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/onest-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=11">
+<link rel="stylesheet" href="/assets/winter.css?v=2"><link rel="stylesheet" href="/assets/new-year.css?v=1"><script src="/assets/season.js?v=1"></script><meta name="robots" content="noindex">
+<meta name="apple-itunes-app" content="app-id=6840172191">
+<script>
+// Friend codes (whosout_app convex/inviteGame.ts): ?c=HOOK7M2. Keep a good one, drop anything else, and tag the
+// visit "game" so invites are counted together. The code itself is never sent anywhere from this page.
+var friendCode=(new URLSearchParams(location.search).get('c')||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+if(!/^HOO[A-Z0-9]{4}$/.test(friendCode))friendCode='';
+history.replaceState(null,'','/invite/?ref=game'+(friendCode?'&c='+friendCode:'')+location.hash);
+</script>
+<script src="/assets/track.js?v=2" defer></script>
+<style>
+.codebox{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 16px;margin:18px auto;padding:14px 18px;border:2px dashed currentColor;border-radius:16px;max-width:420px}
+.codebox[hidden]{display:none}.codebox b{font:800 30px/1 'Winky Sans',sans-serif;letter-spacing:2px}
+#copy{border:0;cursor:pointer}.invite ul{text-align:left}
+</style>
+</head><body>
+<header class="bar"><a class="brand" href="/"><picture><source srcset="/assets/brand/wordmark-on-dark.svg" media="(prefers-color-scheme:dark)"><img src="/assets/brand/wordmark.svg" alt="Whosout" width="150" height="30"></picture></a>
+<nav><a href="/support/">Support</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></nav></header>
+<main>
+<!-- "Invite 10" texts link here with a friend's code. It only counts the invite: it opens no circle or family. -->
+<section id="invite" class="invite">
+<img class="invite-hoo" src="/assets/hoo-wave.svg" alt="" width="104">
+<h1>A friend invited you to Whosout</h1>
+<p class="lede">Whosout lets parents tell their circle where they're taking the kids, so friends can come along. No obligation, ever.</p>
+<div id="codebox" class="codebox" hidden><span>Your friend's code</span><b id="code"></b><button type="button" id="copy" class="btn">Copy code</button></div>
+<div class="invite-steps">
+<div class="step">
+<h2>1. Get the free app</h2>
+<p>Then come back to this page, or remember the code.</p>
+<a class="appstore" data-spot="invite" href="https://apps.apple.com/us/app/whosout-co/id6840172191" rel="noopener"><img src="/assets/app-store-badge.svg" alt="Download on the App Store" width="162" height="54"></a>
+<p id="android" class="fine" hidden>On Android? We're building it now. <a href="/#notify">Get notified when it's ready</a>, and keep the code for later.</p>
+<p id="desktop" class="fine" hidden>Whosout is an iPhone app. Open this link on your iPhone, or search the App Store for Whosout.</p>
+</div>
+<div class="step">
+<h2>2. Set up your family</h2>
+<p>Tap <b>Open Whosout</b> and the code is filled in for you, or type it under <b>Got an invite code?</b></p>
+<p><a id="open" class="btn" href="parallel://">Open Whosout</a></p>
+<p id="noapp" class="fine" hidden>Didn't open? Whosout may not be on this phone yet. Get it from the App Store.</p>
+</div>
+</div>
+<h2 id="rules">How Invite 10 works</h2>
+<p>Your friend is playing Invite 10. When 10 new people join with their code, their family gets Whosout Plus and the Hoo Crew badge free for a year. Once you're in, you can play too.</p>
+<ul>
+<li>A friend counts when they're new to Whosout, download the app, and set up their own family with the code (or add it within 7 days). Each new family and each phone counts once.</li>
+<li>Someone joining your own family, like a partner, grandparent or sitter, doesn't count. Neither do extra accounts you make yourself.</li>
+<li>If a friend deletes their account before you reach 10, they stop counting.</li>
+<li>The year starts the day your 10th friend joins, once per person. It ends by itself and nothing is ever charged. It has no cash value.</li>
+<li>Only invite people you know. We tell you when a friend joins, but not who.</li>
+<li>We can take back a prize won with fake accounts or spam, and we may change or end the game. If we end it, families who already won keep their year.</li>
+</ul>
+</section>
+<script>
+(function(){
+  var ua = navigator.userAgent, $ = function(id){ return document.getElementById(id); };
+  var iphone = /iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  if (/Android/i.test(ua)) $('android').hidden = false; else if (!iphone) $('desktop').hidden = false;
+  if (friendCode) {
+    var pretty = friendCode.slice(0, 3) + '-' + friendCode.slice(3);
+    $('code').textContent = pretty; $('codebox').hidden = false;
+    $('open').href = 'parallel://invite/' + friendCode;
+    $('copy').addEventListener('click', function(){
+      if (!navigator.clipboard) return;
+      navigator.clipboard.writeText(pretty).then(function(){ $('copy').textContent = 'Copied'; }, function(){});
+    });
+  }
+  $('open').addEventListener('click', function(e){
+    e.preventDefault();
+    var left = false, gone = function(){ if (document.hidden) left = true; };
+    document.addEventListener('visibilitychange', gone);
+    location.href = $('open').href;
+    setTimeout(function(){ document.removeEventListener('visibilitychange', gone); if (!left && !document.hidden) $('noapp').hidden = false; }, 2000);
+  });
+})();
+</script>
+</main>
+<footer><a href="/share/">Share Whosout</a><a href="/support/">Support</a><a href="/privacy/">Privacy Policy</a><a href="/terms/">Terms of Use</a><span class="social"><a href="https://www.instagram.com/whosout.co/" rel="me noopener" target="_blank"><svg width="17" height="17" style="width:17px;height:17px;vertical-align:-3px;margin-right:6px" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>Instagram</a><a href="https://www.reddit.com/user/whosout/" rel="me noopener" target="_blank"><svg width="17" height="17" style="width:17px;height:17px;vertical-align:-3px;margin-right:6px" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><ellipse cx="12" cy="14.5" rx="8" ry="5.5"/><circle cx="18.5" cy="9.5" r="1.6"/><circle cx="5.5" cy="9.5" r="1.6"/><path d="M12 9l1.2-5 4 1"/><circle cx="18" cy="5" r="1.2"/><circle cx="9" cy="14" r=".6" fill="currentColor"/><circle cx="15" cy="14" r=".6" fill="currentColor"/><path d="M9.5 17c1.5 1 3.5 1 5 0"/></svg>Reddit</a></span><br>
+© 2026 Whosout LLC, a Tennessee limited liability company · <a href="mailto:support@whosout.co">support@whosout.co</a></footer>
+</body></html>
