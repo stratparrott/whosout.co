@@ -399,7 +399,7 @@ function appView() {
   const x = d.extra;
   const facts = [['Families active today', x.activeFamilies1], ['Families active in 7 days', x.activeFamilies7], ['Pings a day', x.pingsPerDay], ['Pings that were grown-ups only', `${x.grownUpsShare ?? 0}%`], ['Circles per family', x.circlesPerFamily], ['Families per circle', x.familiesPerCircle], ['App Store taps', x.appStoreTaps], ['Beta signups', x.betaSignups], ['Launch-news signups', x.launchSignups], ['Businesses verified', x.businesses], ['Businesses waiting', x.businessesWaiting]];
   const more = `<div class="panel"><h3>At a glance</h3><table><tbody>${facts.map(([l, v]) => `<tr><td>${esc(l)}</td><td style="text-align:right"><b>${typeof v === 'string' ? esc(v) : Number(v).toLocaleString()}</b></td></tr>`).join('')}</tbody></table><p class="sub" style="margin:8px 0 0">“Active” means the family posted a Ping that started in that time.</p></div>`;
-  return head + tiles + tilesNote + chart + funnelView(d.funnel, d.days, st.days) + citiesView(d.cities, d.days, st.days) + ballDropView(d.ballDrop) + more + onboardingView(d.onboarding);
+  return head + tiles + tilesNote + chart + funnelView(d.funnel, d.days, st.days) + citiesView(d.cities, d.days, st.days) + topPlacesView(d.topPlaces) + ballDropView(d.ballDrop) + more + onboardingView(d.onboarding);
 }
 /** From a visit to whosout.co to a family's first Ping, for the date range above. */
 function funnelView(f, days, picked) {
@@ -429,6 +429,16 @@ function citiesView(c, days, picked) {
   const body = rows.map((s) => `<tr><td><b>${esc(s.name || 'No state typed')}</b></td><td style="width:26%"><div style="background:var(--line);border-radius:99px;height:10px"><div style="width:${Math.round((s[key] / top) * 100)}%;background:#2F6E55;border-radius:99px;height:10px"></div></div></td>${nums(s, 'b')}</tr>`
     + s.cities.map((x) => `<tr><td style="padding-left:24px">${esc(x.city)}</td><td></td>${nums(x, 'span')}</tr>`).join('')).join('');
   return `<div class="panel"><h3>Where families join from</h3><p class="sub" style="margin:0 0 8px">Families by the home city they typed. It’s optional, and never comes from a phone’s location. If a family changes its city, it moves here too.</p>${rows.length ? `<div style="max-height:560px;overflow:auto"><table><thead><tr><th>State and city</th><th></th>${picked ? `<th style="text-align:right">Joined in ${days} days</th>` : ''}<th style="text-align:right">All families</th></tr></thead><tbody>${body}</tbody></table></div>` : '<p class="sub" style="margin:0">No families yet.</p>'}</div>`;
+}
+/** The places families enter most (convex/lib/topPlaces.ts). Homes and street addresses arrive only as counts. */
+function topPlacesView(t) {
+  if (!t) return ''; // missing until the app's backend sends it
+  const n = (x, one, many) => `${x.toLocaleString()} ${x === 1 ? one : many}`;
+  const top = Math.max(1, ...t.places.map((p) => Math.max(p.pings, p.families)));
+  const body = t.places.map((p) => `<tr><td><b>${esc(p.name)}</b>${p.area ? `<br><span class="sub">${esc(p.area)}</span>` : ''}</td><td style="width:22%"><div style="background:var(--line);border-radius:99px;height:10px"><div style="width:${Math.round((Math.max(p.pings, p.families) / top) * 100)}%;background:#2F6E55;border-radius:99px;height:10px"></div></div></td><td style="text-align:right"><b>${p.pings.toLocaleString()}</b></td><td style="text-align:right">${p.families.toLocaleString()}</td></tr>`).join('');
+  const hidden = [t.hidden.typed && n(t.hidden.typed, 'place', 'places') + ' typed in by only one or two families, or that sound like a home', t.hidden.addresses && n(t.hidden.addresses, 'street address', 'street addresses')].filter(Boolean).join(', and ');
+  const notes = [t.more && `${n(t.more, 'more place', 'more places')} below these.`, hidden && `Not named, to keep homes private: ${hidden}.`].filter(Boolean).join(' ');
+  return `<div class="panel"><h3>Most-entered places</h3><p class="sub" style="margin:0 0 8px">Across all families, whatever dates are picked above. Pings are deleted a week after they end, so totals start from the week before December 29, 2026. Families are those with a Ping there in the last week, plus any that typed the place in themselves.</p>${body ? `<div style="max-height:560px;overflow:auto"><table><thead><tr><th>Place</th><th></th><th style="text-align:right">Pings</th><th style="text-align:right">Families</th></tr></thead><tbody>${body}</tbody></table></div>` : '<p class="sub" style="margin:0">No places to name yet.</p>'}${notes ? `<p class="sub" style="margin:8px 0 0">${notes}</p>` : ''}</div>`;
 }
 /** Who watched the New Year's ball drop in the app (convex/ballDrop.ts). */
 function ballDropView(b) {
