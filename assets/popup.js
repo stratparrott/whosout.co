@@ -11,7 +11,7 @@
   const css = `
 .wo-pop{border:0;padding:0;background:transparent;max-width:min(440px,calc(100vw - 32px));width:100%;overflow:visible;color:var(--ink,#1F2A24)}
 .wo-pop::backdrop{background:rgba(31,42,36,.45)}
-.wo-pop form{position:relative;margin:0;background:var(--card,#fff);border-radius:18px;padding:24px 22px 18px;box-shadow:0 14px 40px rgba(0,0,0,.18);font:500 16px/1.45 var(--text)}
+.wo-pop form{position:relative;margin:0;background:var(--card,#fff);border-radius:36px;padding:24px;box-shadow:0 14px 40px rgba(0,0,0,.18);font:500 16px/1.45 var(--text)}
 .wo-pop.h form{margin-top:60px;padding-top:46px}
 .wo-pop img{position:absolute;top:-62px;left:8px;width:104px;height:auto}
 .wo-pop h2{font:800 22px/1.15 var(--display);margin:0 0 6px;text-wrap:balance}
