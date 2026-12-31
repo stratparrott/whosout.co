@@ -58,8 +58,8 @@ footer a{color:var(--soft);margin-right:14px}
 .fine{font-size:14px;color:var(--soft);margin:16px 0 0}
 .hero{grid-template-columns:1fr 1.15fr;gap:16px;padding:24px 0 28px}
 .hero-art{width:100%;height:auto;display:block;overflow:visible}
-.hero-art text{font-family:var(--text);fill:#1F2A24}
-.t-b,.t-av,.t-place,.t-reply{font-family:var(--display);font-weight:800}
+:where(.hero-art) text{font-family:var(--text);fill:#1F2A24}
+.t-b,.t-av,.t-place{font-family:var(--display);font-weight:800}
 .t-b{font-size:21px}.t-s{font-weight:500;font-size:16px;fill:#4A5A50!important}
 .t-av{font-size:20px}.t-av.s{font-size:15px}.t-place{font-size:31px}
 .t-chip{font-weight:700;font-size:16px}.t-note{font-weight:500;font-size:17px;fill:#4A5A50!important}
@@ -253,3 +253,17 @@ nav a[aria-current=page]{color:var(--accent);font-weight:800}
 .card h3 .ic{display:block;width:38px;height:38px;margin:0 0 8px}
 .eyebrow .ic{margin:-4px -2px -4px -4px}
 :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+
+/* Homepage. The badge above the headline only shows for the New Year's ball drop (new-year.js writes in it). */
+.hero .eyebrow{display:none}.new-year .hero .eyebrow{display:inline-flex}
+.hero h1,.familiar h2,.how h2,.join h2,.promise h2,.moments h3,.answer{text-wrap:balance}
+.hero .lede,.moments p,.join p,.videos figcaption{text-wrap:pretty}
+/* Sound familiar?: a plain list */
+.moments{margin:16px 0 0}
+.moments>div{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:4px 32px;align-items:baseline;padding:16px 0}
+.moments>div+div{border-top:1px solid var(--line)}
+.moments h3{margin:0;font-size:22px;line-height:1.25}
+.moments p{margin:0;color:var(--soft)}
+.familiar .answer{margin:16px 0 0;max-width:none;text-align:left;font-size:24px;line-height:1.3}
+.join .android+.android{margin-top:4px}
+@media (max-width:720px){.moments>div{grid-template-columns:minmax(0,1fr)}.familiar .answer{text-align:center}}
