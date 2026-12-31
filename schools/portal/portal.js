@@ -319,19 +319,21 @@ function eventsPanel() {
   const school = host ? host.org.school : S.d.org.school;
   const closed = host ? host.org.closed : S.d.org.paused || S.d.org.freeEnded || S.d.org.paidEnded;
   const classes = host ? [] : S.d.classes.filter((c) => c.kind !== 'school');
-  const forWhom = (e) => (e.circleId ? (host ? host.circle.name : (S.d.classes.find((c) => c._id === e.circleId)?.name ?? 'One class')) : 'Whole school');
+  const names = (e) => e.circleIds.map((x) => S.d.classes.find((c) => c._id === x)?.name).filter(Boolean);
+  const forWhom = (e) => (!e.circleIds.length ? 'Whole school' : e.circleIds.length > 3 ? `${e.circleIds.length} classes` : names(e).join(', '));
   const ed = S.events.find((e) => e._id === S.editEv);
   const H = host ? 'h3' : 'h2';
-  const rows = S.events.map((e) => `<div class="item"><div><b>${esc(e.title)}${host ? '' : ` <span class="tag">${esc(forWhom(e))}</span>`}</b><small>${evTime(e)}${woEvent.line(e) ? ' · ' + woEvent.line(e) : ''}${e.note ? ' · ' + esc(e.note) : ''}</small></div><div class="acts" style="margin:0"><button class="btn sm ghost" data-act="editEvent" data-id="${e._id}">Edit</button><button class="btn sm ghost" data-act="rmEvent" data-id="${e._id}">Delete</button></div></div>`).join('');
+  const rows = S.events.map((e) => `<div class="item"><div><b>${esc(e.title)}${!host ? ` <span class="tag">${esc(forWhom(e))}</span>` : e.canEdit ? '' : ' <span class="tag">With other classes</span>'}</b><small>${evTime(e)}${woEvent.line(e) ? ' · ' + woEvent.line(e) : ''}${e.note ? ' · ' + esc(e.note) : ''}</small></div>${e.canEdit ? `<div class="acts" style="margin:0"><button class="btn sm ghost" data-act="editEvent" data-id="${e._id}">Edit</button><button class="btn sm ghost" data-act="rmEvent" data-id="${e._id}">Delete</button></div>` : ''}</div>`).join('');
   const form = closed && !ed ? '<p class="sub" style="margin-top:12px">You can’t add events while the account isn’t active.</p>'
     : `<form id="fe" style="margin-top:14px"><h3>${ed ? `Edit “${esc(ed.title)}”` : 'Add an event'}</h3><label for="et">Title</label><input id="et" required maxlength="50" placeholder="${host ? 'After-school playground hour' : 'Spring book fair night'}" value="${esc(ed?.title)}">
-    ${host || ed ? '' : `<label for="ew">Who it’s for</label><select id="ew"><option value="">Every family at the school</option>${classes.map((c) => `<option value="${c._id}">${esc(c.name)}</option>`).join('')}</select>`}
+    ${host ? '' : `<label for="ew">Who can see it</label><select id="ew"><option value="">Every family at the school</option>${classes.length ? `<option value="pick" ${ed?.circleIds.length ? 'selected' : ''}>Only the classes I pick</option>` : ''}</select>
+    <fieldset id="ewc" class="${ed?.circleIds.length ? '' : 'hide'}" style="border:0;margin:10px 0 0;padding:0;max-height:240px;overflow:auto"><legend class="sub" style="padding:0">Tick each class whose families should see it.</legend>${classes.map((c) => `<label style="display:flex;gap:10px;align-items:center;font-weight:700;margin:8px 0 0"><input type="checkbox" value="${c._id}" ${ed?.circleIds.includes(c._id) ? 'checked' : ''}>${esc(c.name)}</label>`).join('')}</fieldset>`}
     <div class="row"><div><label for="ed">Date</label><input type="date" id="ed" required value="${localYmd(ed ? ed.startsAt : Date.now())}"></div><div><label for="es">Starts</label><input type="time" id="es" required value="${ed ? localHm(ed.startsAt) : '15:15'}"></div><div><label for="ee">Ends</label><input type="time" id="ee" required value="${ed ? localHm(ed.endsAt) : '16:15'}"></div></div>
     <label for="en">One line for families (optional)</label><input id="en" maxlength="80" placeholder="Bring a snack. Brothers and sisters welcome." value="${esc(ed?.note)}">
     ${woEvent.fields(ed, { label: 'Where (optional)', example: school })}
     <label for="el">Link (optional)</label><input id="el" type="url" inputmode="url" maxlength="300" placeholder="Sign-ups or details" value="${esc(ed?.link)}">
     <div class="acts"><button class="btn">${ed ? 'Save changes' : 'Add event'}</button>${ed ? '<button type="button" class="btn ghost" data-act="cancelEdit">Cancel</button>' : ''}</div><div id="feErr" role="alert"></div></form>`;
-  return `<div class="panel"><${H}>Events</${H}><p class="sub">${host ? `Only families in ${esc(host.circle.name)} see these, in the app’s Events tab.` : 'These show in the app’s Events tab, only to families in your class circles. Nobody outside the school sees them. Room parents can add events for their own class.'} Please don’t name any children.</p>
+  return `<div class="panel"><${H}>Events</${H}><p class="sub">${host ? `Only families in ${esc(host.circle.name)} see these, in the app’s Events tab.` : 'These show in the app’s Events tab, only to families in your school’s circles, or only to the classes you pick. Nobody else on Whosout sees them. Room parents can add events for their own class.'} Please don’t name any children.</p>
     <div class="list" style="margin-top:10px">${rows || '<p class="sub">No upcoming events.</p>'}</div>${form}</div>`;
 }
 
@@ -520,6 +522,7 @@ document.addEventListener('click', (e) => {
 });
 
 document.addEventListener('change', (e) => {
+  if (e.target.id === 'ew') { $('ewc').classList.toggle('hide', !e.target.value); return; }
   const t = e.target;
   if (t.id === 'pick') { S.view = views()[Number(t.value)]; S.tab = S.editEv = null; S.d = S.host = S.bill = null; render(); refresh().catch((x) => flash(x.message)); return; }
   if (t.dataset.size) { $(`ma_${t.dataset.size}`).value = t.value === 'large' ? 750 : 299; return; }
@@ -594,12 +597,12 @@ document.addEventListener('submit', async (e) => {
       const at = (time) => new Date(`${$('ed').value}T${time}`).getTime();
       const startsAt = at($('es').value);
       const fields = { title: $('et').value, note: $('en').value, link: $('el').value, startsAt, endsAt: at($('ee').value), details: woEvent.read() };
-      const editing = S.editEv;
-      if (editing) await m('schoolEvents:update', { eventId: editing, ...fields });
-      else {
-        const circleId = S.view.t === 'host' ? S.view.id : $('ew').value;
-        await m('schoolEvents:add', { orgId: S.view.t === 'host' ? S.host.org._id : S.d.org._id, ...(circleId ? { circleId } : {}), ...fields });
-      }
+      const editing = S.editEv, host = S.view.t === 'host';
+      const circleIds = host ? [S.view.id] : $('ew').value ? [...f.querySelectorAll('#ewc input:checked')].map((x) => x.value) : [];
+      // Never let "only some classes" with none ticked turn into the whole school.
+      if (!host && $('ew').value && !circleIds.length) throw new Error('Tick at least one class, or choose every family at the school.');
+      if (editing) await m('schoolEvents:update', { eventId: editing, ...(host ? {} : { circleIds }), ...fields });
+      else await m('schoolEvents:add', { orgId: host ? S.host.org._id : S.d.org._id, circleIds, ...fields });
       S.editEv = null;
       await refresh();
       flash(editing ? 'Saved. It’s changed in the app now.' : 'Added. Families see it in the app’s Events tab now.', true);

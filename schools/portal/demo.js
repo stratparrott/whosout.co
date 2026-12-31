@@ -92,15 +92,15 @@ const api = {
     addLog(o, me(), `Joined the team as ${i.role}`);
     return { orgId: o._id, name: o.name, host: false };
   },
-  list: ({ orgId, circleId }) => orgOf(orgId).events.filter((e) => !circleId || e.circleId === circleId).sort((a, b) => a.startsAt - b.startsAt),
-  add: ({ orgId, circleId, details, ...e }) => {
+  list: ({ orgId, circleId }) => orgOf(orgId).events.filter((e) => !circleId || e.circleIds.includes(circleId)).sort((a, b) => a.startsAt - b.startsAt).map((e) => ({ ...e, canEdit: !circleId || e.circleIds.length < 2 })),
+  add: ({ orgId, circleIds, details, ...e }) => {
     const o = orgOf(orgId);
     checkEvent(e);
-    o.events.push({ _id: id('ev'), circleId: circleId || null, ...e, ...details, by: me() });
-    addLog(o, me(), `Added the event “${e.title.trim()}” for ${circleId ? classOf(circleId).c.name : 'the whole school'}`);
+    o.events.push({ _id: id('ev'), circleIds, ...e, ...details, by: me() });
+    addLog(o, me(), `Added the event “${e.title.trim()}” for ${circleIds.map((x) => classOf(x).c.name).join(', ') || 'the whole school'}`);
     return null;
   },
-  update: ({ eventId, details, ...e }) => { checkEvent(e); for (const o of db.orgs) for (const x of o.events) if (x._id === eventId) { Object.assign(x, e, details); addLog(o, me(), `Edited the event “${e.title.trim()}”`); } return null; },
+  update: ({ eventId, circleIds, details, ...e }) => { checkEvent(e); for (const o of db.orgs) for (const x of o.events) if (x._id === eventId) { Object.assign(x, e, details, circleIds ? { circleIds } : {}); addLog(o, me(), `Edited the event “${e.title.trim()}”`); } return null; },
   remove: ({ eventId }) => { for (const o of db.orgs) o.events = o.events.filter((x) => x._id !== eventId); return null; },
   dashboard: ({ orgId }) => {
     const o = orgOf(orgId);
@@ -156,7 +156,7 @@ const api = {
     addLog(o, me(), on ? 'Set the last day for this year’s classes' : 'Kept a class open');
     return null;
   },
-  removeClass: ({ circleId }) => { const { o, c } = classOf(circleId); o.classes = o.classes.filter((x) => x !== c); addLog(o, me(), `Removed ${c.name}`); return null; },
+  removeClass: ({ circleId }) => { const { o, c } = classOf(circleId); o.events = o.events.filter((e) => String(e.circleIds) !== circleId); o.events.forEach((e) => { e.circleIds = e.circleIds.filter((x) => x !== circleId); }); o.classes = o.classes.filter((x) => x !== c); addLog(o, me(), `Removed ${c.name}`); return null; },
   inviteHost: ({ circleId, email }) => { const { o, c } = classOf(circleId); c.hostInvites.push({ _id: id('inv'), email: email.trim().toLowerCase(), expiresAt: now() + 7 * DAY }); addLog(o, me(), `Invited ${email} to be a room parent for ${c.name}`); return null; },
   inviteMember: ({ orgId, email, role }) => { const o = orgOf(orgId); o.invites.push({ _id: id('inv'), token: id('tok'), email: email.trim().toLowerCase(), role, invitedBy: me(), expiresAt: now() + 7 * DAY }); addLog(o, me(), `Invited ${email} as ${role}`); return null; },
   resendInvite: () => null,
