@@ -18,8 +18,14 @@
 // Shared texts link here: count the tap, then open the App Store (with ?ref= as the campaign token).
 // Android phones have no app to get yet, so they go to the Android list on the homepage and don't count as a tap.
 (function(){var r=(new URLSearchParams(location.search).get('ref')||'').slice(0,40);
+// A friend's code (?c=HOOK7M2, from a Wallet card's QR) goes by way of the app's server, which leaves it in this
+// browser so the app can fill it in after the install. The tap is still counted here, without the code.
+var c=(new URLSearchParams(location.search).get('c')||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+if(!/^HOO[A-Z0-9]{4}$/.test(c))c='';
+if(c&&/Android/i.test(navigator.userAgent)){location.replace('/invite/?c='+c);return}
 if(/Android/i.test(navigator.userAgent)){location.replace('/'+(r?'?ref='+encodeURIComponent(r):'')+'#notify');return}
 window.whosoutAppStoreClick('get');
+if(c){location.replace('https://expert-donkey-696.convex.site/invite/start?c='+c+(r?'&ref='+encodeURIComponent(r):''));return}
 location.replace('https://apps.apple.com/us/app/whosout-co/id6840172191'+(r?'?ct='+encodeURIComponent(r)+'&mt=8':''));})();
 </script>
 </head><body>

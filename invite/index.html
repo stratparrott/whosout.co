@@ -37,14 +37,14 @@ history.replaceState(null,'','/invite/?ref=game'+(friendCode?'&c='+friendCode:''
 <div class="invite-steps">
 <div class="step">
 <h2>1. Get the free app</h2>
-<p>Then come back to this page, or remember the code.</p>
+<p id="get-note">Then come back to this page, or remember the code.</p>
 <a class="appstore" data-spot="invite" href="https://apps.apple.com/us/app/whosout-co/id6840172191" rel="noopener"><img src="/assets/app-store-badge.svg" alt="Download on the App Store" width="162" height="54"></a>
 <p id="android" class="fine" hidden>On Android? We're building it now. <a href="/#notify">Get notified when it's ready</a>, and keep the code for later.</p>
 <p id="desktop" class="fine" hidden>Whosout is an iPhone app. Open this link on your iPhone, or search the App Store for Whosout.</p>
 </div>
 <div class="step">
 <h2>2. Set up your family</h2>
-<p>Tap <b>Open Whosout</b> and the code is filled in for you, or type it under <b>Got an invite code?</b></p>
+<p id="set-note">Tap <b>Open Whosout</b> and the code is filled in for you, or type it under <b>Got an invite code?</b></p>
 <p><a id="open" class="btn" href="parallel://">Open Whosout</a></p>
 <p id="noapp" class="fine" hidden>Didn't open? Whosout may not be on this phone yet. Get it from the App Store.</p>
 </div>
@@ -69,6 +69,15 @@ history.replaceState(null,'','/invite/?ref=game'+(friendCode?'&c='+friendCode:''
     var pretty = friendCode.slice(0, 3) + '-' + friendCode.slice(3);
     $('code').textContent = pretty; $('codebox').hidden = false;
     $('open').href = 'parallel://invite/' + friendCode;
+    if (iphone) {
+      // Go to the App Store by way of the app's server, which leaves the code in this browser (convex/lib/inviteCookie.ts).
+      $('get-note').textContent = 'Your invite comes with you, so there should be no code to type.';
+      $('set-note').innerHTML = 'Sign in with Apple and your invite is filled in. If you make a username instead, tap <b>I came from a friend\u2019s link</b>. You can also type the code under <b>Got an invite code?</b>';
+      document.querySelector('a.appstore').addEventListener('click', function(e){
+        e.preventDefault();
+        location.href = 'https://expert-donkey-696.convex.site/invite/start?c=' + friendCode + '&ref=game';
+      });
+    }
     $('copy').addEventListener('click', function(){
       if (!navigator.clipboard) return;
       navigator.clipboard.writeText(pretty).then(function(){ $('copy').textContent = 'Copied'; }, function(){});
