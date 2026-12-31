@@ -14,15 +14,17 @@ html,body{height:100%}body{margin:0;background:#24655D;color:#fff;display:grid;p
 .in{position:relative;display:block;width:100%;height:100%;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.4,.1,.2,1)}
 .card[aria-pressed=true] .in{transform:rotateY(180deg)}
 .side{position:absolute;inset:0;border-radius:18px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 14px 34px #0005}
-.front{background:#1B2C55 url(/assets/wallet/hoo-crew.jpg) center/cover}
-.front img{position:absolute;left:4.2%;top:6%;width:29%;height:auto}
-.back{transform:rotateY(180deg);background:#fff;color:#1F2A24;display:flex;align-items:center;justify-content:center;gap:5%;padding:12px 16px;box-sizing:border-box}
-.back svg{height:100%;width:auto;flex:none}.back b{text-align:left;font:800 clamp(19px,5.6vw,27px)/1.15 'Winky Sans',sans-serif}
+.front{background:#1B2C55 url(/assets/wallet/hoo-crew.jpg?v=2) center/cover}
+.front .hoo{position:absolute;width:59.6%;left:42.37%;top:5.62%}.front .mark{position:absolute;left:4.2%;top:6%;width:29%;height:auto}
+.back{transform:rotateY(180deg);background:#fff;color:#16233D;display:flex;justify-content:space-between;padding:8.4%;box-sizing:border-box}
+.back svg{height:100%;width:auto;flex:none;display:block}
+.say{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left}
+.say img{width:44%;height:auto;margin:-5% 0 0 -3%}.say b{font:800 clamp(22px,7.4vw,34px)/1.08 'Winky Sans',sans-serif;white-space:nowrap}
 p{margin:0;max-width:32ch;text-wrap:balance}@media(prefers-reduced-motion:reduce){.in{transition:none}}
 </style></head><body>
 <button id="card" class="card" type="button" aria-pressed="false" aria-label="Your card. Tap to turn it over."><span class="in">
-<span class="side front"><img src="/assets/brand/wordmark-on-dark.svg" alt="Whosout"></span>
-<span class="side back"><b>Scan to join me on Whosout</b><span id="qr" style="display:contents"></span></span></span></button>
+<span class="side front"><img class="hoo" src="/assets/wallet/hoo-waving.svg" alt=""><img class="mark" src="/assets/brand/wordmark-on-dark.svg" alt="Whosout"></span>
+<span class="side back"><span class="say"><img src="/assets/hoo-head.svg" alt=""><b>Scan to<br>join me</b></span><span id="qr" style="display:contents"></span></span></span></button>
 <p id="note">Your friend points their camera at this. It opens the App Store, and your invite goes with them.</p>
 <script src="/assets/qrcode.js"></script>
 <script>
@@ -30,10 +32,14 @@ p{margin:0;max-width:32ch;text-wrap:balance}@media(prefers-reduced-motion:reduce
   var code=(new URLSearchParams(location.search).get('c')||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
   if(!/^HOO[A-Z0-9]{4}$/.test(code))code='';
   var q=qrcode(0,'M');q.addData('https://whosout.co/get/?ref=card'+(code?'&c='+code:''));q.make();
-  document.getElementById('qr').innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true});
+  // Navy squares with rounded corner eyes. The card's own margin is the quiet zone.
+  var n=q.getModuleCount(),d='',x,y;
+  for(y=0;y<n;y++)for(x=0;x<n;x++)if(q.isDark(y,x)&&!((x<7||x>=n-7)&&y<7||x<7&&y>=n-7))d+='M'+x+' '+y+'h1.02v1.02h-1.02z';
+  var eye=function(x,y){return '<rect x="'+(x+.5)+'" y="'+(y+.5)+'" width="6" height="6" rx="1.6" fill="none" stroke="#16233D"/><rect x="'+(x+2)+'" y="'+(y+2)+'" width="3" height="3" rx=".8"/>'};
+  document.getElementById('qr').innerHTML='<svg viewBox="0 0 '+n+' '+n+'" fill="#16233D" role="img" aria-label="QR code for your invite"><path d="'+d+'"/>'+eye(0,0)+eye(n-7,0)+eye(0,n-7)+'</svg>';
   if(!code)document.getElementById('note').textContent='Your friend points their camera at this, and it opens the App Store.';
   var c=document.getElementById('card'),turn=function(){c.setAttribute('aria-pressed',c.getAttribute('aria-pressed')!=='true')};
-  c.addEventListener('click',turn);setTimeout(turn,700);
+  c.addEventListener('click',turn);setTimeout(function(){if(c.getAttribute('aria-pressed')==='false')turn()},2600);
 })();
 </script>
 </body></html>
