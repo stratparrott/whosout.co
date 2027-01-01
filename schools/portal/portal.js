@@ -30,7 +30,7 @@ const CKIND = { class: 'Class', grade: 'Grade', school: 'Whole school' };
 const ROLE = { owner: 'Owner', admin: 'Admin', whosout: 'Whosout' };
 
 // view: { t: 'org', id } | { t: 'host', id } | { t: 'admin' }
-const S = { token: store.getItem(KEY) || '', me: null, view: null, tab: null, d: null, bill: null, host: null, admin: null, events: null, editEv: null, invite: null, email: '', flash: '' };
+const S = { token: store.getItem(KEY) || '', me: null, view: null, tab: null, d: null, bill: null, host: null, admin: null, events: null, links: null, editEv: null, editLink: null, impFail: null, invite: null, email: '', flash: '' };
 
 // ---------- Convex HTTP API ----------
 async function call(kind, path, args) {
@@ -48,6 +48,7 @@ async function call(kind, path, args) {
   if (body.errorData === undefined) console.error(body.errorMessage);
   throw new Error(msg);
 }
+const ac = (path, args = {}) => call('action', path, { token: S.token, ...args });
 const q = (path, args = {}) => call('query', path, { token: S.token, ...args });
 const m = (path, args = {}) => call('mutation', path, { token: S.token, ...args });
 const pay = (path, args = {}) => call('action', `schoolBilling:${path}`, { token: S.token, ...args });
@@ -97,19 +98,20 @@ async function load() {
 
 async function refresh() {
   const v = S.view;
-  S.d = S.host = S.bill = S.events = null;
+  S.d = S.host = S.bill = S.events = S.links = null;
   if (v?.t === 'org') {
     // Only owners can see and pay the bill.
     const role = S.me.orgs.find((o) => o._id === v.id)?.role;
-    const [d, bill, events] = await Promise.all([q('dashboard', { orgId: v.id }), role === 'admin' ? null : q('schoolBilling:billing', { orgId: v.id }), q('schoolEvents:list', { orgId: v.id })]);
+    const [d, bill, events, links] = await Promise.all([q('dashboard', { orgId: v.id }), role === 'admin' ? null : q('schoolBilling:billing', { orgId: v.id }), q('schoolEvents:list', { orgId: v.id }), q('schoolEventLinks:list', { orgId: v.id })]);
     if (!same(v, S.view)) return; // switched schools meanwhile
-    Object.assign(S, { d, bill, events });
+    Object.assign(S, { d, bill, events, links });
   }
   if (v?.t === 'host') {
     const host = await q('hostView', { circleId: v.id });
-    const events = host.org ? await q('schoolEvents:list', { orgId: host.org._id, circleId: v.id }) : [];
+    const own = host.org && { orgId: host.org._id, circleId: v.id };
+    const [events, links] = own ? await Promise.all([q('schoolEvents:list', own), q('schoolEventLinks:list', own)]) : [[], []];
     if (!same(v, S.view)) return;
-    Object.assign(S, { host, events });
+    Object.assign(S, { host, events, links });
   }
   if (v?.t === 'admin') S.admin = await q('adminOrgs');
   render();
@@ -312,29 +314,71 @@ const nameForm = () => `<div class="panel"><form id="fy"><label for="yn">Your na
 // ---------- Events (mobile/convex/schoolEvents.ts) ----------
 const localYmd = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const localHm = (ms) => { const d = new Date(ms); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
-const evTime = (e) => `${new Date(e.startsAt).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} to ${new Date(e.endsAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
+const evTime = (e) => {
+  const opt = { weekday: 'short', month: 'short', day: 'numeric' }, time = { hour: 'numeric', minute: '2-digit' }, s = new Date(e.startsAt), to = new Date(e.endsAt);
+  const day1 = s.toLocaleDateString('en-US', opt), allDay = localHm(s) === '00:00' && localHm(to) === '00:00';
+  const last = new Date(allDay ? e.endsAt - 1 : e.endsAt).toLocaleDateString('en-US', opt);
+  if (allDay) return day1 === last ? `${day1}, all day` : `${day1} to ${last}`;
+  return `${s.toLocaleString('en-US', { ...opt, ...time })} to ${to.toLocaleString('en-US', day1 === last ? time : { ...opt, ...time })}`;
+};
+// ---------- Who can see an event, or what a link brings in ----------
+const pickable = () => S.d.classes.filter((c) => c.kind !== 'school');
+/** The choice: every family at the school, or the classes ticked. ids: what it's set to now. */
+function whoField(id, ids = []) {
+  const classes = pickable(), some = ids.length > 0;
+  return `<label for="${id}">Who can see ${id === 'ew' ? 'it' : 'them'}</label><select id="${id}" data-who><option value="">Every family at the school</option>${classes.length ? `<option value="pick" ${some ? 'selected' : ''}>Only the classes I pick</option>` : ''}</select>
+    <fieldset id="${id}c" class="${some ? '' : 'hide'}" style="border:0;margin:10px 0 0;padding:0;max-height:240px;overflow:auto"><legend class="sub" style="padding:0">Tick each class whose families should see ${id === 'ew' ? 'it' : 'them'}.</legend>${classes.map((c) => `<label style="display:flex;gap:10px;align-items:center;font-weight:700;margin:8px 0 0"><input type="checkbox" value="${c._id}" ${ids.includes(c._id) ? 'checked' : ''}>${esc(c.name)}</label>`).join('')}</fieldset>`;
+}
+/** What was picked. Never lets "only some classes" with none ticked turn into the whole school. */
+function readWho(id) {
+  if (S.view.t === 'host') return [S.view.id];
+  if (!$(id).value) return [];
+  const ids = [...document.querySelectorAll(`#${id}c input:checked`)].map((x) => x.value);
+  if (!ids.length) throw new Error('Tick at least one class, or choose every family at the school.');
+  return ids;
+}
+const forWhom = ({ circleIds: ids }) => (!ids.length ? 'Whole school' : ids.length > 3 ? `${ids.length} classes` : ids.map((x) => S.d.classes.find((c) => c._id === x)?.name).filter(Boolean).join(', '));
+
+// ---------- Importing events from a link (convex/schoolEventLinks.ts) ----------
+const ago = (ms) => { const m = Math.round((Date.now() - ms) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} hr ago` : when(ms); };
+const shortUrl = (u) => u.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '');
+const pubTick = (id, on) => `<label style="display:flex;gap:10px;align-items:center;font-weight:700"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}>Publish new events right away</label><p class="sub" style="margin:4px 0 0">Leave this off to get new events as drafts. No family sees a draft until you publish it.</p>`;
+function importPanel(host, H) {
+  const fail = S.impFail;
+  const rows = S.links.map((l) => l._id === S.editLink
+    ? `<form id="fl" class="item" style="display:block"><b style="overflow-wrap:anywhere">${esc(shortUrl(l.url))}</b>${host ? '' : whoField('lw', l.circleIds)}${pubTick('lap2', l.autoPublish)}<div class="acts"><button class="btn sm">Save changes</button><button type="button" class="btn sm ghost" data-act="cancelLink">Cancel</button></div><div id="flErr" role="alert"></div></form>`
+    : `<div class="item"><div style="min-width:0"><b style="overflow-wrap:anywhere">${esc(shortUrl(l.url))}${host ? '' : ` <span class="tag">${esc(forWhom(l))}</span>`}</b><small>${l.lastCheckedAt ? `Checked ${esc(ago(l.lastCheckedAt))}` : 'Not checked yet'}${l.lastFound != null ? ` · ${plural(l.lastFound, 'upcoming event', 'upcoming events')}` : ''} · New events ${l.autoPublish ? 'go live at once' : 'arrive as drafts'}</small>${l.lastError ? `<small style="display:block;color:#B3261E">${esc(l.lastError)}</small>` : ''}</div><div class="acts" style="margin:0"><button class="btn sm ghost" data-act="checkLink" data-id="${l._id}">Check now</button><button class="btn sm ghost" data-act="editLink" data-id="${l._id}">Change</button><button class="btn sm ghost" data-act="rmLink" data-id="${l._id}">Remove</button></div></div>`).join('');
+  const form = `<form id="fimp"><label for="lu">${S.links.length ? 'Add another link' : 'Calendar or events page link'}</label><input id="lu" type="url" inputmode="url" maxlength="500" required placeholder="https://yourschool.org/calendar" value="${esc(fail?.url)}">
+    ${host ? '' : whoField('iw', fail?.circleIds)}${pubTick('lap', fail?.autoPublish)}
+    <div class="acts"><button class="btn">Import events</button></div><div id="fimpErr" role="alert"></div></form>`;
+  const ask = fail ? `<div class="note err"><b>${esc(fail.message)}</b><br>We can read calendar links (iCal or Google Calendar) and pages with built-in event data. If your calendar isn’t one of those, ask us and we’ll look at adding it.</div>
+    <form id="fir"><label for="irn">Anything we should know? (optional)</label><input id="irn" maxlength="500" placeholder="Our calendar is made with…"><div class="acts"><button class="btn">Ask us to add it</button><button type="button" class="btn ghost" data-act="impClear">Never mind</button></div></form>` : '';
+  return `<div class="panel"><${H}>Import from your calendar</${H}><p class="sub">Paste a link to ${host ? 'your class’s' : 'your school’s or PTO’s'} calendar or events page. We bring in what’s coming up and check for changes every morning. ${host ? `Only families in ${esc(host.circle.name)} see what comes in.` : 'Only the families you choose see what comes in, and our checks never change that.'}</p>${rows ? `<div class="list" style="margin-top:10px">${rows}</div>` : ''}${form}${ask}</div>`;
+}
+const checkedText = (r) => {
+  const parts = [r.added && `${r.added} new`, r.updated && `${r.updated} changed`, r.removed && `${r.removed} removed`].filter(Boolean);
+  return parts.length ? `Checked: ${parts.join(', ')}.` : 'Checked. Everything is up to date.';
+};
+
 /** The team sees and adds events for the whole school or any class; a room parent, for their class. */
 function eventsPanel() {
   const host = S.view.t === 'host' ? S.host : null;
   const school = host ? host.org.school : S.d.org.school;
   const closed = host ? host.org.closed : S.d.org.paused || S.d.org.freeEnded || S.d.org.paidEnded;
-  const classes = host ? [] : S.d.classes.filter((c) => c.kind !== 'school');
-  const names = (e) => e.circleIds.map((x) => S.d.classes.find((c) => c._id === x)?.name).filter(Boolean);
-  const forWhom = (e) => (!e.circleIds.length ? 'Whole school' : e.circleIds.length > 3 ? `${e.circleIds.length} classes` : names(e).join(', '));
   const ed = S.events.find((e) => e._id === S.editEv);
   const H = host ? 'h3' : 'h2';
-  const rows = S.events.map((e) => `<div class="item"><div><b>${esc(e.title)}${!host ? ` <span class="tag">${esc(forWhom(e))}</span>` : e.canEdit ? '' : ' <span class="tag">With other classes</span>'}</b><small>${evTime(e)}${woEvent.line(e) ? ' · ' + woEvent.line(e) : ''}${e.note ? ' · ' + esc(e.note) : ''}</small></div>${e.canEdit ? `<div class="acts" style="margin:0"><button class="btn sm ghost" data-act="editEvent" data-id="${e._id}">Edit</button><button class="btn sm ghost" data-act="rmEvent" data-id="${e._id}">Delete</button></div>` : ''}</div>`).join('');
+  const rows = S.events.map((e) => `<div class="item"><div><b>${esc(e.title)}${!host ? ` <span class="tag">${esc(forWhom(e))}</span>` : e.canEdit ? '' : ' <span class="tag">With other classes</span>'}${e.draft ? ' <span class="tag y">Draft</span>' : ''}${e.imported ? ` <span class="tag" title="${e.edited ? 'You changed it here, so daily checks leave it alone' : 'From your calendar. Daily checks keep it up to date'}">${e.edited ? 'Imported, edited' : 'Imported'}</span>` : ''}</b><small>${evTime(e)}${woEvent.line(e) ? ' · ' + woEvent.line(e) : ''}${e.note ? ' · ' + esc(e.note) : ''}</small></div>${e.canEdit ? `<div class="acts" style="margin:0">${e.draft ? `<button class="btn sm" data-act="pubEvent" data-id="${e._id}">Publish</button>` : ''}<button class="btn sm ghost" data-act="editEvent" data-id="${e._id}">Edit</button><button class="btn sm ghost" data-act="rmEvent" data-id="${e._id}">Delete</button></div>` : ''}</div>`).join('');
   const form = closed && !ed ? '<p class="sub" style="margin-top:12px">You can’t add events while the account isn’t active.</p>'
     : `<form id="fe" style="margin-top:14px"><h3>${ed ? `Edit “${esc(ed.title)}”` : 'Add an event'}</h3><label for="et">Title</label><input id="et" required maxlength="50" placeholder="${host ? 'After-school playground hour' : 'Spring book fair night'}" value="${esc(ed?.title)}">
-    ${host ? '' : `<label for="ew">Who can see it</label><select id="ew"><option value="">Every family at the school</option>${classes.length ? `<option value="pick" ${ed?.circleIds.length ? 'selected' : ''}>Only the classes I pick</option>` : ''}</select>
-    <fieldset id="ewc" class="${ed?.circleIds.length ? '' : 'hide'}" style="border:0;margin:10px 0 0;padding:0;max-height:240px;overflow:auto"><legend class="sub" style="padding:0">Tick each class whose families should see it.</legend>${classes.map((c) => `<label style="display:flex;gap:10px;align-items:center;font-weight:700;margin:8px 0 0"><input type="checkbox" value="${c._id}" ${ed?.circleIds.includes(c._id) ? 'checked' : ''}>${esc(c.name)}</label>`).join('')}</fieldset>`}
+    ${host ? '' : whoField('ew', ed?.circleIds)}
     <div class="row"><div><label for="ed">Date</label><input type="date" id="ed" required value="${localYmd(ed ? ed.startsAt : Date.now())}"></div><div><label for="es">Starts</label><input type="time" id="es" required value="${ed ? localHm(ed.startsAt) : '15:15'}"></div><div><label for="ee">Ends</label><input type="time" id="ee" required value="${ed ? localHm(ed.endsAt) : '16:15'}"></div></div>
     <label for="en">One line for families (optional)</label><input id="en" maxlength="80" placeholder="Bring a snack. Brothers and sisters welcome." value="${esc(ed?.note)}">
     ${woEvent.fields(ed, { label: 'Where (optional)', example: school })}
     <label for="el">Link (optional)</label><input id="el" type="url" inputmode="url" maxlength="300" placeholder="Sign-ups or details" value="${esc(ed?.link)}">
     <div class="acts"><button class="btn">${ed ? 'Save changes' : 'Add event'}</button>${ed ? '<button type="button" class="btn ghost" data-act="cancelEdit">Cancel</button>' : ''}</div><div id="feErr" role="alert"></div></form>`;
-  return `<div class="panel"><${H}>Events</${H}><p class="sub">${host ? `Only families in ${esc(host.circle.name)} see these, in the app’s Events tab.` : 'These show in the app’s Events tab, only to families in your school’s circles, or only to the classes you pick. Nobody else on Whosout sees them. Room parents can add events for their own class.'} Please don’t name any children.</p>
-    <div class="list" style="margin-top:10px">${rows || '<p class="sub">No upcoming events.</p>'}</div>${form}</div>`;
+  const drafts = S.events.filter((e) => e.draft && e.canEdit).length;
+  return `${closed ? '' : importPanel(host, H)}<div class="panel"><${H}>Events</${H}><p class="sub">${host ? `Only families in ${esc(host.circle.name)} see these, in the app’s Events tab.` : 'These show in the app’s Events tab, only to families in your school’s circles, or only to the classes you pick. Nobody else on Whosout sees them. Room parents can add events for their own class.'} Please don’t name any children.</p>
+    ${drafts > 1 ? `<div class="acts"><button class="btn sm" data-act="pubDrafts" data-n="${drafts}">Publish all ${drafts} drafts</button></div>` : ''}<div class="list" style="margin-top:10px">${rows || '<p class="sub">No upcoming events.</p>'}</div>${form}</div>`;
 }
 
 function hostPage() {
@@ -467,6 +511,9 @@ function flash(text, ok) {
   else { $('smsg').innerHTML = S.flash; S.flash = ''; }
 }
 
+/** The school, and the class when it's a room parent's page. */
+const where = () => (S.view.t === 'host' ? { orgId: S.host.org._id, circleId: S.view.id } : { orgId: S.d.org._id });
+
 async function act(fn, okText) {
   try {
     await fn();
@@ -511,20 +558,27 @@ document.addEventListener('click', (e) => {
     editEvent: () => { S.editEv = id; render(); $('fe').scrollIntoView({ block: 'start' }); $('et').focus(); },
     cancelEdit: () => { S.editEv = null; render(); },
     rmEvent: async () => (await woConfirm({ title: 'Delete this event?', body: 'Families won’t see it anymore.', ok: 'Delete', cancel: 'Keep it' })) && act(() => m('schoolEvents:remove', { eventId: id }), 'Deleted.'),
+    pubEvent: () => act(() => m('schoolEventLinks:publish', { ...where(), eventId: id }), 'Published. Families it’s for see it in the app now.'),
+    pubDrafts: async () => (await woConfirm({ title: `Publish all ${b.dataset.n} drafts?`, body: 'Each one shows in the app right away, only to the families it’s for.', ok: 'Publish', cancel: 'Not yet', tone: 'primary' })) && act(async () => { const n = await m('schoolEventLinks:publish', where()); flash(`Published ${plural(n, 'event', 'events')}.`, true); }),
+    checkLink: async () => { b.disabled = true; b.textContent = 'Checking…'; try { const r = await ac('schoolEventLinks:checkNow', { linkId: id }); await refresh(); flash(checkedText(r), true); } catch (x) { await refresh().catch(() => {}); flash(x.message); } },
+    editLink: () => { S.editLink = id; render(); },
+    cancelLink: () => { S.editLink = null; render(); },
+    rmLink: async () => (await woConfirm({ title: 'Stop importing from this link?', body: 'Its drafts are deleted. Published events stay.', ok: 'Stop importing', cancel: 'Keep it' })) && act(() => m('schoolEventLinks:removeLink', { linkId: id }), 'Removed.'),
+    impClear: () => { S.impFail = null; render(); },
     stayOpen: () => act(() => m('closeClasses', { orgId: S.d.org._id, circleIds: [id], on: null }), 'It stays open.'),
     invoice: () => act(() => m('schoolBilling:requestInvoice', { orgId: S.d.org._id, size: $('p_size').value, startOn: $('p_start').value, note: $('p_note').value }), 'Asked. We’ll email you the invoice, usually within a day or two.'),
     markPaid: async () => { const cents = Math.round(Number($(`ma_${id}`).value) * 100); const startOn = $(`md_${id}`).value; const size = $(`ms_${id}`).value; if (await woConfirm({ title: `Mark ${b.dataset.name} paid?`, body: `${money(cents)} for 12 months. Its families get Plus from the start date, and we email the owners. If it’s already paid up, this adds the next year.`, ok: 'Mark paid', cancel: 'Not yet', tone: 'primary' })) act(() => m('schoolBilling:markPaid', { orgId: id, size, startOn, amountCents: cents }), 'Marked paid.'); },
     endPaid: async () => (await woConfirm({ title: `End the paid year for ${b.dataset.name}?`, body: 'Plus turns off for its families and class codes stop. This doesn’t refund anything: do that in Stripe.', ok: 'End it now', cancel: 'Keep it' })) && act(() => m('schoolBilling:endPaid', { orgId: id }), 'Ended.'),
     pause: () => act(() => m('setOrgPaused', { orgId: id, paused: b.dataset.paused === '1' })),
-    open: () => { S.view = { t: 'org', id }; S.tab = S.editEv = null; S.d = S.bill = null; render(); refresh().catch((x) => flash(x.message)); },
+    open: () => { S.view = { t: 'org', id }; S.tab = S.editEv = S.editLink = S.impFail = null; S.d = S.bill = null; render(); refresh().catch((x) => flash(x.message)); },
   };
   if (A[b.dataset.act]) A[b.dataset.act]();
 });
 
 document.addEventListener('change', (e) => {
-  if (e.target.id === 'ew') { $('ewc').classList.toggle('hide', !e.target.value); return; }
   const t = e.target;
-  if (t.id === 'pick') { S.view = views()[Number(t.value)]; S.tab = S.editEv = null; S.d = S.host = S.bill = null; render(); refresh().catch((x) => flash(x.message)); return; }
+  if ('who' in t.dataset) { $(`${t.id}c`).classList.toggle('hide', !t.value); return; }
+  if (t.id === 'pick') { S.view = views()[Number(t.value)]; S.tab = S.editEv = S.editLink = S.impFail = null; S.d = S.host = S.bill = null; render(); refresh().catch((x) => flash(x.message)); return; }
   if (t.dataset.size) { $(`ma_${t.dataset.size}`).value = t.value === 'large' ? 750 : 299; return; }
   if (t.dataset.free) { $(`fd_${t.dataset.free}`).classList.toggle('hide', t.value !== 'date'); return; }
   if (t.dataset.act === 'role') act(() => m('setRole', { memberId: t.dataset.id, role: t.value }));
@@ -591,21 +645,51 @@ document.addEventListener('submit', async (e) => {
     } catch (x) { btn.disabled = false; flash(x.message); }
     return;
   }
+  if (f.id === 'fimp') {
+    btn.disabled = true; btn.textContent = 'Reading…';
+    try {
+      const url = $('lu').value, autoPublish = $('lap').checked, circleIds = readWho('iw');
+      const r = await ac('schoolEventLinks:addLink', { orgId: where().orgId, circleIds, url, autoPublish, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone });
+      S.impFail = r.ok ? null : { url, autoPublish, circleIds, message: r.message };
+      await refresh();
+      if (r.ok) flash(!r.added ? 'Saved. There’s nothing new on that page right now. We’ll check every morning.' : `Imported ${plural(r.added, 'event', 'events')}${autoPublish ? '. The families you chose see them in the app now.' : ' as drafts. Look them over below, then publish.'}`, true);
+    } catch (x) {
+      btn.disabled = false; btn.textContent = 'Import events';
+      if ($('fimpErr')) $('fimpErr').innerHTML = `<div class="note err">${esc(x.message)}</div>`; else flash(x.message);
+    }
+    return;
+  }
+  if (f.id === 'fl') {
+    try {
+      const linkId = S.editLink;
+      await m('schoolEventLinks:setLink', { linkId, autoPublish: $('lap2').checked, ...(S.view.t === 'host' ? {} : { circleIds: readWho('lw') }) });
+      S.editLink = null;
+      await refresh();
+      flash('Saved.', true);
+    } catch (x) { if ($('flErr')) $('flErr').innerHTML = `<div class="note err">${esc(x.message)}</div>`; else flash(x.message); }
+    return;
+  }
+  if (f.id === 'fir') {
+    const url = S.impFail.url, note = $('irn').value;
+    act(async () => { await m('schoolEventLinks:requestIntegration', { ...where(), url, note }); S.impFail = null; }, 'Thanks. We’ll look at it and email you.');
+    return;
+  }
   if (f.id === 'fe') {
     btn.disabled = true;
     try {
+      const ed = S.events.find((x) => x._id === S.editEv);
+      // Day and times left as they were: keep them exactly, so an all-day or week-long event isn't cut short.
+      const sameTime = ed && $('ed').value === localYmd(ed.startsAt) && $('es').value === localHm(ed.startsAt) && $('ee').value === localHm(ed.endsAt);
       const at = (time) => new Date(`${$('ed').value}T${time}`).getTime();
-      const startsAt = at($('es').value);
-      const fields = { title: $('et').value, note: $('en').value, link: $('el').value, startsAt, endsAt: at($('ee').value), details: woEvent.read() };
+      const startsAt = sameTime ? ed.startsAt : at($('es').value);
+      const fields = { title: $('et').value, note: $('en').value, link: $('el').value, startsAt, endsAt: sameTime ? ed.endsAt : at($('ee').value), details: woEvent.read() };
       const editing = S.editEv, host = S.view.t === 'host';
-      const circleIds = host ? [S.view.id] : $('ew').value ? [...f.querySelectorAll('#ewc input:checked')].map((x) => x.value) : [];
-      // Never let "only some classes" with none ticked turn into the whole school.
-      if (!host && $('ew').value && !circleIds.length) throw new Error('Tick at least one class, or choose every family at the school.');
+      const circleIds = readWho('ew');
       if (editing) await m('schoolEvents:update', { eventId: editing, ...(host ? {} : { circleIds }), ...fields });
       else await m('schoolEvents:add', { orgId: host ? S.host.org._id : S.d.org._id, circleIds, ...fields });
       S.editEv = null;
       await refresh();
-      flash(editing ? 'Saved. It’s changed in the app now.' : 'Added. Families see it in the app’s Events tab now.', true);
+      flash(ed?.draft ? 'Saved. It’s still a draft.' : editing ? 'Saved. It’s changed in the app now.' : 'Added. Families see it in the app’s Events tab now.', true);
     } catch (x) {
       // Keep what was typed: say what's wrong under the form.
       btn.disabled = false;

@@ -19,7 +19,7 @@ const FAMILIES = [
 const db = { orgs: [], email: '', name: null, terms: false, admin: false, pendingSignup: null, sent: '' };
 
 const addLog = (o, actor, action) => o.log.unshift({ at: now(), actor, action });
-const makeOrg = (x) => ({ _id: id('org'), at: now(), website: '', pendingApproval: false, offerThrough: null, paused: false, freeMonths: null, freeUntil: null, freeEnded: false, comped: false, size: null, paidFrom: null, paidUntil: null, paidEnded: false, plusOn: false, events: [], payments: [], contact: null, team: [], invites: [], classes: [], log: [], ...x });
+const makeOrg = (x) => ({ _id: id('org'), at: now(), website: '', pendingApproval: false, offerThrough: null, paused: false, freeMonths: null, freeUntil: null, freeEnded: false, comped: false, size: null, paidFrom: null, paidUntil: null, paidEnded: false, plusOn: false, events: [], links: [], payments: [], contact: null, team: [], invites: [], classes: [], log: [], ...x });
 /** The same limits the real portal checks (mobile/convex/partnerPortal.ts, checkEvent). */
 const checkEvent = (e) => {
   if (!e.title.trim()) fail('Give the event a title.');
@@ -92,7 +92,7 @@ const api = {
     addLog(o, me(), `Joined the team as ${i.role}`);
     return { orgId: o._id, name: o.name, host: false };
   },
-  list: ({ orgId, circleId }) => orgOf(orgId).events.filter((e) => !circleId || e.circleIds.includes(circleId)).sort((a, b) => a.startsAt - b.startsAt).map((e) => ({ ...e, canEdit: !circleId || e.circleIds.length < 2 })),
+  list: ({ orgId, circleId }) => orgOf(orgId).events.filter((e) => !circleId || e.circleIds.includes(circleId)).sort((a, b) => a.startsAt - b.startsAt).map((e) => ({ ...e, draft: !!e.draft, imported: !!e.linkId, edited: !!e.edited, canEdit: !circleId || e.circleIds.length < 2 })),
   add: ({ orgId, circleIds, details, ...e }) => {
     const o = orgOf(orgId);
     checkEvent(e);
@@ -102,6 +102,24 @@ const api = {
   },
   update: ({ eventId, circleIds, details, ...e }) => { checkEvent(e); for (const o of db.orgs) for (const x of o.events) if (x._id === eventId) { Object.assign(x, e, details, circleIds ? { circleIds } : {}); addLog(o, me(), `Edited the event “${e.title.trim()}”`); } return null; },
   remove: ({ eventId }) => { for (const o of db.orgs) o.events = o.events.filter((x) => x._id !== eventId); return null; },
+  // Stands in for schoolEventLinks.ts: any link "finds" the same three sample events.
+  links: ({ orgId, circleId }) => orgOf(orgId).links.filter((l) => !circleId || String(l.circleIds) === circleId),
+  addLink: ({ orgId, circleIds, url, autoPublish }) => {
+    const o = orgOf(orgId);
+    if (!/^(https|webcal):\/\/[^/]+\./.test(url)) fail('Use a web link that starts with https://.');
+    if (o.links.some((l) => l.url === url && String(l.circleIds) === String(circleIds))) fail('That link is already saved. Use Check now to read it again.');
+    const l = { _id: id('link'), url, circleIds, autoPublish, kind: 'Calendar feed', lastCheckedAt: now(), lastFound: 3, lastError: null, addedBy: me() };
+    o.links.push(l);
+    const at = (days, h) => { const d = new Date(); d.setDate(d.getDate() + days); return d.setHours(h, 0, 0, 0); };
+    for (const [title, a, b] of [['PTO meeting', at(4, 18), at(4, 19)], ['Spirit day', at(6, 0), at(7, 0)], ['Science night', at(9, 17), at(9, 19)]]) o.events.push({ _id: id('ev'), circleIds, title, note: '', link: '', startsAt: a, endsAt: b, linkId: l._id, draft: !autoPublish, by: me() });
+    addLog(o, me(), `Imported events from ${new URL(url).hostname}: 3 new${autoPublish ? '' : ' (drafts)'}`);
+    return { ok: true, linkId: l._id, found: 3, added: 3, updated: 0, removed: 0, kind: l.kind };
+  },
+  checkNow: ({ linkId }) => { for (const o of db.orgs) for (const l of o.links) if (l._id === linkId) l.lastCheckedAt = now(); return { found: 3, added: 0, updated: 0, removed: 0, kind: 'Calendar feed' }; },
+  setLink: ({ linkId, autoPublish, circleIds }) => { for (const o of db.orgs) for (const l of o.links) if (l._id === linkId) { if (circleIds) { for (const e of o.events) if (e.linkId === linkId && String(e.circleIds) === String(l.circleIds)) e.circleIds = circleIds; l.circleIds = circleIds; } l.autoPublish = autoPublish; } return null; },
+  removeLink: ({ linkId }) => { for (const o of db.orgs) { o.links = o.links.filter((l) => l._id !== linkId); o.events = o.events.filter((e) => e.linkId !== linkId || !e.draft); for (const e of o.events) if (e.linkId === linkId) e.linkId = null; } return null; },
+  publish: ({ orgId, circleId, eventId }) => { const d = orgOf(orgId).events.filter((e) => e.draft && (!eventId || e._id === eventId) && (!circleId || String(e.circleIds) === circleId)); for (const e of d) e.draft = false; return d.length; },
+  requestIntegration: () => null,
   dashboard: ({ orgId }) => {
     const o = orgOf(orgId);
     const classes = o.classes.map((c) => ({ _id: c._id, name: c.name, kind: c.kind, code: c.code, families: c.families.length, pending: c.requests.length, closesAt: c.closesAt || null, hosts: c.hosts, hostInvites: c.hostInvites }));
@@ -156,7 +174,7 @@ const api = {
     addLog(o, me(), on ? 'Set the last day for this year’s classes' : 'Kept a class open');
     return null;
   },
-  removeClass: ({ circleId }) => { const { o, c } = classOf(circleId); o.events = o.events.filter((e) => String(e.circleIds) !== circleId); o.events.forEach((e) => { e.circleIds = e.circleIds.filter((x) => x !== circleId); }); o.classes = o.classes.filter((x) => x !== c); addLog(o, me(), `Removed ${c.name}`); return null; },
+  removeClass: ({ circleId }) => { const { o, c } = classOf(circleId); o.events = o.events.filter((e) => String(e.circleIds) !== circleId); o.links = o.links.filter((l) => String(l.circleIds) !== circleId); [...o.events, ...o.links].forEach((e) => { e.circleIds = e.circleIds.filter((x) => x !== circleId); }); o.classes = o.classes.filter((x) => x !== c); addLog(o, me(), `Removed ${c.name}`); return null; },
   inviteHost: ({ circleId, email }) => { const { o, c } = classOf(circleId); c.hostInvites.push({ _id: id('inv'), email: email.trim().toLowerCase(), expiresAt: now() + 7 * DAY }); addLog(o, me(), `Invited ${email} to be a room parent for ${c.name}`); return null; },
   inviteMember: ({ orgId, email, role }) => { const o = orgOf(orgId); o.invites.push({ _id: id('inv'), token: id('tok'), email: email.trim().toLowerCase(), role, invitedBy: me(), expiresAt: now() + 7 * DAY }); addLog(o, me(), `Invited ${email} as ${role}`); return null; },
   resendInvite: () => null,
@@ -228,7 +246,7 @@ document.body.prepend(el);
 Object.assign(D, {
   db, api, steps, bar, id, makeOrg, orgOf, addLog, show, fillClass, cover, plusOn,
   async call(path, args) {
-    const f = api[path.split(':').pop()];
+    const f = path === 'schoolEventLinks:list' ? api.links : api[path.split(':').pop()];
     if (!f) fail('That isn’t part of the sample.');
     const out = structuredClone(f(args));
     setTimeout(bar, 0);
