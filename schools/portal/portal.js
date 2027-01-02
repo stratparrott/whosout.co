@@ -175,6 +175,7 @@ function freeNote(o) {
 function planNote(o) {
   const st = planState(o);
   const go = isOwner() ? '<div class="acts"><button class="btn" data-tab="plan">See your plan</button></div>' : '<p class="sub" style="margin:8px 0 0">An owner can do this on the Plan tab.</p>';
+  if (o.freeMonths && st !== 'paid') return `<div class="note ok" style="margin:0 0 16px">Free for <b>${plural(o.freeMonths, 'month', 'months')}</b>. It starts, and Whosout Plus turns on for your families, when the invited owner accepts.</div>`;
   if (st === 'paid') return `<div class="note ok" style="margin:0 0 16px">Paid through <b>${lastDay(o.paidUntil)}</b>. Every family a room parent lets in has Whosout Plus.</div>`;
   if (st === 'upcoming') return `<div class="note ok" style="margin:0 0 16px">Paid. Your school year starts <b>${freeDay(o.paidFrom)}</b>, and Whosout Plus turns on for your families that day.</div>`;
   if (o.paidEnded) return `<div class="panel pend"><h3>Your school year has ended</h3><p class="sub" style="margin-bottom:0">Class codes don’t take new families now and Whosout Plus is off. Families already in stay, and we haven’t charged you again.</p>${go}</div>`;
@@ -254,6 +255,7 @@ const V = {
     const now1 = st === 'paid' ? `Paid through <b>${lastDay(o.paidUntil)}</b>. It doesn’t renew by itself; we’ll email you a month before it ends.`
       : st === 'upcoming' ? `Paid. Your school year runs <b>${freeDay(o.paidFrom)}</b> through <b>${lastDay(o.paidUntil)}</b>.`
       : st === 'free' ? (o.freeUntil ? `Free until <b>${freeDay(o.freeUntil)}</b>. No card needed and nothing renews.` : 'Whosout covers your school. There’s nothing to pay.')
+      : o.freeMonths ? `Free for <b>${plural(o.freeMonths, 'month', 'months')}</b>, starting when the invited owner accepts. No card needed and nothing renews.`
       : offer ? `You signed up during our winter break offer: <b>$0 through ${ymdLong(o.offerThrough)}</b>, instead of ${o.size === 'large' ? '$750' : o.size === 'small' ? '$299' : '$299 or $750, by school size,'} a school year. It starts once we’ve verified you. No card needed and nothing renews.`
       : st === 'ended' ? 'Your last plan has ended. Class codes don’t take new families until you pay for a school year.' : 'Not paid yet.';
     const plus = offer ? 'Once you’re verified, every family a room parent lets in gets Whosout Plus by itself.'
