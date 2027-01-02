@@ -140,7 +140,7 @@ const FLYER_CSS = `
   @font-face{font-family:"Winky Sans";font-weight:300 900;src:url(/assets/fonts/winky-sans-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+2122}
   @page{size:8.5in 11in;margin:0}
   *{box-sizing:border-box;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  body{font:500 14pt/1.35 Onest,system-ui,sans-serif;color:#1F2A24;background:#EEF2EA}
+  body{font:500 14pt/1.35 Onest,system-ui,sans-serif;color:#1F2A24;background:#fff}
   h1,h2,.code,.say{font-family:"Winky Sans",system-ui,sans-serif;font-weight:800;line-height:1.02}
   .sheet{width:8.5in;height:10.99in;padding:.5in;margin:0 auto;background:#fff;overflow:hidden;break-after:page;break-inside:avoid}
   .sheet:last-of-type{break-after:auto}
@@ -162,7 +162,7 @@ const FLYER_CSS = `
   .steps{left:3.2in;top:0;bottom:0;width:3.9in;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;font-size:13pt;line-height:1.3}
   .code{display:inline-block;background:#fff;color:#1F2A24;border-radius:.14in;font-size:40pt;letter-spacing:5pt;padding:.08in .17in .08in .24in;margin:.07in 0 .11in}
   .fine{font-size:11pt;color:#DCEBDD}
-  @media screen{.sheet{margin:.25in auto}}`;
+  @media screen{body{background:#EEF2EA}.sheet{margin:.25in auto}}`;
 const SCENE = '<svg class="scene" viewBox="0 0 750 320" preserveAspectRatio="none" aria-hidden="true"><circle cx="375" cy="330" r="300" fill="#F9AE1C"/><path d="M0 190Q375 90 750 190V320H0Z" fill="#B7D28B"/><path d="M0 262Q375 190 750 262V320H0Z" fill="#74B27E"/></svg>';
 function printFlyers(list, school) {
   const qr = qrSvg(GET_URL);
