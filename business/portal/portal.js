@@ -554,12 +554,7 @@ async function fetchFamilies() {
   try { S.fam.data = await call('query', 'familyAdmin:overview', { token: S.token, ...(S.fam.search ? { search: S.fam.search } : {}) }); }
   catch (x) { flash(x.message); }
 }
-// A family's picture. The app stores an emoji as its key (AVATAR_EMOJIS in convex/lib/plus.ts); we draw the brand picture for it.
-const PICTURES = { '🦉': 'owl', '🦊': 'fox', '🐻': 'bear', '🐼': 'panda', '🐨': 'koala', '🐯': 'tiger', '🦁': 'lion', '🐸': 'frog', '🐵': 'monkey', '🐶': 'dog', '🐱': 'cat', '🐰': 'bunny', '🦄': 'unicorn', '🐝': 'bee', '🐞': 'ladybug', '🦋': 'butterfly', '🐢': 'turtle', '🐙': 'octopus', '🐳': 'whale', '🦖': 'dino', '🌻': 'sunflower', '🌈': 'rainbow', '⭐': 'star', '🌙': 'moon', '☀️': 'sun', '🍀': 'clover', '🌵': 'cactus', '🍉': 'watermelon', '🍓': 'strawberry', '🍕': 'pizza', '🧁': 'cupcake', '🍦': 'ice-cream', '⚽': 'soccer', '🏀': 'basketball', '⚾': 'baseball', '🎨': 'paints', '🎸': 'guitar', '🚀': 'rocket', '🚲': 'bike', '🏕️': 'tent', '🛝': 'playground', '🪁': 'kite', '🎈': 'balloon', '🧩': 'puzzle', '📚': 'books', '🏡': 'house', '❤️': 'heart-red', '💛': 'heart-yellow', '💚': 'heart-green', '💙': 'heart-blue' };
-const famFace = (f) => {
-  const pic = f.face && PICTURES[f.face.emoji];
-  return `<span style="display:inline-flex;flex:none;width:40px;height:40px;border-radius:50%;background:${pic ? '#B5D9C1' : '#2F6E55'};color:#fff;align-items:center;justify-content:center;font:800 18px var(--display)">${pic ? `<img src="/assets/pictures/${pic}.svg" alt="" width="30" height="30">` : esc(f.name.replace(/^The /, '').charAt(0))}</span>`;
-};
+const famFace = window.woFamilyFace; // assets/family-face.js
 function famRow(f) {
   const who = f.people.map((p) => esc(p.name) + (p.email ? ` <small style="color:var(--soft)">${esc(p.email)}${p.emailConfirmed === undefined ? '' : p.emailConfirmed ? ' (confirmed)' : ' (not confirmed)'}</small>` : '')).join(', ');
   const tags = (f.advocate ? `<span class="tag y"><img src="/assets/hoo-head.svg" alt="" width="20" height="20" style="vertical-align:-5px;margin:-4px 2px -4px -2px"> Hoo Crew since ${day(f.advocateSince)}${f.advocateUntil ? `, through ${day(f.advocateUntil)}` : ''}</span>` : '') + (f.plusSince ? `<span class="tag y">Plus free since ${day(f.plusSince)}</span>` : '') + (f.plusFrom ? `<span class="tag g">Plus through ${esc(f.plusFrom)}</span>` : '');

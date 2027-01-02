@@ -141,7 +141,12 @@ body.sample:not(.coded) #signin>.panel:first-child,body.sample #trySample{displa
 .tag.a{background:#4D55A6;color:#fff}
 .code{font:800 30px var(--display);letter-spacing:4px}
 .cls{border:2px solid var(--line);border-radius:20px;padding:6px;margin-inline:-8px;display:flex;flex-direction:column;gap:10px}
-.cls>h3:first-child{margin-top:6px}.cls h3{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cls .tag{margin-left:0}.tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.cls .meta{align-items:center}
+/* Edge to edge on the class box: its corners are the box's 20 less the 2px line, and the badge sits 8px in (18-8 = 10). */
+.cc{background:#2F6E55;color:#fff;margin:-6px -6px 0;border-radius:18px 18px 12px 12px;padding:8px 14px 8px 8px;display:flex;gap:12px;align-items:center}
+.cc .crest{flex:none;width:52px;height:52px;border-radius:10px;background:#FFC640;color:#1F2A24;display:grid;place-items:center;font:800 24px/1 var(--display)}
+.cc h3{overflow-wrap:anywhere;text-wrap:balance}.cc small{display:flex;align-items:center;gap:6px;color:#DDEBE3;font-size:14px;line-height:18px;margin-top:3px}.cc small img{flex:none}.cc small span{text-wrap:balance}
+.fams{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px 12px}.fams li,.famrow{display:flex;gap:10px;align-items:center}.fams li{font-weight:700;font-size:15px;line-height:1.25;overflow-wrap:anywhere}.cls details{margin-top:8px}
 .meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--soft)}
 .meta b{color:var(--ink)}
 .hosts{display:flex;flex-wrap:wrap;gap:6px}
@@ -190,10 +195,11 @@ fieldset{border:0;padding:0;margin:0}
 <p style="text-align:center;font-size:13px;color:var(--soft);margin:0 0 30px"><a href="/schools/terms/" style="color:inherit">Terms for schools</a> · <a href="/privacy/" style="color:inherit">Privacy</a></p>
 <script src="qrcode.js?v=1"></script>
 <script src="/assets/popup.js?v=3"></script>
-<script>if(new URLSearchParams(location.search).has('demo'))document.write('<script src="demo.js?v=7"><\/script>')</script>
+<script>if(new URLSearchParams(location.search).has('demo'))document.write('<script src="demo.js?v=8"><\/script>')</script>
 <script src="/assets/season.js?v=1"></script><script src="/assets/pta-offer.js?v=1"></script>
 <script src="/assets/event-fields.js?v=1"></script>
 <script src="/assets/two-factor.js?v=1"></script>
 <script src="/assets/school-admin.js?v=2"></script>
-<script src="portal.js?v=15"></script>
+<script src="/assets/family-face.js?v=1"></script>
+<script src="portal.js?v=16"></script>
 </body></html>
