@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "co.whosout.app",
+      "sha256_cert_fingerprints": [
+        "CE:76:5A:46:DC:BA:B1:6D:95:9F:F5:4D:A0:07:24:21:97:B9:A5:4C:4C:F8:69:0F:14:3A:7A:16:1E:F3:7A:22"
+      ]
+    }
+  }
+]
