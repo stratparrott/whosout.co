@@ -141,19 +141,18 @@ const FLYER_CSS = `
   @page{size:8.5in 11in;margin:0}
   *{box-sizing:border-box;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   body{font:500 14pt/1.35 Onest,system-ui,sans-serif;color:#1F2A24;background:#fff}
-  h1,h2,.code,.say{font-family:"Winky Sans",system-ui,sans-serif;font-weight:800;line-height:1.02}
+  h1,h2,.code{font-family:"Winky Sans",system-ui,sans-serif;font-weight:800;line-height:1.02}
   .sheet{width:8.5in;height:10.99in;padding:.5in;margin:0 auto;background:#fff;overflow:hidden;break-after:page;break-inside:avoid}
   .sheet:last-of-type{break-after:auto}
   .flyer{position:relative;width:7.5in;height:9.99in;border-radius:.24in;overflow:hidden;background:#FDC33F}
   .flyer>*{position:absolute}
   .wm{left:.45in;top:.43in;width:1.95in}
   .sch{right:.45in;top:.45in;width:4in;text-align:right;font-weight:700;font-size:13pt;line-height:1.25;text-wrap:balance}
-  h1{left:.43in;top:1.14in;font-size:63pt;letter-spacing:-.4pt}
-  .lead{left:.46in;top:3.02in;font-size:16pt}
+  h1{left:.43in;top:1.06in;font-size:63pt;letter-spacing:-.4pt}
+  .lead{left:.46in;top:2.92in;font-size:16pt}
   .scene{left:0;top:3.5in;width:7.5in;height:3.2in}
-  .fam1{left:.25in;top:4.36in;width:3.3in}.fam2{left:3.35in;top:4.5in;width:2.6in}.hoo{left:5.7in;top:4.62in;width:1.6in}
-  .say{left:5.38in;top:3.86in;width:1.72in;padding:.13in 0;background:#fff;border-radius:.16in;text-align:center;font-size:16pt}
-  .say::after{content:"";position:absolute;left:.98in;top:99%;border:.09in solid transparent;border-top:.16in solid #fff;border-bottom:0}
+  .hoo{left:2.3in;top:3.02in;width:4.75in;transform:rotate(-15deg)}
+  .hill{left:0;top:6.08in;width:7.5in;height:.45in}
   .join{left:0;right:0;bottom:0;height:3.5in;background:#24655D;color:#fff}
   .join>*{position:absolute}
   h2{width:3.9in;margin-bottom:.13in;color:#FDC33F;font-size:32pt;text-wrap:balance}
@@ -163,14 +162,15 @@ const FLYER_CSS = `
   .code{display:inline-block;background:#fff;color:#1F2A24;border-radius:.14in;font-size:40pt;letter-spacing:5pt;padding:.08in .17in .08in .24in;margin:.07in 0 .11in}
   .fine{font-size:11pt;color:#DCEBDD}
   @media screen{body{background:#EEF2EA}.sheet{margin:.25in auto}}`;
-const SCENE = '<svg class="scene" viewBox="0 0 750 320" preserveAspectRatio="none" aria-hidden="true"><circle cx="375" cy="330" r="300" fill="#F9AE1C"/><path d="M0 190Q375 90 750 190V320H0Z" fill="#B7D28B"/><path d="M0 262Q375 190 750 262V320H0Z" fill="#74B27E"/></svg>';
+// Hoo leans out from behind the front hill.
+const SCENE = `<svg class="scene" viewBox="0 0 750 320" preserveAspectRatio="none" aria-hidden="true"><circle cx="455" cy="320" r="290" fill="#F9AE1C"/><path d="M0 190Q375 90 750 190V320H0Z" fill="#B7D28B"/></svg>
+    <img class="hoo" src="/assets/hoo-wave.svg" alt=""><svg class="hill" viewBox="0 0 750 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0 50Q375 -40 750 50V70H0Z" fill="#74B27E"/></svg>`;
 function printFlyers(list, school) {
   const qr = qrSvg(GET_URL);
   const page = (c) => `<section class="sheet"><div class="flyer">
     <img class="wm" src="/assets/brand/wordmark.svg" alt="Whosout"><p class="sch">${esc(school)}</p>
     <h1>Who’s out<br>after school?</h1><p class="lead">Tell other parents where you’re taking the kids.<br>Whoever’s free can come along, and nobody has to.</p>
-    ${SCENE}<img class="fam1" src="/assets/people/family-of-four.svg" alt=""><img class="fam2" src="/assets/people/wheelchair-family.svg" alt="">
-    <p class="say">See you there!</p><img class="hoo" src="/assets/hoo-wave.svg" alt="">
+    ${SCENE}
     <div class="join"><div class="qr">${qr}</div><p class="site">whosout.co</p>
     <div class="steps"><h2>${esc(c.name)}</h2><p><b>Scan to get Whosout</b>, free on iPhone.<br>Then open <b>Circles</b> and type this code:</p><p class="code">${esc(c.code)}</p>
     <p class="fine">A room parent lets you in. Only this circle sees<br>your Pings. The school never sees who joined.</p></div></div></div></section>`;
