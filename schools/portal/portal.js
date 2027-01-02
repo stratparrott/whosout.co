@@ -208,11 +208,13 @@ function printFlyers(list, school) {
 function giftPanel(o) {
   const n = S.d.totals.families;
   const price = o.size === 'large' ? '$750' : o.size === 'small' ? '$299' : '$299 or $750';
-  const plus = (n * 5.99).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+  // Plus is priced by the month; lead with the year, like the school price beside it.
+  const have = o.plusOn && n ? n : 1;
+  const plus = (months) => (have * 5.99 * months).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
   return `<div class="panel"><h3>Our gift to your school</h3><div class="stats three" style="margin-top:10px">
     <div class="stat"><b>${price}</b><span>normal price for a school year${o.size ? '' : ', by school size'}</span></div>
     <div class="stat"><b>$0</b><span>you pay${o.freeUntil ? ` until ${freeDay(o.freeUntil)}` : ''}</span></div>
-    ${o.plusOn && n ? `<div class="stat"><b>${plus}</b><span>a month of Plus for your ${plural(n, 'family', 'families')}</span></div>` : '<div class="stat"><b>$5.99</b><span>a month of Plus for each family who joins</span></div>'}</div>
+    <div class="stat"><b>${plus(12)}</b><span>a year of Plus for ${o.plusOn && n ? `your ${plural(n, 'family', 'families')}` : 'each family who joins'}</span><small style="font-size:12.5px;color:var(--soft)">${plus(1)} a month</small></div></div>
     <p class="sub" style="margin:12px 0 0">Plus will be $5.99 a month per family when it goes on sale. Your families don’t pay for it. No card needed and nothing renews.${o.freeUntil ? ' We’ll email you two weeks before it ends.' : ''}</p></div>`;
 }
 /** "Free until June 30, 2027. ...", or that it ended; empty when Whosout set no end date. */
