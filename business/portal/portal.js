@@ -47,7 +47,7 @@ const CATS = [['playground', 'Play space / playground'], ['park', 'Park'], ['mus
 const catSelect = (id) => `<select id="${id}">${CATS.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>`;
 const cityOf = (addr) => { const parts = String(addr || '').split(',').map((x) => x.trim()).filter(Boolean); const city = parts.length >= 3 ? parts.slice(-2).join(', ') : parts.length === 2 ? parts[1] : 'Memphis, TN'; return city.replace(/\s+\d{5}(-\d{4})?$/, ''); };
 const ADD_COLORS = { sky: '#BFE3F2', ground: '#2F6E55', sun: '#FFC640' };
-const S = { add: { claim: null, picked: new Set(), results: [] }, token: localStorage.getItem(KEY) || '', me: null, pid: null, tab: null, d: null, admin: null, email: '', view: 'feed', evPage: 0, editEv: null, bill: null, stats: { key: '', data: null, days: 30, metric: 'pings' }, app: { key: '', data: null, days: 30, metric: 'users' }, log: { key: '', cursors: [null], i: 0, rows: null, next: null, done: true }, fam: { search: '', data: null } };
+const S = { add: { claim: null, picked: new Set(), results: [] }, token: localStorage.getItem(KEY) || '', me: null, pid: null, tab: null, d: null, admin: null, schools: null, email: '', view: 'feed', evPage: 0, editEv: null, bill: null, stats: { key: '', data: null, days: 30, metric: 'pings' }, app: { key: '', data: null, days: 30, metric: 'users' }, log: { key: '', cursors: [null], i: 0, rows: null, next: null, done: true }, fam: { search: '', data: null } };
 
 // The small "opens elsewhere" arrow.
 const OUT = '<svg class="lo" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11L11 3M5 3h6v6"/></svg>';
@@ -74,7 +74,7 @@ const ac = (path, args = {}) => call('action', path, { token: S.token, ...args }
 
 function signedOut() {
   localStorage.removeItem(KEY);
-  Object.assign(S, { token: '', me: null, d: null, admin: null, pid: null });
+  Object.assign(S, { token: '', me: null, d: null, admin: null, schools: null, pid: null });
   render();
 }
 
@@ -96,7 +96,8 @@ async function load() {
       } catch (e) { flash(e.message); }
     }
     const ids = S.me.partners.map((p) => p._id);
-    if (!ids.includes(S.pid)) S.pid = S.me.partners.find((p) => p.role !== 'admin')?._id ?? null;
+    if (toSchools && S.me.isAdmin) S.tab = 'schools';
+    else if (!ids.includes(S.pid)) S.pid = S.me.partners.find((p) => p.role !== 'admin')?._id ?? null;
     if (S.me.isAdmin && !S.pid && !S.tab) S.tab = 'queue';
     await refresh();
   } catch (e) { flash(e.message); render(); }
@@ -110,7 +111,7 @@ async function refresh() {
     if (d.me.role !== 'editor') return q('partnerBilling:billing', { partnerId: S.pid }).then((b) => (S.bill = b)).catch(() => {});
   }));
   else { S.d = null; S.bill = null; }
-  if (S.me?.isAdmin) jobs.push(q('adminOverview').then((a) => (S.admin = a)), fetchFamilies());
+  if (S.me?.isAdmin) jobs.push(q('adminOverview').then((a) => (S.admin = a)), fetchFamilies(), fetchSchools());
   await Promise.all(jobs);
   // Came from a plan button on the sales page: open Billing once.
   if (sessionStorage.getItem('whosout-plan') && S.d && S.d.me.role !== 'editor') { sessionStorage.removeItem('whosout-plan'); S.tab = 'billing'; }
@@ -575,6 +576,21 @@ V.families = () => {
   return find + adv + plus;
 };
 
+// ---------- Schools and PTAs (Whosout admins only). convex/schools.ts; the page itself is assets/school-admin.js ----------
+// A school opens in its own portal, which takes this sign-in, and links back here with #schools.
+const toSchools = location.hash === '#schools';
+if (toSchools) history.replaceState(null, '', location.pathname);
+async function fetchSchools() {
+  try { S.schools = await q('schools:adminOrgs'); }
+  catch (x) { flash(x.message); }
+}
+V.schools = () => (S.schools ? woSchools.page(S.schools) : '<div class="panel"><p class="sub">Loading…</p></div>');
+const schools = woSchools.wire({
+  m: (path, args) => m(path.includes(':') ? path : `schools:${path}`, args),
+  act: (...a) => act(...a), flash, refresh,
+  open: (id) => { location.href = `/schools/portal/?org=${id}`; },
+});
+
 // ---------- Importing events from a link (convex/eventLinks.ts) ----------
 const ago = (ms) => { const m = Math.round((Date.now() - ms) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} hr ago` : when(ms); };
 const shortUrl = (u) => u.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '');
@@ -594,7 +610,7 @@ const importDone = (r, verb) => {
 };
 
 const TABS_MEMBER = [['listing', 'Listing'], ['brand', 'Brand'], ['events', 'Events'], ['team', 'Team'], ['billing', 'Billing'], ['analytics', 'Analytics'], ['activity', 'Activity']];
-const TABS_ADMIN = [['queue', 'Approvals'], ['claims', 'Claim requests'], ['partners', 'Businesses'], ['families', 'Families'], ['analytics', 'Analytics'], ['activity', 'All activity']];
+const TABS_ADMIN = [['queue', 'Approvals'], ['claims', 'Claim requests'], ['partners', 'Businesses'], ['schools', 'Schools'], ['families', 'Families'], ['analytics', 'Analytics'], ['activity', 'All activity']];
 
 /** Place search results with checkboxes. mode 'add' picks for a new business; 'link' links to the open one. */
 function placeResults(mode) {
@@ -649,9 +665,10 @@ function render() {
   const tabs = S.pid ? TABS_MEMBER.filter(([k]) => k !== 'billing' || isOwner()) : TABS_ADMIN;
   if (!tabs.some((t) => t[0] === S.tab)) S.tab = tabs[0][0];
   const queueN = S.admin?.queue.length || 0;
+  const newSchools = S.schools?.filter((o) => o.pendingApproval).length || 0;
   $('tabs').classList.toggle('am', !S.pid);
   $('main').classList.toggle('am', !S.pid);
-  $('tabs').innerHTML = (S.pid ? '' : '<div class="lab">Super admin</div>') + tabs.map(([k, l]) => `<button class="${S.tab === k ? 'on' : ''}" data-tab="${k}">${l}${k === 'queue' && queueN ? `<span class="badge">${queueN}</span>` : ''}${k === 'claims' && S.admin?.claims.length ? `<span class="badge">${S.admin.claims.length}</span>` : ''}${k === 'brand' && S.d?.pending.length ? '<span class="badge">Waiting</span>' : ''}${k === 'billing' && S.bill && S.bill.enabled && S.bill.verified && !S.bill.free && !S.bill.account?.live ? '<span class="badge">Set up</span>' : ''}</button>`).join('');
+  $('tabs').innerHTML = (S.pid ? '' : '<div class="lab">Super admin</div>') + tabs.map(([k, l]) => `<button class="${S.tab === k ? 'on' : ''}" data-tab="${k}">${l}${k === 'queue' && queueN ? `<span class="badge">${queueN}</span>` : ''}${k === 'claims' && S.admin?.claims.length ? `<span class="badge">${S.admin.claims.length}</span>` : ''}${k === 'schools' && newSchools ? `<span class="badge">${newSchools}</span>` : ''}${k === 'brand' && S.d?.pending.length ? '<span class="badge">Waiting</span>' : ''}${k === 'billing' && S.bill && S.bill.enabled && S.bill.verified && !S.bill.free && !S.bill.account?.live ? '<span class="badge">Set up</span>' : ''}</button>`).join('');
   const nameAsk = S.pid && S.d?.me.role !== 'admin' && !S.me.name ? `<div class="panel"><form id="fy"><label for="yn">Your name, so your team knows who changed what</label><div class="row"><input id="yn" maxlength="40" required placeholder="First and last name"><button class="btn" style="flex:none">Save</button></div></form></div>` : '';
   if ((S.pid && !S.d) || (!S.pid && !S.admin)) { $('main').innerHTML = '<div class="panel"><p class="sub">Loading…</p></div>'; return; }
   const p0 = S.pid && S.d?.partner;
@@ -697,6 +714,7 @@ document.addEventListener('click', (e) => {
   if (b.dataset.ev) { S.evPage += Number(b.dataset.ev); card(); return; }
   if (b.id === 'out') { m('signOut').catch(() => {}); signedOut(); return; }
   if (b.id === 'again') { $('f2').classList.add('hide'); $('f1').classList.remove('hide'); $('em').focus(); return; }
+  if (schools.click(b)) return;
   const id = b.dataset.id;
   const A = {
     cancelChange: () => act(() => m('cancelChange', { changeId: id })),
@@ -754,6 +772,7 @@ document.addEventListener('change', async (e) => {
   const t = e.target;
   if (t.id === 'pick') { S.pid = t.value || null; S.tab = null; S.d = null; render(); refresh().catch((x) => flash(x.message)); return; }
   if (t.dataset.act === 'role') { act(() => m('setRole', { memberId: t.dataset.id, role: t.value })); return; }
+  if (schools.change(t)) return;
   const cl = /^cl(\d)$/.exec(t.id);
   if (cl) { $('o' + cl[1]).disabled = $('x' + cl[1]).disabled = t.checked; return; }
   if (t.dataset.place) { if (t.checked) S.add.picked.add(t.dataset.place); else S.add.picked.delete(t.dataset.place); return; }
@@ -799,6 +818,7 @@ document.addEventListener('submit', async (e) => {
     return;
   }
   if (f.id === 'ffs') { S.fam.search = $('fsq').value.trim(); S.fam.data = S.fam.data && { ...S.fam.data, results: null }; await fetchFamilies(); render(); return; }
+  if (schools.submit(f)) return;
   if (f.id === 'fa') {
     const colors = { sky: $('ac_sky').value.toUpperCase(), ground: $('ac_ground').value.toUpperCase(), sun: $('ac_sun').value.toUpperCase() };
     const owner = $('ao').value.trim();
