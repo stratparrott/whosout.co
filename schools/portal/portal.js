@@ -31,6 +31,7 @@ const GET_URL = 'https://whosout.co/get/?ref=school';
 const $ = (id) => document.getElementById(id);
 const { esc, day, freeDay, plural, KIND, lastDay, planState, money, ymd, ymdLong } = woSchools; // assets/school-admin.js
 const when = (ms) => new Date(ms).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const famFace = window.woFamilyFace; // assets/family-face.js
 const CKIND = { class: 'Class', grade: 'Grade', school: 'Whole school' };
 const ROLE = { owner: 'Owner', admin: 'Admin', whosout: 'Whosout' };
 
@@ -122,6 +123,23 @@ async function refresh() {
   }
   if (v?.t === 'admin') S.admin = await q('adminOrgs');
   render();
+}
+
+// ---------- A class's card ----------
+/** The badge on a class: its grade and teacher, like "2L" for Ms. Lee's 2nd grade. */
+function crest(name) {
+  const grade = /\bpre-?k\b/i.test(name) ? 'PK' : /\bk(indergarten|\d*)\b/i.test(name) ? 'K' : (/\b(\d{1,2})(st|nd|rd|th)\b/i.exec(name) || /\bgrade (\d{1,2})\b/i.exec(name) || [])[1] || '';
+  const words = name.replace(/\b(pre-?k|k(indergarten|\d*)|\d\S*|grade|class|the|mrs?|ms|miss|mx|dr|coach)\b\.?/gi, ' ').match(/\p{L}+/gu) || [];
+  return (grade ? grade + (words[0] || '').charAt(0) : words.slice(0, 2).map((w) => w.charAt(0)).join('') || name.charAt(0)).toUpperCase();
+}
+/** Green card on top of a class, the same one whosout.co/pta/ shows. n: how many families are in it. */
+const classCard = (c, org, n) => `<div class="cc"><span class="crest" aria-hidden="true">${c.kind === 'school' ? '<img src="/assets/icons/school.svg" alt="" width="34" height="34">' : esc(crest(c.name))}</span><div><h3>${esc(c.name)}</h3><small>${org.pendingApproval ? '' : '<img src="/assets/icons/check.svg" alt="Verified" width="18" height="18">'}<span>${esc(org.name)} · ${plural(n, 'family', 'families').replace(' ', '&nbsp;')}</span></small></div></div>`;
+/** Families in a class: round picture and name. A big class folds after 12. */
+function famList(list) {
+  const row = (f) => `<li>${famFace(f, 36)}<span>${esc(f.name)}</span></li>`;
+  const more = list.length - 12;
+  if (!list.length) return '<p class="sub" style="margin:0">No families yet.</p>';
+  return `<ul class="fams">${list.slice(0, 12).map(row).join('')}</ul>${more > 0 ? `<details><summary>Show ${plural(more, 'more family', 'more families')}</summary><ul class="fams">${list.slice(12).map(row).join('')}</ul></details>` : ''}`;
 }
 
 // ---------- Flyers (QR to the App Store page, plus the class code) ----------
@@ -222,8 +240,9 @@ const V = {
   },
   classes() {
     const d = S.d;
-    const list = d.classes.map((c) => `<div class="cls"><h3>${esc(c.name)} <span class="tag">${CKIND[c.kind]}</span>${c.pending ? `<span class="tag y">${c.pending} waiting</span>` : ''}${c.hosts.length ? '' : '<span class="tag r">No room parent</span>'}${c.closesAt ? `<span class="tag y">Open through ${lastDay(c.closesAt)}</span>` : ''}</h3>
-      <div class="meta"><span>Code <b class="code" style="font-size:20px;letter-spacing:3px">${esc(c.code)}</b></span><span><b>${c.families}</b> ${c.families === 1 ? 'family' : 'families'}</span></div>
+    const list = d.classes.map((c) => `<div class="cls">${classCard(c, d.org, c.families)}
+      <div class="meta"><span>Code <b class="code" style="font-size:20px;letter-spacing:3px">${esc(c.code)}</b></span><span class="tags"><span class="tag">${CKIND[c.kind]}</span>${c.pending ? `<span class="tag y">${c.pending} waiting</span>` : ''}${c.hosts.length ? '' : '<span class="tag r">No room parent</span>'}${c.closesAt ? `<span class="tag y">Open through ${lastDay(c.closesAt)}</span>` : ''}</span></div>
+      ${c.familyList ? `<div><small style="color:var(--soft);font-weight:700">FAMILIES</small>${famList(c.familyList)}</div>` : ''}
       <div><small style="color:var(--soft);font-weight:700">ROOM PARENTS</small><div class="hosts">${c.hosts.map((h) => `<span class="chip">${esc(h.name || h.email)}<button title="Remove ${esc(h.email)}" aria-label="Remove ${esc(h.email)} as room parent" data-act="rmHost" data-id="${h._id}">×</button></span>`).join('')}${c.hostInvites.map((i) => `<span class="chip" style="border-style:dashed">${esc(i.email)} · invited<button title="Resend" aria-label="Resend invite to ${esc(i.email)}" data-act="resend" data-id="${i._id}"><img src="/assets/icons/repeat.svg" alt="" width="18" height="18" style="vertical-align:middle"></button><button title="Cancel" aria-label="Cancel invite to ${esc(i.email)}" data-act="cancelInv" data-id="${i._id}">×</button></span>`).join('')}${c.hosts.length + c.hostInvites.length ? '' : '<span class="sub" style="margin:0">None yet.</span>'}</div></div>
       <form class="row" data-form="host" data-id="${c._id}"><input type="email" required placeholder="Room parent’s email" aria-label="Invite a room parent for ${esc(c.name)}"><button class="btn sm" style="flex:none">Invite room parent</button></form>
       <div class="acts" style="margin-top:0"><button class="btn sm ghost" data-act="flyer" data-id="${c._id}">Print flyer</button><button class="btn sm ghost" data-act="rename" data-id="${c._id}">Rename</button><button class="btn sm ghost" data-act="newCode" data-id="${c._id}">New code</button>${c.closesAt ? `<button class="btn sm ghost" data-act="stayOpen" data-id="${c._id}">Don’t close it</button>` : ''}<button class="btn sm ghost warn" style="color:#fff" data-act="removeClass" data-id="${c._id}">Remove</button></div></div>`).join('');
@@ -368,7 +387,7 @@ function eventsPanel() {
 function hostPage() {
   const h = S.host;
   const reqs = h.requests.map((r) => `<div class="req"><div><b>${esc(r.family)}</b><small style="display:block">Asked by ${esc(r.askedBy)} · ${when(r.at)}${r.grownUps.length > 1 ? ` · Grown-ups: ${esc(r.grownUps.join(', '))}` : ''}${r.kids.length ? ` · Kids: ${esc(r.kids.join(', '))}` : ''}</small></div><div class="acts" style="margin:0"><button class="btn sm" data-act="approve" data-id="${r._id}">Let in</button><button class="btn sm ghost" data-act="decline" data-id="${r._id}">Decline</button></div></div>`).join('');
-  const fams = h.families.map((f) => `<div class="item"><div><b>${esc(f.name)}</b><small>${esc(f.grownUps.join(', '))}${f.grownUps.length ? ' · ' : ''}joined ${day(f.joinedAt)}</small></div><button class="btn sm ghost" data-act="rmFamily" data-id="${f.familyId}" data-name="${esc(f.name)}">Remove</button></div>`).join('');
+  const fams = h.families.map((f) => `<div class="item"><div class="famrow">${famFace(f)}<div><b>${esc(f.name)}</b><small>${esc(f.grownUps.join(', '))}${f.grownUps.length ? ' · ' : ''}joined ${day(f.joinedAt)}</small></div></div><button class="btn sm ghost" data-act="rmFamily" data-id="${f.familyId}" data-name="${esc(f.name)}">Remove</button></div>`).join('');
   const me = h.hosts.find((x) => x.isMe);
   return `${h.org && h.org.closed ? '<div class="panel pend"><h3>Not taking new families</h3><p class="sub" style="margin-bottom:0">The class code is off right now. Families already in stay, and you can still answer the ones waiting below.</p></div>' : h.org && !h.org.open ? '<div class="panel pend"><h3>Not open yet</h3><p class="sub" style="margin-bottom:0">The class code starts working once Whosout has checked the school’s account.</p></div>' : ''}
     <div class="panel"><h2>${esc(h.circle.name)}</h2><p class="sub">${h.org ? `${esc(h.org.school)} · ${esc(h.org.name)}` : ''}</p>

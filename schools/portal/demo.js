@@ -44,7 +44,7 @@ const roleOn = (o) => o.team.find((m) => m.email === db.email)?.role;
 /** A few families ask to join, so there's something to see once codes work. */
 function fillClass(c, joined, waiting) {
   const pool = FAMILIES.map(([family, parent, kids]) => ({ family, parent, kids }));
-  c.families = pool.slice(0, joined).map((f) => ({ familyId: id('fam'), name: f.family, grownUps: [f.parent], joinedAt: now() - DAY }));
+  c.families = pool.slice(0, joined).map((f, i) => ({ familyId: id('fam'), name: f.family, colorIndex: i, face: i === 1 ? { emoji: '🦊' } : null, grownUps: [f.parent], joinedAt: now() - DAY }));
   c.requests = pool.slice(joined, joined + waiting).map((f) => ({ _id: id('req'), family: f.family, askedBy: f.parent, grownUps: [f.parent], kids: f.kids, at: now() }));
 }
 
@@ -122,7 +122,7 @@ const api = {
   requestIntegration: () => null,
   dashboard: ({ orgId }) => {
     const o = orgOf(orgId);
-    const classes = o.classes.map((c) => ({ _id: c._id, name: c.name, kind: c.kind, code: c.code, families: c.families.length, pending: c.requests.length, closesAt: c.closesAt || null, hosts: c.hosts, hostInvites: c.hostInvites }));
+    const classes = o.classes.map((c) => ({ _id: c._id, name: c.name, kind: c.kind, code: c.code, families: c.families.length, familyList: db.admin ? c.families : null, pending: c.requests.length, closesAt: c.closesAt || null, hosts: c.hosts, hostInvites: c.hostInvites }));
     return {
       me: { email: db.email, role: db.admin ? 'whosout' : roleOn(o) },
       org: { _id: o._id, name: o.name, kind: o.kind, school: o.school, city: o.city, website: o.website, pendingApproval: o.pendingApproval, offerThrough: o.offerThrough, paused: o.paused, freeUntil: o.freeUntil, freeEnded: o.freeEnded, comped: o.comped, size: o.size, paidFrom: o.paidFrom, paidUntil: o.paidUntil, paidEnded: o.paidEnded, plusOn: plusOn(o) },
@@ -192,7 +192,7 @@ const api = {
     const { o, c } = classOf(circleId);
     return { circle: { _id: c._id, name: c.name, code: c.code, kind: c.kind }, org: { _id: o._id, name: o.name, school: o.school, open: !o.pendingApproval && !o.paused && !o.freeEnded && !o.paidEnded, closed: o.paused || o.freeEnded || o.paidEnded }, families: c.families, requests: c.requests, hosts: c.hosts.map((h) => ({ ...h, isMe: h.email === db.email })) };
   },
-  approve: ({ requestId }) => { for (const o of db.orgs) for (const c of o.classes) { const r = c.requests.find((x) => x._id === requestId); if (r) { c.requests = c.requests.filter((x) => x !== r); c.families.push({ familyId: id('fam'), name: r.family, grownUps: r.grownUps, joinedAt: now() }); addLog(o, me(), `Let a family into ${c.name}`); } } return null; },
+  approve: ({ requestId }) => { for (const o of db.orgs) for (const c of o.classes) { const r = c.requests.find((x) => x._id === requestId); if (r) { c.requests = c.requests.filter((x) => x !== r); c.families.push({ familyId: id('fam'), name: r.family, colorIndex: n % 8, face: null, grownUps: r.grownUps, joinedAt: now() }); addLog(o, me(), `Let a family into ${c.name}`); } } return null; },
   decline: ({ requestId }) => { for (const o of db.orgs) for (const c of o.classes) c.requests = c.requests.filter((x) => x._id !== requestId); return null; },
   removeFamily: ({ circleId, familyId }) => { const { c } = classOf(circleId); c.families = c.families.filter((f) => f.familyId !== familyId); return null; },
 };
