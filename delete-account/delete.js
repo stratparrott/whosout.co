@@ -75,7 +75,10 @@ on('fCode', async () => {
 });
 $('accounts').addEventListener('change', () => describe());
 
-const nameOf = (a) => a.username || (a.families.length ? `${a.families.map((f) => f.name).join(', ')} (Sign in with Apple)` : 'Sign in with Apple');
+const nameOf = (a) => {
+  const how = `Sign in with ${a.google ? 'Google' : 'Apple'}`;
+  return a.username || (a.families.length ? `${a.families.map((f) => f.name).join(', ')} (${how})` : how);
+};
 const picked = () => accounts[Number((document.querySelector('input[name=account]:checked') || { value: 0 }).value)];
 
 function describe() {
