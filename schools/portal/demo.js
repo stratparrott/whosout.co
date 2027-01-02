@@ -125,7 +125,7 @@ const api = {
     const classes = o.classes.map((c) => ({ _id: c._id, name: c.name, kind: c.kind, code: c.code, families: c.families.length, familyList: db.admin ? c.families : null, pending: c.requests.length, closesAt: c.closesAt || null, hosts: c.hosts, hostInvites: c.hostInvites }));
     return {
       me: { email: db.email, role: db.admin ? 'whosout' : roleOn(o) },
-      org: { _id: o._id, name: o.name, kind: o.kind, school: o.school, city: o.city, website: o.website, pendingApproval: o.pendingApproval, offerThrough: o.offerThrough, paused: o.paused, freeUntil: o.freeUntil, freeEnded: o.freeEnded, comped: o.comped, size: o.size, paidFrom: o.paidFrom, paidUntil: o.paidUntil, paidEnded: o.paidEnded, plusOn: plusOn(o) },
+      org: { _id: o._id, name: o.name, kind: o.kind, school: o.school, city: o.city, website: o.website, pendingApproval: o.pendingApproval, offerThrough: o.offerThrough, paused: o.paused, freeMonths: o.freeMonths, freeUntil: o.freeUntil, freeEnded: o.freeEnded, comped: o.comped, size: o.size, paidFrom: o.paidFrom, paidUntil: o.paidUntil, paidEnded: o.paidEnded, plusOn: plusOn(o) },
       totals: { families: new Set(o.classes.flatMap((c) => c.families.map((f) => f.name))).size, classes: classes.length, pending: classes.reduce((t, c) => t + c.pending, 0), withoutHost: classes.filter((c) => !c.hosts.length).length },
       classes, team: o.team, invites: o.invites, log: o.log,
     };
