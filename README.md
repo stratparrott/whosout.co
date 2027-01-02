@@ -5,7 +5,7 @@ The Whosout website, served by GitHub Pages at https://whosout.co.
 Plain static files, no build step: edit the HTML and push to `main`.
 
 - `/` landing page, `/privacy/`, `/terms/`, `/support/`
-- `/delete-account/` how to ask for account deletion without the app. Google Play links to it, so keep the address.
+- `/delete-account/` deletes an account without the app: email, code, type DELETE, gone 7 days later (`delete.js`, talks to convex/accountDeletion.ts in whosout_app). Google Play links to it, so keep the address.
 - `/event/?e=ID` the links the app texts: opens that event in the app, or goes to get the app
 - `/.well-known/apple-app-site-association` tells iPhones which links open the app itself. Used by app builds that list
   whosout.co under associated domains (the first store build after 1.2.0)

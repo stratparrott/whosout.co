@@ -2,8 +2,8 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Delete your Whosout account</title>
-<meta name="description" content="Ask us to delete your Whosout account and the data that goes with it. You don't need the app.">
-<meta property="og:title" content="Delete your Whosout account"><meta property="og:description" content="Ask us to delete your Whosout account and the data that goes with it. You don't need the app.">
+<meta name="description" content="Delete your Whosout account and the data that goes with it. You don't need the app.">
+<meta property="og:title" content="Delete your Whosout account"><meta property="og:description" content="Delete your Whosout account and the data that goes with it. You don't need the app.">
 <meta property="og:image" content="https://whosout.co/assets/icon.png?v=2"><meta name="theme-color" content="#2F6E55">
 <link rel="icon" href="/assets/favicon.png?v=2"><link rel="apple-touch-icon" href="/assets/icon.png?v=2">
 <link rel="preload" href="/assets/fonts/winky-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -11,20 +11,66 @@
 <link rel="stylesheet" href="/assets/site.css?v=13">
 <link rel="stylesheet" href="/assets/winter.css?v=2"><link rel="stylesheet" href="/assets/new-year.css?v=1"><script src="/assets/season.js?v=1"></script>
 <script src="/assets/track.js?v=2" defer></script>
-<style>main h1{text-wrap:balance}main p,main li{text-wrap:pretty}</style>
+<style>main h1{text-wrap:balance}main p,main li{text-wrap:pretty}
+.del{margin:24px 0 32px;max-width:520px;padding:16px}.del li{text-wrap:balance}.del[hidden],.del [hidden]{display:none}
+.card.del p{margin:0 0 14px;color:var(--ink)}.card.del h2{margin:0 0 8px}
+.del label,.del legend{display:block;font-weight:800;margin:0 0 6px;padding:0}
+.del input:not([type=radio]){display:block;box-sizing:border-box;width:100%;font:inherit;font-size:18px;padding:12px 14px;margin:0 0 16px;border:2px solid var(--line);border-radius:var(--r);background:var(--bg,transparent);color:var(--ink)}
+.del input:focus{outline:none;border-color:var(--accent)}
+.del .btn{border:0;cursor:pointer}.del .btn[disabled]{opacity:.6;cursor:default}
+.del fieldset{border:0;margin:0 0 14px;padding:0}.del fieldset label{display:flex;gap:10px;align-items:center;min-height:44px;margin:0;font-weight:600}
+.del fieldset input{width:20px;height:20px;margin:0;accent-color:var(--accent)}
+.del ul{margin:0 0 16px}
+.card.del .small{margin:14px 0 0;font-size:15px}.del .link{font:inherit;color:var(--accent);background:none;border:0;padding:0;min-height:44px;text-decoration:underline;cursor:pointer}
+.card.del #msg{margin:14px 0 0;font-weight:700;color:#B3261E}.card.del #msg:empty{display:none}
+@media (prefers-color-scheme:dark){.card.del #msg{color:#FF9C8F}}</style>
+<script src="/delete-account/delete.js?v=1" defer></script>
 </head><body>
 <header class="bar"><a class="brand" href="/"><picture><source srcset="/assets/brand/wordmark-on-dark.svg" media="(prefers-color-scheme:dark)"><img src="/assets/brand/wordmark.svg" alt="Whosout" width="150" height="30"></picture></a>
 <nav><a href="/support/">Support</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></nav></header>
 <main>
 <h1>Delete your Whosout account</h1>
-<p>Ask here and we'll delete your Whosout account and its data for you. You don't need the app.</p>
-<p><a class="btn" href="mailto:support@whosout.co?subject=Delete%20my%20Whosout%20account&amp;body=Please%20delete%20my%20Whosout%20account.%0D%0A%0D%0AMy%20username%2C%20or%20%22I%20use%20Sign%20in%20with%20Apple%22%3A%20%0D%0AMy%20family%20name%20in%20the%20app%3A%20%0D%0AMy%20first%20name%20in%20the%20app%3A%20%0D%0A">Email us to delete it</a></p>
-<p>If the button doesn't open your email, write to <a href="mailto:support@whosout.co">support@whosout.co</a> with the subject "Delete my Whosout account". Tell us:</p>
+<p>You don't need the app. Prove the account is yours with a code we email you, then type DELETE to confirm. We'll delete it 7 days later.</p>
+<div id="tool" class="card del" hidden>
+<form id="fEmail" novalidate>
+<label for="email">The email on your account</label>
+<input id="email" type="email" autocomplete="email" maxlength="200" required>
+<button class="btn">Email me a code</button>
+</form>
+<form id="fCode" novalidate hidden>
+<p id="sentTo"></p>
+<label for="code">6-digit code</label>
+<input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>
+<button class="btn">Continue</button>
+<p class="small"><button type="button" class="link" id="again">Start over with another email</button></p>
+</form>
+<form id="fConfirm" novalidate hidden>
+<fieldset id="accounts"><legend></legend></fieldset>
+<div id="goes"></div>
+<div id="typing">
+<label for="typed">Type DELETE to confirm</label>
+<input id="typed" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="20" required>
+<button class="btn">Delete my account</button>
+</div>
+</form>
+<form id="fKeep" novalidate hidden>
+<h2>Keep your account?</h2>
+<p>Your account is set to be deleted. Keep it, and everything stays as it is.</p>
+<button class="btn">Keep my account</button>
+</form>
+<div id="done" tabindex="-1" hidden></div>
+<p id="msg" role="alert"></p>
+</div>
+<noscript><p>This page needs JavaScript. You can also <a href="mailto:support@whosout.co?subject=Delete%20my%20Whosout%20account">email us to delete it</a>.</p></noscript>
+<h2>If no code arrives</h2>
+<p>Check your spam folder. Your account may have a different email on it, or none at all. Write to <a href="mailto:support@whosout.co?subject=Delete%20my%20Whosout%20account">support@whosout.co</a> and tell us:</p>
 <ul>
 <li>your username, or that you use Sign in with Apple</li>
 <li>your family name and your first name, as they appear in the app</li>
 </ul>
-<p>Write from the email on your account if you can. We may ask a question to make sure the account is yours. We'll delete it within 30 days and email you when it's done. This can't be undone.</p>
+<p>We may ask a question to make sure the account is yours. We'll delete it within 30 days of hearing from you.</p>
+<h2>If you change your mind</h2>
+<p>Once it's set, we email you the date with a <b>Keep my account</b> button. Your account works like always until then. After that day, we can't bring it back.</p>
 <h2>If you still have the app</h2>
 <p>You can do it yourself right away. Open the Family tab and tap <b>Delete my account</b>.</p>
 <h2>What gets deleted</h2>
@@ -33,13 +79,13 @@
 <li>Your place in your family</li>
 <li>If you're the last grown-up in your family: the family, your kids' names and ages, your Pings, and the places and events you saved</li>
 </ul>
-<p>If other grown-ups are in your family, the family stays for them. If you're the family lead, someone else needs to become the lead first. We'll help with that.</p>
+<p>If other grown-ups are in your family, the family stays for them. If you're the family lead, make someone else the lead in the app first. If you can't, email us and we'll help.</p>
 <h2>What we keep</h2>
 <ul>
 <li>Totals with no family attached, like how many Pings a park has had</li>
 <li>Safety reports and blocks that involve your family, so other families stay protected</li>
 </ul>
-<p>If you also joined our waitlist or launch news on whosout.co, those lists are separate. Say so in your email and we'll take you off them too.</p>
+<p>If you also joined our waitlist or launch news on whosout.co, those lists are separate. Email <a href="mailto:support@whosout.co">support@whosout.co</a> and we'll take you off them.</p>
 <p>To close a business, school or PTA account, email <a href="mailto:support@whosout.co">support@whosout.co</a>.</p>
 <p><a href="/privacy/">Privacy Policy</a> · <a href="/support/">Support</a></p>
 </main>
