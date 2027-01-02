@@ -72,7 +72,7 @@ history.replaceState(null,'','/invite/?ref=game'+(friendCode?'&c='+friendCode:''
     if (iphone) {
       // Go to the App Store by way of the app's server, which leaves the code in this browser (convex/lib/inviteCookie.ts).
       $('get-note').textContent = 'Your invite comes with you, so there should be no code to type.';
-      $('set-note').innerHTML = 'Sign in with Apple and your invite is filled in. If you make a username instead, tap <b>I came from a friend\u2019s link</b>. You can also type the code under <b>Got an invite code?</b>';
+      $('set-note').innerHTML = 'Sign in with Apple or Google and your invite is filled in. If you make a username instead, tap <b>I came from a friend\u2019s link</b>. You can also type the code under <b>Got an invite code?</b>';
       document.querySelector('a.appstore').addEventListener('click', function(e){
         e.preventDefault();
         location.href = 'https://expert-donkey-696.convex.site/invite/start?c=' + friendCode + '&ref=game';
