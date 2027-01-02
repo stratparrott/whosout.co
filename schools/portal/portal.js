@@ -50,6 +50,7 @@ async function call(kind, path, args) {
   const msg = typeof body.errorData === 'string' ? body.errorData : 'Something went wrong. Please try again.';
   if (msg === 'SIGNED_OUT') { signedOut(); throw new Error('Please sign in again.'); }
   if (msg === 'NEEDS_TERMS') { if (S.me) S.me.termsAccepted = false; render(); throw new Error('Please agree to the terms first.'); }
+  if (msg === 'NEEDS_2FA') { load(); throw new Error('Type the code from your authenticator app first.'); }
   if (body.errorData === undefined) console.error(body.errorMessage);
   throw new Error(msg);
 }
@@ -83,7 +84,7 @@ async function load() {
   try {
     S.me = await q('me');
     if (!S.me) return signedOut();
-    if (!S.me.termsAccepted) return render();
+    if (S.me.secondFactor || !S.me.termsAccepted) return render();
     const invite = session.getItem('whosout-school-invite');
     if (invite) {
       session.removeItem('whosout-school-invite');
@@ -386,12 +387,16 @@ function render() {
   const signed = !!S.me;
   $('signin').classList.toggle('hide', signed);
   $('who').classList.toggle('hide', !signed);
+  // Whosout admins owe a second step (assets/two-factor.js). Nothing else shows until it's done.
+  const step2 = !!S.me?.secondFactor;
+  woTwoFactor.gate(S.me, { q, m, done: load });
   const needsTerms = signed && !S.me.termsAccepted;
   $('terms').classList.toggle('hide', !needsTerms);
   const vs = signed ? views() : [];
-  const nothing = signed && !needsTerms && !vs.length && !session.getItem('whosout-school-invite');
+  const nothing = signed && !step2 && !needsTerms && !vs.length && !session.getItem('whosout-school-invite');
   $('none').classList.toggle('hide', !nothing);
-  $('app').classList.toggle('hide', !signed || nothing || needsTerms);
+  $('app').classList.toggle('hide', !signed || nothing || needsTerms || step2);
+  if (step2) { $('whoami').textContent = S.me.email; $('pick').classList.add('hide'); return; }
   if (!signed) {
     const inv = session.getItem('whosout-school-invite');
     const i = S.invite;

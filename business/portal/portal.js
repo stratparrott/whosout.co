@@ -65,6 +65,7 @@ async function call(kind, path, args) {
   const msg = typeof body.errorData === 'string' ? body.errorData : 'Something went wrong. Please try again.';
   if (msg === 'SIGNED_OUT') { signedOut(); throw new Error('Please sign in again.'); }
   if (msg === 'NEEDS_TERMS') { if (S.me) S.me.termsAccepted = false; render(); throw new Error('Please agree to the listing terms first.'); }
+  if (msg === 'NEEDS_2FA') { load(); throw new Error('Type the code from your authenticator app first.'); }
   if (body.errorData === undefined) console.error(body.errorMessage);
   throw new Error(msg);
 }
@@ -84,7 +85,7 @@ async function load() {
   try {
     S.me = await q('me');
     if (!S.me) return signedOut();
-    if (!S.me.termsAccepted) return render();
+    if (S.me.secondFactor || !S.me.termsAccepted) return render();
     const invite = sessionStorage.getItem('whosout-invite');
     if (invite) {
       sessionStorage.removeItem('whosout-invite');
@@ -254,6 +255,7 @@ const V = {
     <div class="panel"><h3>Invite someone</h3><form id="fi"><div class="row"><div><label for="ie">Email</label><input type="email" id="ie" required placeholder="name@yourplace.com"></div><div style="flex:0 1 150px"><label for="ir">Role</label><select id="ir"><option value="editor">Editor</option><option value="owner">Owner</option></select></div><button class="btn" style="flex:none">Send invite</button></div></form>
     <h3 style="margin-top:20px">Waiting to accept</h3><div class="list" style="margin-top:8px">${S.d.invites.length ? S.d.invites.map((i) => `<div class="item"><div><b>${esc(i.email)}<span class="tag">${i.role === 'owner' ? 'Owner' : 'Editor'}</span>${i.takeover ? '<span class="tag y">From Whosout</span>' : ''}</b><small>Invited by ${esc(i.invitedBy)} · link works once, expires ${new Date(i.expiresAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</small></div>${i.takeover && S.d.me.role !== 'admin' ? '' : `<div class="acts" style="margin:0"><button class="btn sm ghost" data-act="resend" data-id="${i._id}">Resend</button><button class="btn sm ghost" data-act="cancelInv" data-id="${i._id}">Cancel</button></div>`}</div>`).join('') : '<p class="sub">No open invites.</p>'}</div></div>`;
   },
+  security: () => '<div class="panel" id="secPanel"><p class="sub">Loading…</p></div>',
   activity() {
     // 10 per page, fetched from the server, newest first. Opening the tab starts at page 1.
     const L = S.log, key = S.pid || 'all';
@@ -610,7 +612,7 @@ const importDone = (r, verb) => {
 };
 
 const TABS_MEMBER = [['listing', 'Listing'], ['brand', 'Brand'], ['events', 'Events'], ['team', 'Team'], ['billing', 'Billing'], ['analytics', 'Analytics'], ['activity', 'Activity']];
-const TABS_ADMIN = [['queue', 'Approvals'], ['claims', 'Claim requests'], ['partners', 'Businesses'], ['schools', 'Schools'], ['families', 'Families'], ['analytics', 'Analytics'], ['activity', 'All activity']];
+const TABS_ADMIN = [['queue', 'Approvals'], ['claims', 'Claim requests'], ['partners', 'Businesses'], ['schools', 'Schools'], ['families', 'Families'], ['analytics', 'Analytics'], ['activity', 'All activity'], ['security', 'Sign-in security']];
 
 /** Place search results with checkboxes. mode 'add' picks for a new business; 'link' links to the open one. */
 function placeResults(mode) {
@@ -646,11 +648,15 @@ function render() {
   document.title = S.me?.isAdmin ? 'Whosout Admin' : 'Whosout for businesses: sign in';
   $('signin').classList.toggle('hide', signed);
   $('who').classList.toggle('hide', !signed);
+  // Whosout admins owe a second step (assets/two-factor.js). Nothing else shows until it's done.
+  const step2 = !!S.me?.secondFactor;
+  woTwoFactor.gate(S.me, { q, m, done: load });
   const needsTerms = signed && !S.me.termsAccepted;
   $('terms').classList.toggle('hide', !needsTerms);
-  const nothing = signed && !needsTerms && !S.me.partners.length && !S.me.isAdmin && !sessionStorage.getItem('whosout-invite');
+  const nothing = signed && !step2 && !needsTerms && !S.me.partners.length && !S.me.isAdmin && !sessionStorage.getItem('whosout-invite');
   $('none').classList.toggle('hide', !nothing);
-  $('app').classList.toggle('hide', !signed || nothing || needsTerms);
+  $('app').classList.toggle('hide', !signed || nothing || needsTerms || step2);
+  if (step2) { $('whoami').textContent = S.me.email; $('pick').classList.add('hide'); return; }
   if (needsTerms) { $('whoami').textContent = S.me.email; $('pick').classList.add('hide'); return; }
   if (!signed) {
     const inv = sessionStorage.getItem('whosout-invite');
@@ -679,6 +685,7 @@ function render() {
   const viewing = asAdmin ? `<div class="note" style="margin:0 0 16px;background:light-dark(#EEEFFB,#25253a)"><span class="tag a" style="margin:0 6px 0 0">Super admin</span>You’re viewing ${esc(p0.name)} as Whosout. Panels marked <b>Super admin only</b> are just for you; the rest is what the business sees.</div>` : '';
   $('main').innerHTML = (S.flash || '') + viewing + pend + off + nameAsk + V[S.tab]();
   S.flash = '';
+  if (S.tab === 'security') woTwoFactor.panel($('secPanel'), { q, m });
   $('aside').classList.toggle('hide', !S.pid);
   if (S.pid) {
     const lst = S.d.partner.listing;
