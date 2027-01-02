@@ -148,26 +148,58 @@ function qrSvg(url) {
   const qr = qrcode(0, 'M');
   qr.addData(url);
   qr.make();
-  return qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true, alt: 'QR code: download Whosout' });
+  return qr.createSvgTag({ cellSize: 6, margin: 24, scalable: true, alt: 'QR code: download Whosout' });
 }
+// Drawn like the posters: one 8.5 × 11 in page per class, with a half-inch white edge home and school printers can't reach.
+const FLYER_CSS = `
+  @font-face{font-family:Onest;font-weight:100 900;src:url(/assets/fonts/onest-latin-ext.woff2) format("woff2");unicode-range:U+0100-02FF,U+1E00-1EFF}
+  @font-face{font-family:Onest;font-weight:100 900;src:url(/assets/fonts/onest-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+2122}
+  @font-face{font-family:"Winky Sans";font-weight:300 900;src:url(/assets/fonts/winky-sans-latin-ext.woff2) format("woff2");unicode-range:U+0100-02FF,U+1E00-1EFF}
+  @font-face{font-family:"Winky Sans";font-weight:300 900;src:url(/assets/fonts/winky-sans-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+2122}
+  @page{size:8.5in 11in;margin:0}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{font:500 14pt/1.35 Onest,system-ui,sans-serif;color:#1F2A24;background:#fff}
+  h1,h2,.code{font-family:"Winky Sans",system-ui,sans-serif;font-weight:800;line-height:1.02}
+  .sheet{width:8.5in;height:10.99in;padding:.5in;margin:0 auto;background:#fff;overflow:hidden;break-after:page;break-inside:avoid}
+  .sheet:last-of-type{break-after:auto}
+  .flyer{position:relative;width:7.5in;height:9.99in;border-radius:.24in;overflow:hidden;background:#FDC33F}
+  .flyer>*{position:absolute}
+  .wm{left:.45in;top:.43in;width:1.95in}
+  .sch{right:.45in;top:.45in;width:4in;text-align:right;font-weight:700;font-size:13pt;line-height:1.25;text-wrap:balance}
+  h1{left:.43in;top:1.06in;font-size:63pt;letter-spacing:-.4pt}
+  .lead{left:.46in;top:2.92in;font-size:16pt}
+  .scene{left:0;top:3.5in;width:7.5in;height:3.2in}
+  .hoo{left:2.3in;top:3.02in;width:4.75in;transform:rotate(-15deg)}
+  .hill{left:0;top:6.08in;width:7.5in;height:.45in}
+  .join{left:0;right:0;bottom:0;height:3.5in;background:#24655D;color:#fff}
+  .join>*{position:absolute}
+  h2{width:3.9in;margin-bottom:.13in;color:#FDC33F;font-size:32pt;text-wrap:balance}
+  .qr{left:.45in;top:.45in;width:2.4in;height:2.4in;background:#fff;border-radius:.2in;padding:.06in}.qr svg{display:block;width:100%;height:100%}
+  .site{left:.45in;width:2.4in;top:2.97in;text-align:center;font-weight:700;font-size:13pt}
+  .steps{left:3.2in;top:0;bottom:0;width:3.9in;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;font-size:13pt;line-height:1.3}
+  .code{display:inline-block;background:#fff;color:#1F2A24;border-radius:.14in;font-size:40pt;letter-spacing:5pt;padding:.08in .17in .08in .24in;margin:.07in 0 .11in}
+  .fine{font-size:11pt;color:#DCEBDD}
+  @media screen{body{background:#EEF2EA}.sheet{margin:.25in auto}}`;
+// Hoo leans out from behind the front hill.
+const SCENE = `<svg class="scene" viewBox="0 0 750 320" preserveAspectRatio="none" aria-hidden="true"><circle cx="455" cy="320" r="290" fill="#F9AE1C"/><path d="M0 190Q375 90 750 190V320H0Z" fill="#B7D28B"/></svg>
+    <img class="hoo" src="/assets/hoo-wave.svg" alt=""><svg class="hill" viewBox="0 0 750 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0 50Q375 -40 750 50V70H0Z" fill="#74B27E"/></svg>`;
 function printFlyers(list, school) {
-  const page = (c) => `<section><img src="/assets/hoo.svg" alt="" class="hoo"><h1>${esc(c.name)}</h1><p class="sch">${esc(school)} on Whosout</p>
-    <p class="lead">See when classmates are headed to the park or library. No group-chat RSVPs.</p>
-    <div class="grid"><div class="qr">${qrSvg(GET_URL)}</div><ol><li><b>Scan to get Whosout</b> (free on iPhone).</li><li>Open <b>Circles</b>, tap <b>Join a circle</b> and type:<div class="code">${esc(c.code)}</div></li><li>A room parent lets your family in. That keeps it just for classmates.</li></ol></div>
-    <p class="fine">Only families in the class see your Pings. Your school never sees who joined. whosout.co</p><img class="wm" src="/assets/brand/wordmark.svg" alt="Whosout"></section>`;
+  const qr = qrSvg(GET_URL);
+  const page = (c) => `<section class="sheet"><div class="flyer">
+    <img class="wm" src="/assets/brand/wordmark.svg" alt="Whosout"><p class="sch">${esc(school)}</p>
+    <h1>Who’s out<br>after school?</h1><p class="lead">Tell other parents where you’re taking the kids.<br>Whoever’s free can come along, and nobody has to.</p>
+    ${SCENE}
+    <div class="join"><div class="qr">${qr}</div><p class="site">whosout.co</p>
+    <div class="steps"><h2>${esc(c.name)}</h2><p><b>Scan to get Whosout</b>, free on iPhone.<br>Then open <b>Circles</b> and type this code:</p><p class="code">${esc(c.code)}</p>
+    <p class="fine">A room parent lets you in. Only this circle sees<br>your Pings. The school never sees who joined.</p></div></div></div></section>`;
   const w = window.open('', '_blank');
   if (!w) { flash('Your browser blocked the flyer window. Allow pop-ups for whosout.co and try again.'); return; }
-  w.document.write(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Whosout flyers: ${esc(school)}</title><style>
-  @font-face{font-family:Onest;font-weight:100 900;src:url(/assets/fonts/onest-latin.woff2) format("woff2")}
-  @font-face{font-family:"Winky Sans";font-weight:300 900;src:url(/assets/fonts/winky-sans-latin.woff2) format("woff2")}
-  :root{--display:"Winky Sans",system-ui,sans-serif;--text:Onest,system-ui,sans-serif}
-  body{margin:0;font:500 18px/1.45 var(--text);color:#1F2A24}
-  section{page-break-after:always;padding:48px 56px;max-width:720px;margin:0 auto;text-align:center}
-  .hoo{width:150px;margin-bottom:-6px}.wm{display:block;width:150px;margin:26px auto 0}h1{font:800 44px/1.1 var(--display);margin:10px 0 4px}.sch{color:#2F6E55;font-weight:700;margin:0 0 18px}
-  .lead{font-size:20px;margin:0 0 24px}.grid{display:flex;gap:28px;align-items:center;text-align:left}.qr{width:220px;flex:none}.qr svg{width:100%;height:auto}
-  ol{margin:0;padding-left:1.2em}li{margin:0 0 12px}.code{font:800 46px var(--display);letter-spacing:8px;border:3px solid #FFC640;background:#FFF1C9;border-radius:16px;display:inline-block;padding:4px 18px;margin-top:6px}
-  .fine{font-size:14px;color:#4A5A50;margin-top:28px}@media print{section{padding:24px}}</style></head><body>${list.map(page).join('')}
-  <script>document.fonts.ready.then(()=>setTimeout(()=>print(),200))<\/script></body></html>`);
+  // Long class names shrink to one line, then wrap to two. Print waits for the fonts and drawings.
+  w.document.write(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Whosout flyers: ${esc(school)}</title><style>${FLYER_CSS}</style></head><body>${list.map(page).join('')}
+  <script>addEventListener('load',()=>document.fonts.ready.then(()=>{
+    document.querySelectorAll('h2').forEach((h)=>{let s=32;h.style.whiteSpace='nowrap';while(h.scrollWidth>h.clientWidth&&s>22)h.style.fontSize=--s+'pt';
+      if(h.scrollWidth>h.clientWidth){h.style.whiteSpace='';h.style.overflowWrap='anywhere';while(h.offsetHeight>76&&s>12)h.style.fontSize=--s+'pt'}});
+    setTimeout(()=>print(),200)}))<\/script></body></html>`);
   w.document.close();
 }
 
